@@ -305,7 +305,8 @@ has no name for is named the way the conversations call them.
 ### Machines
 
 Choose a recipe (the list opens on the recipe the machine uses now), set the daily amount with
-Left and Right on Daily limit, and move ingredients from storage into the input. Finished goods
+Left and Right on Daily limit (hold Shift for ten, or use the game's Minus 10 and Plus 10 buttons
+right below it), and move ingredients from storage into the input. Finished goods
 appear in the output. Move them to storage with Enter. As the recipe card in the game, the recipe
 line and each change of the daily limit say the cost for the whole day (cost each time, times the
 daily limit). A step past the recipe's own limit plays the edge sound and reads the game's warning
@@ -430,7 +431,10 @@ leave it as it is.
 On the shop floor, RB (like Tab) switches to the toolbar, the game's own buttons: the next phase
 (open the shop, go to the map), build mode, the game speed, all stock, customers, the event journal
 and the others. That is how you open build mode and move the day on with a controller. Only typing (a save's
-name), the first and last message of the history and F3 need the keyboard.
+name), the first and last message of the history and F3 need the keyboard. Steps of ten (Shift with
+Left and Right) are the game's own Minus 10 and Plus 10 buttons, listed below the lottery number and
+a machine's daily limit; in a shop with two floors, up and down (the scanner) also take you to the
+other row.
 
 The buttons with a second action on hold (X, Y, LB, RB and the right stick click) act when you let
 go of them. Holding X a little too long on something without a third action plays the edge sound
