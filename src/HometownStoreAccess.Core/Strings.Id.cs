@@ -306,6 +306,7 @@ namespace HometownStoreAccess.Core
             ["shelf_empty"] = "{0} kosong.",
             ["in_storage_count"] = "{0} di gudang",
             ["item_stack"] = "{0}: {1}",
+            ["slot_locked_empty"] = "{0}: 0, slot dikunci",
             ["item_value"] = "Pelanggan membayar {0} baht",
             ["item_stack_max"] = "Bertumpuk sampai {0}",
             ["item_shelves"] = "Cocok di: {0}",

@@ -306,6 +306,7 @@ namespace HometownStoreAccess.Core
             ["shelf_empty"] = "{0} ว่างแล้ว",
             ["in_storage_count"] = "มีในที่เก็บของ {0}",
             ["item_stack"] = "{0}: {1}",
+            ["slot_locked_empty"] = "{0}: 0 ล็อกช่องไว้",
             ["item_value"] = "ลูกค้าจ่าย {0} บาท",
             ["item_stack_max"] = "วางซ้อนได้สูงสุด {0}",
             ["item_shelves"] = "วางได้บน: {0}",

@@ -306,6 +306,7 @@ namespace HometownStoreAccess.Core
             ["shelf_empty"] = "{0} が空になりました。",
             ["in_storage_count"] = "倉庫に {0}",
             ["item_stack"] = "{0}: {1}",
+            ["slot_locked_empty"] = "{0}: 0、枠を固定",
             ["item_value"] = "お客さんは {0} バーツ払います",
             ["item_stack_max"] = "最大 {0} 個まで重ねられます",
             ["item_shelves"] = "置ける棚: {0}",

@@ -325,6 +325,7 @@ namespace HometownStoreAccess.Core
 
             // Items
             ["item_stack"] = "{0}: {1}",
+            ["slot_locked_empty"] = "{0}: 0, slot locked",
             ["item_value"] = "Customers pay {0} baht",
             ["item_stack_max"] = "Stacks up to {0}",
             ["item_shelves"] = "Fits on: {0}",

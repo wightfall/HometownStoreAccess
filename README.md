@@ -274,7 +274,8 @@ On a shelf opened with the storage or the truck, each slot is followed by its lo
 ("Lock slot to Candy, not checked, check box"), as the game shows a lock button on each slot. Enter locks the
 slot to its kind of goods: it stays on the shelf when it sells out or you take the goods away
 ("Candy: 0"), and moving everything from the storage fills it with the same goods again. Unlocking
-an empty slot removes it.
+an empty slot removes it. On the shop floor such a slot is said as "Candy: 0, slot locked", and Enter
+on it in the list says "empty", as the game does nothing with it.
 
 Enter on a cashier opens its looks. The game shows them only as pictures, so the mod names them:
 plain ones in your language (Default, Cat, Frozen), the others by their own names.
@@ -341,7 +342,7 @@ for money is marked only once you have that much, as the game does since version
 also name its events ("Events here: Event at Temple").
 
 End of the day finishes the evening. The map section at the end of the list has your travel points,
-your money (the map shows it since game 1.7.12), what you bought today, End of the day, Close map and
+the phase and your money (the map shows them since game 1.7.12), what you bought today, End of the day, Close map and
 the map's own buttons (customers, event journal, daily summary, settings, all stock).
 
 After a trip the focus is on the place you arrived at ("Temple, you are here"), also when you
@@ -507,7 +508,12 @@ headings, so you hear the section name alone, and Down goes to its first setting
   deliveries and machines, customer speech bubbles, every change of money (a sale, a purchase, a
   lottery ticket or a building you sell is said once, with the money you have now), read dialog
   automatically, faces and story pictures in conversations, shaking pictures in conversations,
-  tutorial notes and key hints, Steam achievements, weather (rain and fog)
+  tutorial notes and tutorial key hints, Steam achievements, weather (rain and fog), and **Key hints
+  (how to use a screen)**: the mod's own instructions, such as "press N to go to the map" after a
+  message, "Tab returns to the shop floor" on the toolbar, the settings' introduction and the
+  instructions in Ctrl+I details. Turn it off once you know the keys: the messages stay, only the
+  instructions go. F1 and the key list always list every key. The tutorial's key hints need both
+  this and the tutorial setting.
 - **Sound cues:** sound cues on or off, menu sounds, the overall sound cue volume
 - **Volume of each sound cue:** a section of its own, so Page Down skips it
 - **Controls:** wrap around at the ends of lists, skip the logo intro and shorten the loading fade,

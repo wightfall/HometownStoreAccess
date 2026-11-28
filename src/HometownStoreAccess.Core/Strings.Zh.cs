@@ -306,6 +306,7 @@ namespace HometownStoreAccess.Core
             ["shelf_empty"] = "{0} 空了。",
             ["in_storage_count"] = "貨倉有 {0}",
             ["item_stack"] = "{0}：{1}",
+            ["slot_locked_empty"] = "{0}：0，格子已鎖定",
             ["item_value"] = "顧客付 {0} 泰銖",
             ["item_stack_max"] = "最多疊 {0} 件",
             ["item_shelves"] = "適合放在：{0}",

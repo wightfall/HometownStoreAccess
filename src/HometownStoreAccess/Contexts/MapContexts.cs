@@ -266,6 +266,9 @@ namespace HometownStoreAccess.Contexts
             string map = Loc.Get("group_map");
             items.Add(new TextItem(TravelPoints, "points") { Group = map });
             // The money the map shows (game 1.7.12).
+            Transform phase = p.transform.Find("PhaseMainInterface/phase text");
+            TMPro.TMP_Text phaseText = phase != null && phase.gameObject.activeInHierarchy ? phase.GetComponent<TMPro.TMP_Text>() : null;
+            if (phaseText != null) items.Add(new TextItem(() => UiUtil.Text(phaseText), "phase") { Group = map });
             Transform cash = p.transform.Find("PhaseMainInterface/cash Text");
             TMPro.TMP_Text cashText = cash != null && cash.gameObject.activeInHierarchy ? cash.GetComponent<TMPro.TMP_Text>() : null;
             if (cashText != null) items.Add(new TextItem(() => Loc.Get("map_money", UiUtil.Text(cashText)), "money") { Group = map });

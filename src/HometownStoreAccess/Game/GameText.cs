@@ -113,7 +113,9 @@ namespace HometownStoreAccess.Game
             var parts = new List<string>();
             foreach (KeyValuePair<Item, int> kv in inv.SummaryItemDictionary())
             {
-                parts.Add(Loc.Get("item_stack", Name(kv.Key), kv.Value));
+                // (Only a slot locked to its goods stays with none in it.)
+                if (kv.Value <= 0) parts.Add(Loc.Get("slot_locked_empty", Name(kv.Key)));
+                else parts.Add(Loc.Get("item_stack", Name(kv.Key), kv.Value));
                 if (parts.Count >= maxEntries) break;
             }
             return string.Join(", ", parts.ToArray());

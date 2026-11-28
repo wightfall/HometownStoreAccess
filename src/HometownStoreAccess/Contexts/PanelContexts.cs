@@ -679,7 +679,9 @@ namespace HometownStoreAccess.Contexts
                     DetailFunc = () => UiUtil.Text(p.selectHintLabel),
                     OnAdjust = (dir, large) =>
                     {
+                        int before = p.currentSelectedNumber;
                         p.ChangeSelectedNumber(dir * (large ? 10 : 1));
+                        if (p.currentSelectedNumber == before) Audio.AudioCues.Play(Audio.Cue.Edge);
                         SpeechService.Say(UiUtil.Text(p.selectNumberText), true);
                         return true;
                     },
