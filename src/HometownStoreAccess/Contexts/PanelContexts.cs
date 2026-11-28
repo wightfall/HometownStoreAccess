@@ -618,7 +618,12 @@ namespace HometownStoreAccess.Contexts
 
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
         public override string Title() => Loc.Get("ctx_lottery");
-        public override string Intro() => UiUtil.Text(Panel.vendorMessageText);
+        // The vendor's bubble shows only after a draw: its words are said when it is there.
+        public override string Intro()
+        {
+            LotteryPanel p = Panel;
+            return p != null && p.messageBubble != null && p.messageBubble.activeInHierarchy ? UiUtil.Text(p.vendorMessageText) : null;
+        }
 
         private bool _resultShown;
 

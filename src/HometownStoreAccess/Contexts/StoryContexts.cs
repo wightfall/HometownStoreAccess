@@ -93,6 +93,24 @@ namespace HometownStoreAccess.Contexts
             _resumeDialog = _lastDialog;
             _resumeLine = _lastLine;
             _resumeText = _announcedLine;
+            _resumeLocale = CurrentLocale();
+        }
+
+        // The game language when the conversation was left: a line remembered in another language is
+        // not said again (the game shows it translated).
+        private string _resumeLocale;
+
+        private static string CurrentLocale()
+        {
+            try
+            {
+                var locale = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;
+                return locale != null ? locale.Identifier.Code : null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
         }
 
         public override string Title() => null;
@@ -103,7 +121,7 @@ namespace HometownStoreAccess.Contexts
             if (p == null || p._shownDialog == null) return null;
             _lastDialog = p._shownDialog;
             _lastLine = p._shownLineIndex;
-            if (_resumed && p._shownDialog == _resumeDialog && p._shownLineIndex == _resumeLine && !string.IsNullOrEmpty(_resumeText))
+            if (_resumed && p._shownDialog == _resumeDialog && p._shownLineIndex == _resumeLine && !string.IsNullOrEmpty(_resumeText) && CurrentLocale() == _resumeLocale)
             {
                 // Back on the line already heard: the same words (the history keeps it once).
                 _announcedLine = _resumeText;
@@ -465,6 +483,8 @@ namespace HometownStoreAccess.Contexts
                 items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
             }
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
+            // The conversation's own settings button (it opens the options, as Escape does).
+            if (p.settingButton != null) UiScan.AddControl(items, p.settingButton, tools, () => Loc.Get("ctx_options"));
         }
 
         /// <summary>The reply's description, unless it is empty, a placeholder or the reply text itself.</summary>

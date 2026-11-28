@@ -301,9 +301,13 @@ namespace HometownStoreAccess.Game
                     // After closing time the phase is "closing soon" until the last customer has gone,
                     // then "shop closed" (not both at once).
                     if (ShopClosed(TimeControl.Instance)) return Loc.Get("phase_shop_closed");
-                    return TimeControl.Instance != null && TimeControl.Instance.ReachedRushTime()
-                        ? Loc.Get("phase_closing")
-                        : Safe(() => LocalizationManager.GetString(Table("MainInterface"), "Phase Daylight"), "Daylight");
+                    if (TimeControl.Instance != null && TimeControl.Instance.ReachedRushTime()) return Loc.Get("phase_closing");
+                    // The word the screen shows while the shop is open (UIPanelManager.FixedUpdate): Morning
+                    // for the first 15% of the day, Daylight until 90%, then Evening.
+                    TimeControl tc = TimeControl.Instance;
+                    float r = tc != null && tc.maxTickTimeDaylight > 0 ? (float)tc.TickTimeGame / tc.maxTickTimeDaylight : 0.5f;
+                    string word = r <= 0.15f ? "Phase Morning" : r < 0.9f ? "Phase Daylight" : "Phase Evening";
+                    return Safe(() => LocalizationManager.GetString(Table("MainInterface"), word), word.Substring(6));
                 case GamePhase.Evening: return Safe(() => LocalizationManager.GetString(Table("MainInterface"), "Phase Evening"), "Evening");
                 default: return Loc.Get("phase_summary");
             }
