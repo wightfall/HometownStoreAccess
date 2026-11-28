@@ -684,13 +684,24 @@ namespace HometownStoreAccess.Contexts
                     DetailFunc = () => UiUtil.Text(p.selectHintLabel),
                     OnAdjust = (dir, large) =>
                     {
-                        int before = p.currentSelectedNumber;
-                        p.ChangeSelectedNumber(dir * (large ? 10 : 1));
-                        if (p.currentSelectedNumber == before) Audio.AudioCues.Play(Audio.Cue.Edge);
-                        SpeechService.Say(UiUtil.Text(p.selectNumberText), true);
+                        StepNumber(p, dir * (large ? 10 : 1));
                         return true;
                     },
                 });
+                // The game's -10 and +10 buttons next to the number (Shift with Left and Right does the
+                // same; a controller has no Shift).
+                foreach (int step in new[] { -10, 10 })
+                {
+                    Button b = step < 0 ? p.minus10Button : p.plus10Button;
+                    if (b == null || !b.gameObject.activeInHierarchy) continue;
+                    int s = step;
+                    items.Add(new ActionItem(() => Loc.Get(s < 0 ? "step_minus_10" : "step_plus_10"), () => StepNumber(p, s), "number" + s)
+                    {
+                        Group = buy,
+                        TargetObject = b.gameObject,
+                        PartOfPrevious = true,
+                    });
+                }
                 if (p.diceButton != null && p.diceButton.gameObject.activeInHierarchy)
                 {
                     items.Add(new ActionItem(() => Loc.Get("lottery_random"), () =>
@@ -742,6 +753,15 @@ namespace HometownStoreAccess.Contexts
             }
             Transform close = p.transform.Find("Close Button");
             if (close != null) UiScan.AddControl(items, close.GetComponent<Button>(), string.Empty, () => Loc.Get("label_close"));
+        }
+
+        /// <summary>Changes the chosen number as the game's buttons do (00 to 99), with the edge sound at the ends.</summary>
+        private static void StepNumber(LotteryPanel p, int step)
+        {
+            int before = p.currentSelectedNumber;
+            p.ChangeSelectedNumber(step);
+            if (p.currentSelectedNumber == before) Audio.AudioCues.Play(Audio.Cue.Edge);
+            SpeechService.Say(UiUtil.Text(p.selectNumberText), true);
         }
 
         /// <summary>The winning number; "??" (the game's sign that today's draw has not happened) is said in words.</summary>

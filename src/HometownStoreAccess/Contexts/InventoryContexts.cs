@@ -316,6 +316,7 @@ namespace HometownStoreAccess.Contexts
             UiScan.AddControl(items, p.openAllCraftRecipeButton, recipeGroup, () => Loc.Get("label_change_recipe"));
             if (m.currentRecipe != null)
             {
+                System.Func<int, bool, bool> adjustLimit = null;
                 items.Add(new ActionItem(() => Loc.Get("label_daily_limit"), null, "limit")
                 {
                     Group = recipeGroup,
@@ -348,6 +349,20 @@ namespace HometownStoreAccess.Contexts
                         return true;
                     },
                 });
+                adjustLimit = ((ActionItem)items[items.Count - 1]).OnAdjust;
+                // The game's -10 and +10 buttons (Shift with Left and Right does the same; a controller
+                // has no Shift).
+                foreach (Button tenButton in new[] { p.removePlayerLimitMin, p.addPlayerLimitMax })
+                {
+                    if (tenButton == null || !tenButton.gameObject.activeInHierarchy) continue;
+                    int dir = tenButton == p.addPlayerLimitMax ? 1 : -1;
+                    items.Add(new ActionItem(() => Loc.Get(dir < 0 ? "step_minus_10" : "step_plus_10"), () => adjustLimit(dir, true), "limit" + (dir < 0 ? "-10" : "+10"))
+                    {
+                        Group = recipeGroup,
+                        TargetObject = tenButton.gameObject,
+                        PartOfPrevious = true,
+                    });
+                }
                 if (p.currentCraftRecipeSlider != null && p.currentCraftRecipeSlider.gameObject.activeInHierarchy)
                 {
                     Slider sl = p.currentCraftRecipeSlider;
