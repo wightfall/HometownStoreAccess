@@ -101,7 +101,9 @@ A new game starts with a letter: first choose whether you want the tutorial, the
 **Open letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
 tutorial runs on the first day. The mod adds a key hint to each tutorial step, naming the controller's buttons
 while you play with a controller. Press **J** (Ctrl+J in lists), or hold the right trigger, to hear
-the current goal again.
+the current goal again. The list of buildings to place is read as names ("Cashier, done, Wooden
+storage"), the ones you have placed said as done. When the tutorial shows the Customers panel
+during a conversation, its customers are at the end of the conversation's list.
 
 ## Keys
 
@@ -254,6 +256,7 @@ once).
 | Ctrl+Up, Ctrl+Down | Show one kind of building: shelves, storage, machines, cashiers, decorations |
 | Enter | Start placing it |
 | Shift+Enter | Sell one |
+| Ctrl+I | Details: size, value, upkeep, what it holds, and its category (the colour of its card in the game) |
 | Left, Right (while placing) | Move it. You hear whether it fits and what blocks it. |
 | Enter, Escape (while placing) | Place it, or cancel |
 | Tab | Switch between the blueprint list and the floor |
@@ -298,7 +301,10 @@ has no name for is named the way the conversations call them.
 
 Choose a recipe (the list opens on the recipe the machine uses now), set the daily amount with
 Left and Right on Daily limit, and move ingredients from storage into the input. Finished goods
-appear in the output. Move them to storage with Enter.
+appear in the output. Move them to storage with Enter. As the recipe card in the game, the recipe
+line and each change of the daily limit say the cost for the whole day (cost each time, times the
+daily limit). A step past the recipe's own limit plays the edge sound and reads the game's warning
+("Daily limit reached"). On the shop floor a machine says "working" while it makes a batch.
 
 ### Dialog
 
@@ -508,7 +514,9 @@ headings, so you hear the section name alone, and Down goes to its first setting
 - **Announcements:** customers coming in and getting upset (when the game shows their angry face, as
   they leave without most of what they wanted; their line in the message box says why), customers
   leaving the shop (customers
-  who come in or leave together are said in one message), sales at the cashier, empty shelves,
+  who come in or leave together are said in one message), sales at the cashier, customers taking
+  goods from shelves (off by default: the red "-2 Candy" the game shows over the customer, with
+  their name; the sale at the cashier is said either way), empty shelves,
   deliveries and machines, customer speech bubbles, every change of money (a sale, a purchase, a
   lottery ticket or a building you sell is said once, with the money you have now), read dialog
   automatically, faces and story pictures in conversations, shaking pictures in conversations,
