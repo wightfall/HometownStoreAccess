@@ -195,10 +195,22 @@ namespace HometownStoreAccess.Contexts
                         SpeechService.Say(prof.IsFavorite ? Loc.Get("favorite_on") : Loc.Get("favorite_off"), true));
                 }, "cust:" + prof.customerID.name)
                 {
-                    DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Hints.Get("hint_favorite")),
+                    DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Looks(group), Hints.Get("hint_favorite")),
                     ValueFunc = () => prof.IsFavorite ? Loc.Get("favorite") : null,
                 });
             }
+        }
+
+        /// <summary>"Looks: 4": the row shows one picture of the customer for each look they come in.</summary>
+        private static string Looks(ContentCustomerGroup row)
+        {
+            if (row == null || row.allSpriteCustomerParent == null) return null;
+            int n = 0;
+            foreach (Transform t in row.allSpriteCustomerParent)
+            {
+                if (t.gameObject.activeSelf && t.GetComponent<Image>() != null) n++;
+            }
+            return n > 0 ? Loc.Get("customer_looks", n) : null;
         }
 
         private static Button CloseButton(CustomerPanel p)

@@ -398,6 +398,20 @@ namespace HometownStoreAccess.Diagnostics
                             panel = UIPanelManager.Instance.ShowCongratulationPanel();
                             panel.Setup(Enum.TryParse(rest, true, out Vehicle v) ? v : Vehicle.Motorcycle);
                             break;
+                        case "looks":
+                        {
+                            // reward looks <customer> [n]: the customer gets n new looks (their own pictures, repeated)
+                            string[] lp = rest.Split(' ');
+                            int lookCount = lp.Length > 1 && int.TryParse(lp[lp.Length - 1], out int ln) && ln > 0 ? ln : 2;
+                            string who = lp.Length > 1 && lookCount.ToString() == lp[lp.Length - 1] ? string.Join(" ", lp, 0, lp.Length - 1) : rest;
+                            Customer c = Find<Customer>(who);
+                            if (c == null || c.animationGroup == null || c.animationGroup.Count == 0 || CustomerManager.Instance.GetCustomerProfile(c) == null) break;
+                            var looks = new AnimationGroupData();
+                            for (int i = 0; i < lookCount; i++) looks.animationGroup.Add(c.animationGroup[i % c.animationGroup.Count]);
+                            panel = UIPanelManager.Instance.ShowCongratulationPanel();
+                            panel.Setup(new CustomerEditWrapper { customerID = c, addAnimationGroup = true, animationGroup = looks }, looks);
+                            break;
+                        }
                     }
                     if (panel == null) Log.Warn("reward: nothing to show for " + arg);
                     break;
@@ -498,6 +512,9 @@ namespace HometownStoreAccess.Diagnostics
                 case "events":
                     // events: every story event the game's own dev tool can run
                     foreach (RunEventType e in Resources.LoadAll<RunEventType>("")) Log.Info("[events] " + e.name);
+                    break;
+                case "looks":
+                    Looks();
                     break;
                 case "event":
                 {
@@ -695,6 +712,58 @@ namespace HometownStoreAccess.Diagnostics
             return set.OrderBy(o => o.name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
+        /// <summary>
+        /// looks: every reward in the game data that gives a customer new looks (a conversation's end, a
+        /// reply, a story event, nested ones too), then each customer's looks (the Customers page shows one
+        /// picture for each).
+        /// </summary>
+        private static void Looks()
+        {
+            Resources.LoadAll<RunEventType>(string.Empty);
+            Resources.LoadAll<DialogEvent>(string.Empty);
+            int impacts = 0, found = 0;
+            void Scan(string where, Impact im)
+            {
+                if (im == null) return;
+                impacts++;
+                CustomerEditWrapper[] edits = im.customerImpact != null ? im.customerImpact.CustomerToEdit : null;
+                if (edits == null) return;
+                foreach (CustomerEditWrapper w in edits)
+                {
+                    if (w == null || !w.addAnimationGroup) continue;
+                    int n = w.animationGroup != null && w.animationGroup.animationGroup != null ? w.animationGroup.animationGroup.Count : 0;
+                    found++;
+                    Log.Info("[looks] " + where + (im.haveCustomerModifly ? string.Empty : " (customer changes off)") + ": "
+                        + (w.customerID != null ? w.customerID.name : "?") + " +" + n + " ("
+                        + string.Join(", ", (w.animationGroup != null ? w.animationGroup.animationGroup : new List<AnimationGroup>())
+                            .Select(g => g != null && g.sprite != null ? g.sprite.name : "-").ToArray()) + ")");
+                }
+            }
+            foreach (DialogEvent d in Resources.FindObjectsOfTypeAll<DialogEvent>())
+            {
+                if (d == null) continue;
+                if (d.isHaveImpactAfterDone) Scan("dialog " + d.name, d.impactAfterDone);
+                if (d.responses == null) continue;
+                for (int i = 0; i < d.responses.Count; i++)
+                {
+                    if (d.responses[i] != null) Scan("dialog " + d.name + " reply " + i, d.responses[i].impact);
+                }
+            }
+            foreach (RunEventType e in Resources.FindObjectsOfTypeAll<RunEventType>())
+            {
+                if (e != null) Scan("event " + e.name, e.impact);
+            }
+            Log.Info("[looks] " + impacts + " rewards looked at, " + found + " give new looks");
+            foreach (Customer c in Resources.FindObjectsOfTypeAll<Customer>().OrderBy(x => x.name, StringComparer.Ordinal))
+            {
+                int n = c.animationGroup != null ? c.animationGroup.Count : 0;
+                CustomerProfile prof = CustomerManager.Instance != null ? CustomerManager.Instance.GetCustomerProfile(c) : null;
+                Log.Info("[looks] " + c.name + ": " + n + " looks ("
+                    + string.Join(", ", (c.animationGroup ?? new List<AnimationGroup>()).Select(g => g != null && g.sprite != null ? g.sprite.name : "-").ToArray()) + ")"
+                    + (prof != null ? ", now " + prof.currentAnimationGroup.Count : ", not met"));
+            }
+        }
+
         /// <summary>places: every map with its places and road signs, as the map shows them.</summary>
         private static void Places()
         {
@@ -762,7 +831,8 @@ namespace HometownStoreAccess.Diagnostics
             "cash <n>: add money | item <name> [n]: goods into storage | stock <item> [n]: goods onto a shelf | blueprint <name> [n]: buildings | buildings: building names",
             "trades: every shop's stock today | trade <shop>: open a shop | places: every map place | points <n>: travel points | goto <place>: arrive at a place | unlock <place>|all",
             "journals: every event and its tasks | journal <name>: start an event | journal check: check the events now | events / event <name>: story events | dialog [name]: conversations",
-            "reward money|item|blueprint|customer|trust|budget|wish|trade|vehicle <arg>: a reward screen | open lottery|vehicle|characters",
+            "reward money|item|blueprint|customer|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters",
+            "looks: every reward in the game data that gives a customer new looks, and each customer's looks",
             "achievements: the game's Steam achievements | achievement <name or number>: say its announcement (unlocks nothing) | achievement lock <name or number>: lock it again on Steam",
             "cues: every sound cue's length, peak and volume | cues play: also plays them one by one",
             "table <table> [entry] | export <locale> | missing <locale>: game text",

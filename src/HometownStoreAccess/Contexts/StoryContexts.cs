@@ -700,6 +700,16 @@ namespace HometownStoreAccess.Contexts
                 }
                 if (names.Count > 0) extra.Add(string.Join(", ", names.ToArray()));
             }
+            if (p.customerSkinTemplate != null && p.customerSkinTemplate.activeInHierarchy && p.listContentCustomerSkin != null)
+            {
+                // New looks are only pictures of the customer, one for each look: say how many.
+                int looks = 0;
+                foreach (GameObject g in p.listContentCustomerSkin)
+                {
+                    if (g != null) looks++;
+                }
+                if (looks > 0) extra.Add(Loc.Get("reward_looks", looks));
+            }
             if (p.sliderTemplate != null && p.sliderTemplate.activeInHierarchy && p.profileToAnimate != null)
             {
                 // Trust points count up for a second and a half: read the result straight away.
