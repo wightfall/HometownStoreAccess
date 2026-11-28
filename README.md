@@ -231,11 +231,16 @@ later (another day, or a customer in the shop).
 | Up, Down | Previous or next thing in the scanner category |
 | Ctrl+Up, Ctrl+Down | Change the scanner category |
 | Ctrl+Left, Ctrl+Right | Jump to the previous or next building |
-| Page Up, Page Down | In a shop with two floors (shop levels 3 to 5), the upper or lower row |
+| Page Up, Page Down | In a shop with two floors (shop levels 3 to 5), the upper row (the back room) or the lower row (the shop floor); the row is said first |
 | Home, End | The two ends of the shop |
 | Enter | Open what is under the cursor: shelf, storage, machine, cashier, or the delivery truck at the far left |
 | I | Full details of the cell |
 | Tab | Switch to the toolbar (the game's on-screen buttons) |
+
+From shop level 3 the back room is upstairs: a row of its own above the shop floor, with the stairs
+between them at the ends of the rows ("Stairs", where nothing can be built). Storage and machines go
+on the back-room row, so while placing one, Page Up takes it upstairs. Customers stay on the shop
+floor: on the back-room row, K adds "Shop floor" to where each customer is.
 
 Walking onto a shelf reads every stack on it (a wooden shelf has 8 slots, so up to 8 kinds of
 goods), and walking onto storage says how full it is and what is in it. All storage buildings
@@ -453,7 +458,9 @@ scanner category instead.
 ## Shop floor scanner
 
 Up and Down on the shop floor walk the cursor straight to the previous or next thing of the
-current category and say "name, n of m". Ctrl+Up and Ctrl+Down change the category:
+current category and say "name, n of m". In a shop with two floors they go as the screen reads: the
+upper row from left to right, then the lower row, and the cursor moves to the thing's row (with a
+controller, this is also the way to the other row). Ctrl+Up and Ctrl+Down change the category:
 
 - **Everything**
 - **Shelves**

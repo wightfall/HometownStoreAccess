@@ -5,6 +5,26 @@ namespace HometownStoreAccess.Tests
 {
     public class FloorNavTests
     {
+        [Fact]
+        public void ARowIsWhatMostOfItsCellsAre()
+        {
+            // Shop level 4: the shop floor below, with a brown (not buildable) cell at its end; the back room above.
+            var shop = new FloorRow(-3);
+            for (int x = 0; x < 12; x++) shop.Cells.Add(new FloorCell(x, CellKind.ShopFloor, null));
+            shop.Cells.Add(new FloorCell(12, CellKind.None, null));
+            var back = new FloorRow(2);
+            back.Cells.Add(new FloorCell(0, CellKind.None, null));
+            for (int x = 1; x < 12; x++) back.Cells.Add(new FloorCell(x, CellKind.BackRoom, null));
+            Assert.Equal(CellKind.ShopFloor, FloorNav.MainKind(shop));
+            Assert.Equal(CellKind.BackRoom, FloorNav.MainKind(back));
+            // One row with both (shop levels 1 and 2): the shop floor.
+            var both = new FloorRow(0);
+            for (int x = 0; x < 8; x++) both.Cells.Add(new FloorCell(x, x < 6 ? CellKind.ShopFloor : CellKind.BackRoom, null));
+            Assert.Equal(CellKind.ShopFloor, FloorNav.MainKind(both));
+            Assert.Equal(CellKind.None, FloorNav.MainKind(new FloorRow(1)));
+            Assert.Equal(CellKind.None, FloorNav.MainKind(null));
+        }
+
         /// <summary>The level 1 shop: 6 shop-floor cells, a wall, 4 back-room cells (x = -4 .. 6).</summary>
         private static FloorRow Level1(string occupants = null)
         {

@@ -52,9 +52,10 @@ namespace HometownStoreAccess.Game
                 var row = new FloorRow(y);
                 for (int x = minX; x <= maxX; x++)
                 {
-                    CellKind kind = KindOf(area.GetTile(new Vector3Int(x, y, 0)));
+                    TileBase tile = area.GetTile(new Vector3Int(x, y, 0));
+                    CellKind kind = KindOf(tile);
                     occupancy.TryGetValue(new Vector2Int(x, y), out string occ);
-                    row.Cells.Add(new FloorCell(x, kind, occ));
+                    row.Cells.Add(new FloorCell(x, kind, occ) { Stairs = kind == CellKind.None && IsStairs(tile) });
                 }
                 floor.Rows.Add(row);
             }
@@ -97,6 +98,18 @@ namespace HometownStoreAccess.Game
             return CellKind.None;
         }
 
+        /// <summary>
+        /// The game's brown tiles: the ends of the stairs between the shop floor and the back room in the
+        /// shops with two rows (levels 3 to 5). Nothing can be built there.
+        /// </summary>
+        public static bool IsStairs(TileBase tile)
+        {
+            if (tile == null) return false;
+            if (BuildingSystem.tileBases != null && BuildingSystem.tileBases.TryGetValue(TileType.Brown, out TileBase brown) && brown != null)
+                return tile == brown;
+            return tile.name.ToLowerInvariant().Contains("brown");
+        }
+
         /// <summary>The kind of floor a building needs (mirrors BuildingSystem.TileTypeBuilding).</summary>
         public static CellKind RequiredKind(Building b) => b is Storage || b is Manufacture ? CellKind.BackRoom : CellKind.ShopFloor;
 
@@ -129,17 +142,46 @@ namespace HometownStoreAccess.Game
             return bs.AreaTilemap.WorldToCell(world).x;
         }
 
-        /// <summary>Customers currently standing in the given cell column.</summary>
-        public static List<CustomerObject> CustomersAt(int x)
+        /// <summary>
+        /// The row a world position belongs to: the one nearest its cell (a customer's position can sit a
+        /// little above its row). Shops with two rows (levels 3 to 5) share the columns between them.
+        /// </summary>
+        public FloorRow RowOfWorld(Vector3 world)
+        {
+            if (Rows.Count == 0 || BuildingSystem.Instance == null || BuildingSystem.Instance.AreaTilemap == null) return null;
+            int y = BuildingSystem.Instance.AreaTilemap.WorldToCell(world).y;
+            FloorRow best = null;
+            int bestDistance = int.MaxValue;
+            foreach (FloorRow r in Rows)
+            {
+                int d = System.Math.Abs(r.Y - y);
+                if (d < bestDistance) { bestDistance = d; best = r; }
+            }
+            return best;
+        }
+
+        /// <summary>Customers currently standing in the given cell of the given row.</summary>
+        public List<CustomerObject> CustomersAt(FloorRow row, int x)
         {
             var list = new List<CustomerObject>();
             CustomerSpawnSystem css = CustomerSpawnSystem.Instance;
-            if (css == null) return list;
+            if (css == null || row == null) return list;
             foreach (CustomerObject c in css.customerOnScreen)
             {
-                if (c != null && CellXOf(c.transform.position) == x) list.Add(c);
+                if (c != null && CellXOf(c.transform.position) == x && RowOfWorld(c.transform.position) == row) list.Add(c);
             }
             return list;
+        }
+
+        /// <summary>"Back room" or "Shop floor": what a row is, said when the cursor changes row.</summary>
+        public static string RowName(FloorRow row)
+        {
+            switch (FloorNav.MainKind(row))
+            {
+                case CellKind.BackRoom: return Loc.Get("row_back_room");
+                case CellKind.ShopFloor: return Loc.Get("row_shop_floor");
+                default: return null;
+            }
         }
     }
 }

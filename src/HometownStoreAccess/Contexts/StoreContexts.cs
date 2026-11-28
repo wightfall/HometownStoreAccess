@@ -86,8 +86,8 @@ namespace HometownStoreAccess.Contexts
             }
             if (ModInput.Down(KeyCode.Home)) { FloorCursor.JumpToEnd(-1); AfterMove(); return true; }
             if (ModInput.Down(KeyCode.End)) { FloorCursor.JumpToEnd(1); AfterMove(); return true; }
-            if (ModInput.Down(KeyCode.PageUp)) { if (FloorCursor.ChangeRow(1)) AfterMove(); return true; }
-            if (ModInput.Down(KeyCode.PageDown)) { if (FloorCursor.ChangeRow(-1)) AfterMove(); return true; }
+            if (ModInput.Down(KeyCode.PageUp)) { if (FloorCursor.ChangeRow(1)) AfterRowChange(); return true; }
+            if (ModInput.Down(KeyCode.PageDown)) { if (FloorCursor.ChangeRow(-1)) AfterRowChange(); return true; }
             if (ModInput.Down(KeyCode.I))
             {
                 FloorCursor.Refresh();
@@ -121,6 +121,14 @@ namespace HometownStoreAccess.Contexts
         {
             if (Placement.Active) Placement.Moved();
             else FloorCursor.Announce();
+        }
+
+        /// <summary>Another row (a shop with two rows): which one first ("Back room"), then the cell.</summary>
+        private static void AfterRowChange()
+        {
+            string row = StoreFloor.RowName(FloorCursor.Row);
+            if (Placement.Active) Placement.Moved(row);
+            else SpeechService.Say(TextCleaner.Join(", ", row, FloorCursor.Describe()), true);
         }
     }
 
@@ -528,7 +536,11 @@ namespace HometownStoreAccess.Contexts
             {
                 int cx = StoreFloor.CellXOf(c.transform.position);
                 int d = cx - FloorCursor.X;
-                parts.Add(d == 0 ? Loc.Get("here") : d < 0 ? Loc.Get("cells_left", -d) : Loc.Get("cells_right", d));
+                // In a shop with two rows, a customer on the other row: which row, after the distance.
+                FloorRow row = FloorCursor.Floor.RowOfWorld(c.transform.position);
+                bool otherRow = FloorCursor.Floor.Rows.Count > 1 && row != null && row != FloorCursor.Row;
+                parts.Add(d == 0 && !otherRow ? Loc.Get("here") : d < 0 ? Loc.Get("cells_left", -d) : d > 0 ? Loc.Get("cells_right", d) : null);
+                if (otherRow) parts.Add(StoreFloor.RowName(row));
             }
             return TextCleaner.Join(", ", parts.ToArray());
         }
@@ -545,7 +557,7 @@ namespace HometownStoreAccess.Contexts
         public static string AtCursor()
         {
             var parts = new List<string>();
-            foreach (CustomerObject c in StoreFloor.CustomersAt(FloorCursor.X)) parts.Add(Describe(c, false));
+            foreach (CustomerObject c in FloorCursor.Floor.CustomersAt(FloorCursor.Row, FloorCursor.X)) parts.Add(Describe(c, false));
             return parts.Count == 0 ? string.Empty : TextCleaner.Join(". ", parts.ToArray());
         }
     }

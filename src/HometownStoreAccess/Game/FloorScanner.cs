@@ -64,14 +64,18 @@ namespace HometownStoreAccess.Game
             }
             int current = _lastKey != null ? targets.FindIndex(t => t.Key == _lastKey) : -1;
             int next;
-            if (current >= 0 && targets[current].X == FloorCursor.X)
+            int cx = FloorCursor.X, cy = FloorCursor.Row != null ? FloorCursor.Row.Y : FloorCursor.Y;
+            if (current >= 0 && targets[current].X == cx && targets[current].Y == cy)
             {
                 next = current + direction;
             }
             else
             {
-                // Cursor moved by hand: continue from its position.
-                next = direction > 0 ? targets.FindIndex(t => t.X > FloorCursor.X) : targets.FindLastIndex(t => t.X < FloorCursor.X);
+                // Cursor moved by hand: continue from its position (targets go as the screen reads: the
+                // upper row first, each row from left to right).
+                next = direction > 0
+                    ? targets.FindIndex(t => t.Y < cy || (t.Y == cy && t.X > cx))
+                    : targets.FindLastIndex(t => t.Y > cy || (t.Y == cy && t.X < cx));
                 if (next < 0) next = direction > 0 ? targets.Count : -1;
             }
             bool wrapped = false;
@@ -82,7 +86,7 @@ namespace HometownStoreAccess.Game
                     // "Wrap around" is off: nothing further that way. Stay, with the edge sound and (as a
                     // list says its item at the end) the thing the cursor is on.
                     AudioCues.Play(Cue.Edge, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
-                    if (current >= 0 && targets[current].X == FloorCursor.X && !Placement.Active)
+                    if (current >= 0 && targets[current].X == cx && targets[current].Y == cy && !Placement.Active)
                         SpeechService.Say(TextCleaner.Join(", ", targets[current].Label, Loc.Get("position_of", current + 1, targets.Count)), true);
                     return;
                 }
@@ -146,13 +150,15 @@ namespace HometownStoreAccess.Game
                 foreach (CustomerObject c in Contexts.CustomerInfo.All())
                 {
                     int x = StoreFloor.CellXOf(c.transform.position);
-                    FloorRow row = FloorCursor.Row;
+                    // The customer's own row (a shop with two rows), not the cursor's.
+                    FloorRow row = FloorCursor.Floor.RowOfWorld(c.transform.position) ?? FloorCursor.Row;
                     if (row == null) continue;
                     x = FloorNav.Clamp(row, x);
                     list.Add(new Target { Key = "cust:" + c.GetInstanceID(), X = x, Y = row.Y, Label = Contexts.CustomerInfo.Describe(c, false) });
                 }
             }
-            return list.OrderBy(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.Key).ToList();
+            // As the screen reads: the upper row (the back room in a shop with two rows) first.
+            return list.OrderByDescending(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.Key).ToList();
         }
 
         private static bool Matches(BuildingObject b)

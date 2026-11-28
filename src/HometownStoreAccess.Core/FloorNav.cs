@@ -21,6 +21,11 @@ namespace HometownStoreAccess.Core
         public CellKind Kind;
         /// <summary>Identity of the building covering this cell, or null when free.</summary>
         public string Occupant;
+        /// <summary>
+        /// A not-buildable cell that is an end of the stairs between the two rows (the game's brown tiles,
+        /// shop levels 3 to 5), not a wall.
+        /// </summary>
+        public bool Stairs;
 
         public FloorCell(int x, CellKind kind, string occupant = null)
         {
@@ -51,6 +56,23 @@ namespace HometownStoreAccess.Core
     /// <summary>Cursor movement over the shop floor.</summary>
     public static class FloorNav
     {
+        /// <summary>
+        /// What a row is mostly made of: shop floor or back room (shops with two rows, levels 3 to 5,
+        /// have the back room on a row of its own). None when it has neither.
+        /// </summary>
+        public static CellKind MainKind(FloorRow row)
+        {
+            if (row == null) return CellKind.None;
+            int shop = 0, back = 0;
+            foreach (FloorCell c in row.Cells)
+            {
+                if (c.Kind == CellKind.ShopFloor) shop++;
+                else if (c.Kind == CellKind.BackRoom) back++;
+            }
+            if (shop == 0 && back == 0) return CellKind.None;
+            return back > shop ? CellKind.BackRoom : CellKind.ShopFloor;
+        }
+
         /// <summary>Moves one cell; returns the same x when already at the edge.</summary>
         public static int Step(FloorRow row, int x, int direction)
         {
