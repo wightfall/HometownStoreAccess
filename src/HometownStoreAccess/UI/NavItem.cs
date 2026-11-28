@@ -93,7 +93,7 @@ namespace HometownStoreAccess.UI
             _count = count;
             Group = name;
             // Numbers in a section's name change (slots used): the key leaves them out, so the focus stays.
-            _key = KeyPrefix + System.Text.RegularExpressions.Regex.Replace(name ?? string.Empty, @"\d+", "#");
+            _key = KeyPrefix + Core.NavCursor.SectionKey(name);
         }
 
         public override string Key => _key;

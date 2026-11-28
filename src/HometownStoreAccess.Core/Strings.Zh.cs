@@ -86,6 +86,7 @@ namespace HometownStoreAccess.Core
             ["fixed_saving"] = "正在儲存遊戲...",
             ["fixed_save_after_tutorial"] = "完成教學後才能存檔。",
             ["fixed_no_buildings"] = "你沒有可放置的設施。",
+            ["fixed_reach_limit"] = "已達每日上限",
             ["no_details"] = "沒有更多詳細資料。",
             ["position_of"] = "第 {0} 項，共 {1} 項",
             ["history_entry"] = "第 {0} 條訊息，共 {1} 條：{2}",

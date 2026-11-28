@@ -86,6 +86,7 @@ namespace HometownStoreAccess.Core
             ["fixed_saving"] = "กำลังบันทึกเกม...",
             ["fixed_save_after_tutorial"] = "บันทึกเกมได้หลังจบการสอนเล่น",
             ["fixed_no_buildings"] = "คุณไม่มีสิ่งปลูกสร้างให้วาง",
+            ["fixed_reach_limit"] = "ถึงจำนวนสูงสุดต่อวันแล้ว",
             ["no_details"] = "ไม่มีรายละเอียดเพิ่มเติม",
             ["position_of"] = "{0} จาก {1}",
             ["history_entry"] = "ข้อความ {0} จาก {1}: {2}",

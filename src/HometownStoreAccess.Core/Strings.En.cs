@@ -87,6 +87,7 @@ namespace HometownStoreAccess.Core
             ["fixed_saving"] = "Saving the game...",
             ["fixed_save_after_tutorial"] = "Saving is possible after the tutorial.",
             ["fixed_no_buildings"] = "You have no buildings to place.",
+            ["fixed_reach_limit"] = "Daily limit reached",
             ["no_details"] = "No more details.",
             ["position_of"] = "{0} of {1}",
             ["history_entry"] = "Message {0} of {1}: {2}",

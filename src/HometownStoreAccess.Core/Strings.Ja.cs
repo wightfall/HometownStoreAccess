@@ -86,6 +86,7 @@ namespace HometownStoreAccess.Core
             ["fixed_saving"] = "セーブしています...",
             ["fixed_save_after_tutorial"] = "チュートリアルが終わるとセーブできます。",
             ["fixed_no_buildings"] = "置ける設備がありません。",
+            ["fixed_reach_limit"] = "1日の上限に達しました",
             ["no_details"] = "これ以上の詳細はありません。",
             ["position_of"] = "{0} / {1}",
             ["history_entry"] = "メッセージ {0} / {1}: {2}",

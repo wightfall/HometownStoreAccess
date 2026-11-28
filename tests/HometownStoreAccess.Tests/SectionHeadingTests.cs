@@ -64,6 +64,33 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ASectionThatNowSaysEmptyKeepsTheFocus()
+        {
+            // The storage's last stack moves to the shelf: the storage now says "empty" (a new line, so
+            // not a survivor). The focus stays in the storage, on that line, not on Give all below.
+            var oldKeys = new List<string> { "heading:Shelf, # of # used", "t:empty", "heading:Storage, # of # used", "s:Candy", "heading:Actions", "all" };
+            var oldGroups = new List<string> { "Shelf, 0 of 4 used", "Shelf, 0 of 4 used", "Storage, 1 of 5 used", "Storage, 1 of 5 used", "Actions", "Actions" };
+            var newKeys = new List<string> { "heading:Shelf, # of # used", "t:Candy", "t:lock:Candy", "heading:Storage, # of # used", "s:empty", "heading:Actions", "all" };
+            Assert.Equal(newKeys.IndexOf("s:empty"), NavCursor.NearestSurvivor(oldKeys, oldGroups, 3, newKeys, IsHeading));
+            // The same place in a section that is shorter now: its last entry.
+            var longer = new List<string> { "heading:Goods", "g:A", "g:B", "g:C", "heading:Actions", "all" };
+            var longerGroups = new List<string> { "Goods", "Goods", "Goods", "Goods", "Actions", "Actions" };
+            var shorter = new List<string> { "heading:Goods", "g:D", "heading:Actions", "all" };
+            Assert.Equal(shorter.IndexOf("g:D"), NavCursor.NearestSurvivor(longer, longerGroups, 3, shorter, IsHeading));
+            // A survivor of the section still comes first.
+            var kept = new List<string> { "heading:Goods", "g:A", "g:D", "heading:Actions", "all" };
+            Assert.Equal(kept.IndexOf("g:A"), NavCursor.NearestSurvivor(longer, longerGroups, 3, kept, IsHeading));
+        }
+
+        [Fact]
+        public void SectionNamesMatchWithoutTheirNumbers()
+        {
+            Assert.Equal(NavCursor.SectionKey("Storage, 1 of 5 slots used"), NavCursor.SectionKey("Storage, 0 of 5 slots used"));
+            Assert.NotEqual(NavCursor.SectionKey("Storage, 1 of 5 slots used"), NavCursor.SectionKey("Shelf, 1 of 5 slots used"));
+            Assert.Equal(string.Empty, NavCursor.SectionKey(null));
+        }
+
+        [Fact]
         public void ASectionIsItsOwnRunNotEveryItemWithTheSameName()
         {
             // Unnamed entries at the top and at the bottom are two sections: when the top one empties,

@@ -361,6 +361,10 @@ namespace HometownStoreAccess.Game
     [HarmonyPatch(typeof(FloatingEmoji), nameof(FloatingEmoji.Setup))]
     internal static class AngryEmojiPatch
     {
+        // The game sets the angry face up several times as the customer turns to leave: each customer
+        // is said once (by its object, for a few seconds).
+        private static readonly Dictionary<int, float> Said = new Dictionary<int, float>();
+
         private static void Postfix(FloatingEmoji __instance, string customerState)
         {
             if (customerState == null || customerState.ToLowerInvariant() != "angry") return;
@@ -374,6 +378,11 @@ namespace HometownStoreAccess.Game
                 }
             }
             if (customer == null || customer.customerProfile?.customerID == null) return;
+            int id = customer.GetInstanceID();
+            float now = Time.unscaledTime;
+            if (Said.TryGetValue(id, out float at) && now - at < 10f) return;
+            Said[id] = now;
+            if (Said.Count > 64) Said.Clear();
             EventAnnouncer.Customer(Loc.Get("customer_upset", GameText.Name(customer.customerProfile.customerID)), Cue.CustomerAngry, EventAnnouncer.PanOfWorld(customer.transform.position));
         }
     }

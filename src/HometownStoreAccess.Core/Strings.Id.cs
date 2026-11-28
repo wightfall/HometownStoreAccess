@@ -86,6 +86,7 @@ namespace HometownStoreAccess.Core
             ["fixed_saving"] = "Menyimpan permainan...",
             ["fixed_save_after_tutorial"] = "Bisa menyimpan setelah tutorial selesai.",
             ["fixed_no_buildings"] = "Kamu tidak punya bangunan untuk dipasang.",
+            ["fixed_reach_limit"] = "Batas harian tercapai",
             ["no_details"] = "Tidak ada detail lagi.",
             ["position_of"] = "{0} dari {1}",
             ["history_entry"] = "Pesan {0} dari {1}: {2}",

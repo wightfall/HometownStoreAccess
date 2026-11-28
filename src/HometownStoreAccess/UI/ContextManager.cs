@@ -266,7 +266,8 @@ namespace HometownStoreAccess.UI
                 // the same section first, rather than whatever sits at that position in another section.
                 string oldGroup = oldIndex >= 0 && oldIndex < _prevGroups.Count ? _prevGroups[oldIndex] : string.Empty;
                 NavItem here = Focused;
-                bool sameSection = here != null && !(here is HeadingItem) && string.Equals(here.Group ?? string.Empty, oldGroup, StringComparison.Ordinal);
+                // (A section's name may have a count in it that the change altered: numbers do not count.)
+                bool sameSection = here != null && !(here is HeadingItem) && string.Equals(NavCursor.SectionKey(here.Group), NavCursor.SectionKey(oldGroup), StringComparison.Ordinal);
                 if (at < 0 && !sameSection) at = NavCursor.NearestSurvivor(_prevKeys, _prevGroups, oldIndex, _keys, IsHeadingKey);
                 if (at >= 0) _cursor.MoveTo(at, _keys);
             }
