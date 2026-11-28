@@ -483,6 +483,20 @@ namespace HometownStoreAccess.Contexts
                 items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
             }
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
+            // The tutorial shows the Customers panel during a conversation (and closes it with it): its
+            // rows are read here, as the conversation stays on top.
+            CustomerPanel cp = UIPanelManager.Instance != null ? UIPanelManager.Instance.customerPanel : null;
+            if (cp != null && cp.gameObject.activeInHierarchy && cp.contentCustomerGroupParent != null)
+            {
+                string customers = Loc.Get("label_customers");
+                foreach (Transform t in cp.contentCustomerGroupParent)
+                {
+                    var g = t.GetComponent<ContentCustomerGroup>();
+                    if (g == null || g.customerProfile == null || g.customerProfile.customerID == null || !t.gameObject.activeInHierarchy) continue;
+                    CustomerProfile prof = g.customerProfile;
+                    items.Add(new TextItem(() => CustomerPanelContext.Describe(prof), "tutcust:" + prof.customerID.name) { Group = customers });
+                }
+            }
             // The conversation's own settings button (it opens the options, as Escape does).
             if (p.settingButton != null) UiScan.AddControl(items, p.settingButton, tools, () => Loc.Get("ctx_options"));
         }

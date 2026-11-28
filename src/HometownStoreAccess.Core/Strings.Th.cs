@@ -327,6 +327,7 @@ namespace HometownStoreAccess.Core
             ["recipe_summary"] = "{0}: ใช้ {1} ผลิตได้ {2} ค่าใช้จ่ายครั้งละ {3} บาท ได้สูงสุด {4} ครั้งต่อวัน",
             ["recipe_selected"] = "สูตร: {0}",
             ["manufacture_progress"] = "วันนี้ผลิตแล้ว {0} จาก {1}",
+            ["machine_working"] = "กำลังทำงาน",
             ["manufacture_input"] = "วัตถุดิบ: {0}",
             ["manufacture_output"] = "ผลผลิต: {0}",
             ["limit_value"] = "{0} ครั้งต่อวัน สูงสุด {1}",

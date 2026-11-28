@@ -327,6 +327,7 @@ namespace HometownStoreAccess.Core
             ["recipe_summary"] = "{0}：{1} 做成 {2}。每次 {3} 泰銖，每天最多 {4} 次",
             ["recipe_selected"] = "配方：{0}",
             ["manufacture_progress"] = "今天完成 {0} 次，共 {1} 次",
+            ["machine_working"] = "運作中",
             ["manufacture_input"] = "材料：{0}",
             ["manufacture_output"] = "成品：{0}",
             ["limit_value"] = "每天 {0} 次，最多 {1} 次",

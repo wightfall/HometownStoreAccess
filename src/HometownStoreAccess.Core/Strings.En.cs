@@ -350,6 +350,7 @@ namespace HometownStoreAccess.Core
             ["recipe_summary"] = "{0}: {1} makes {2}. Costs {3} baht each time, up to {4} per day",
             ["recipe_selected"] = "Recipe: {0}",
             ["manufacture_progress"] = "{0} of {1} done today",
+            ["machine_working"] = "working",
             ["manufacture_input"] = "Input: {0}",
             ["manufacture_output"] = "Output: {0}",
             ["limit_value"] = "{0} per day, maximum {1}",

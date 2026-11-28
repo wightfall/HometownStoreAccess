@@ -144,7 +144,7 @@ namespace HometownStoreAccess.Game
                     Inventory storage = ResourceManager.Instance.storage;
                     return TextCleaner.Join(", ", name, Loc.Get("storage_short", storage.ItemList.Count, storage.slotLimit), Contents(storage));
                 case ManufactureObject m:
-                    return TextCleaner.Join(", ", name, Name(m.currentRecipe));
+                    return TextCleaner.Join(", ", name, Name(m.currentRecipe), m.isPaid ? Loc.Get("machine_working") : null);
                 case CashierObject c:
                     int queue = c.queueCustomer != null ? c.queueCustomer.Count : 0;
                     return queue > 0 ? TextCleaner.Join(", ", name, Loc.Get("cashier_queue", queue)) : name;

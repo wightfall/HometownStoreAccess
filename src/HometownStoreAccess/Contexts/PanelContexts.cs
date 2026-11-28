@@ -207,7 +207,7 @@ namespace HometownStoreAccess.Contexts
             return t != null ? t.GetComponent<Button>() : null;
         }
 
-        private static string Describe(CustomerProfile prof)
+        internal static string Describe(CustomerProfile prof)
         {
             Customer c = prof.customerID;
             int maxLevel = c.levelUpData.Count;

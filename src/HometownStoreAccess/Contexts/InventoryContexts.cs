@@ -327,7 +327,9 @@ namespace HometownStoreAccess.Contexts
                         int before = m.playerLimitTime;
                         UiUtil.Click(b.gameObject);
                         if (m.playerLimitTime == before) AudioCues.Play(Cue.Edge);
-                        SpeechService.Say(Loc.Get("limit_value", m.playerLimitTime, m.currentRecipe.outputLimitPerDay), true);
+                        // Past the recipe's daily limit the game pops up its warning: said with the value.
+                        string warning = p.warningReachLimit != null && p.warningReachLimit.gameObject.activeInHierarchy ? UiUtil.Text(p.warningReachLimit) : null;
+                        SpeechService.Say(TextCleaner.Join(". ", Loc.Get("limit_value", m.playerLimitTime, m.currentRecipe.outputLimitPerDay), warning), true);
                         return true;
                     },
                 });

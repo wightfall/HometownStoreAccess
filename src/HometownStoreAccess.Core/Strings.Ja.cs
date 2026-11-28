@@ -327,6 +327,7 @@ namespace HometownStoreAccess.Core
             ["recipe_summary"] = "{0}: {1} から {2} を作ります。1回 {3} バーツ、1日最大 {4} 回",
             ["recipe_selected"] = "レシピ: {0}",
             ["manufacture_progress"] = "今日 {1} 回中 {0} 回完了",
+            ["machine_working"] = "稼働中",
             ["manufacture_input"] = "材料: {0}",
             ["manufacture_output"] = "完成品: {0}",
             ["limit_value"] = "1日 {0} 回、最大 {1}",

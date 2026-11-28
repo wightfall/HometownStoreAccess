@@ -327,6 +327,7 @@ namespace HometownStoreAccess.Core
             ["recipe_summary"] = "{0}: {1} menjadi {2}. Biaya {3} baht per kali, paling banyak {4} per hari",
             ["recipe_selected"] = "Resep: {0}",
             ["manufacture_progress"] = "{0} dari {1} selesai hari ini",
+            ["machine_working"] = "sedang bekerja",
             ["manufacture_input"] = "Bahan: {0}",
             ["manufacture_output"] = "Hasil: {0}",
             ["limit_value"] = "{0} per hari, maksimum {1}",
