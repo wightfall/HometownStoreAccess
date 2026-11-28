@@ -364,7 +364,7 @@ namespace HometownStoreAccess.Core
             ["customers_left_same"] = "{1} pelanggan meninggalkan toko: {0}.",
             ["customers_left_mixed"] = "{0} pelanggan meninggalkan toko: {1}.",
             ["customer_name_count"] = "{1} {0}",
-            ["customer_angry"] = "{0} kesal: tidak menemukan {1}.",
+            ["customer_upset"] = "{0} kesal.",
             ["customer_says"] = "{0}: {1}",
             ["customer_wants"] = "mencari {0}",
             ["customer_basket"] = "keranjang: {0}",

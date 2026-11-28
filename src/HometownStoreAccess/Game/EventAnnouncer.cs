@@ -326,16 +326,28 @@ namespace HometownStoreAccess.Game
         }
     }
 
-    [HarmonyPatch(typeof(CustomerObject), nameof(CustomerObject.ChangeState))]
-    internal static class CustomerStatePatch
+    /// <summary>
+    /// A customer's angry face: the game shows it (with its line in the message box) only when the
+    /// customer walks out with most of what they wanted not found. The mod says it then, as the game
+    /// shows it; the line itself comes from the message box.
+    /// </summary>
+    [HarmonyPatch(typeof(FloatingEmoji), nameof(FloatingEmoji.Setup))]
+    internal static class AngryEmojiPatch
     {
-        private static void Prefix(CustomerObject __instance, CustomerState newState)
+        private static void Postfix(FloatingEmoji __instance, string customerState)
         {
-            if (newState != CustomerState.Angry || __instance.customerProfile?.customerID == null) return;
-            var wanted = __instance.NeedItems != null && __instance.NeedItems.Count > 0
-                ? string.Join(", ", __instance.NeedItems.Keys.Select(GameText.Name).ToArray())
-                : string.Join(", ", __instance.customerProfile.currentPrimaryNeedItems.Where(i => i != null).Select(GameText.Name).ToArray());
-            EventAnnouncer.Customer(Loc.Get("customer_angry", GameText.Name(__instance.customerProfile.customerID), wanted), Cue.CustomerAngry, EventAnnouncer.PanOfWorld(__instance.transform.position));
+            if (customerState == null || customerState.ToLowerInvariant() != "angry") return;
+            if (__instance == null) return;
+            CustomerObject customer = __instance.GetComponentInParent<CustomerObject>();
+            if (customer == null && CustomerSpawnSystem.Instance != null)
+            {
+                foreach (CustomerObject c in CustomerSpawnSystem.Instance.customerOnScreen)
+                {
+                    if (c != null && c.emoji == __instance) { customer = c; break; }
+                }
+            }
+            if (customer == null || customer.customerProfile?.customerID == null) return;
+            EventAnnouncer.Customer(Loc.Get("customer_upset", GameText.Name(customer.customerProfile.customerID)), Cue.CustomerAngry, EventAnnouncer.PanOfWorld(customer.transform.position));
         }
     }
 

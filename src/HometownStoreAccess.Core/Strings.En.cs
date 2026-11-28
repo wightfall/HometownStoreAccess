@@ -391,7 +391,7 @@ namespace HometownStoreAccess.Core
             ["customers_left_same"] = "{1} customers left the shop: {0}.",
             ["customers_left_mixed"] = "{0} customers left the shop: {1}.",
             ["customer_name_count"] = "{1} {0}",
-            ["customer_angry"] = "{0} is upset: couldn't find {1}.",
+            ["customer_upset"] = "{0} is upset.",
             ["customer_says"] = "{0}: {1}",
             ["customer_wants"] = "looking for {0}",
             ["customer_basket"] = "basket: {0}",

@@ -364,7 +364,7 @@ namespace HometownStoreAccess.Core
             ["customers_left_same"] = "{1} 位 {0} 離開了商店。",
             ["customers_left_mixed"] = "{0} 位顧客離開了商店：{1}",
             ["customer_name_count"] = "{0} {1} 位",
-            ["customer_angry"] = "{0} 不高興：找不到{1}。",
+            ["customer_upset"] = "{0} 不高興。",
             ["customer_says"] = "{0}：{1}",
             ["customer_wants"] = "在找{0}",
             ["customer_basket"] = "購物籃：{0}",
