@@ -483,10 +483,13 @@ namespace HometownStoreAccess.Contexts
                 items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
             }
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
-            // The tutorial shows the Customers panel during a conversation (and closes it with it): its
-            // rows are read here, as the conversation stays on top.
+            // The conversation's own settings button (it opens the options, as Escape does).
+            if (p.settingButton != null) UiScan.AddControl(items, p.settingButton, tools, () => Loc.Get("ctx_options"));
+            // The tutorial shows the Customers panel inside a conversation (it moves the panel into the
+            // conversation's own): its rows are read here, after the conversation's buttons. (A Customers
+            // panel left open behind a later conversation is not part of it.)
             CustomerPanel cp = UIPanelManager.Instance != null ? UIPanelManager.Instance.customerPanel : null;
-            if (cp != null && cp.gameObject.activeInHierarchy && cp.contentCustomerGroupParent != null)
+            if (cp != null && cp.gameObject.activeInHierarchy && cp.contentCustomerGroupParent != null && cp.transform.IsChildOf(p.transform))
             {
                 string customers = Loc.Get("label_customers");
                 foreach (Transform t in cp.contentCustomerGroupParent)
@@ -497,8 +500,6 @@ namespace HometownStoreAccess.Contexts
                     items.Add(new TextItem(() => CustomerPanelContext.Describe(prof), "tutcust:" + prof.customerID.name) { Group = customers });
                 }
             }
-            // The conversation's own settings button (it opens the options, as Escape does).
-            if (p.settingButton != null) UiScan.AddControl(items, p.settingButton, tools, () => Loc.Get("ctx_options"));
         }
 
         /// <summary>The reply's description, unless it is empty, a placeholder or the reply text itself.</summary>

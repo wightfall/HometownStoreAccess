@@ -173,7 +173,7 @@ namespace HometownStoreAccess.Game
                     break;
                 case ManufactureObject m:
                     parts.Add(RecipeSummary(m.currentRecipe));
-                    if (m.currentRecipe != null) parts.Add(Loc.Get("manufacture_progress", m.todayDoneTime, m.playerLimitTime));
+                    if (m.currentRecipe != null) parts.Add(TextCleaner.Join(", ", Loc.Get("manufacture_progress", m.todayDoneTime, m.playerLimitTime), m.isPaid ? Loc.Get("machine_working") : null));
                     parts.Add(Loc.Get("manufacture_input", Contents(m.InputInventory)));
                     parts.Add(Loc.Get("manufacture_output", Contents(m.OutputInventory)));
                     break;
