@@ -303,8 +303,9 @@ appear in the output. Move them to storage with Enter.
 ### Dialog
 
 Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter;
-each reply also says what it leads to when the game shows that. The Speed up and Dialog log
-buttons are at the end of the list (Enter presses them). The log opens on the newest line; Up reads
+each reply also says what it leads to when the game shows that. The Speed up, Dialog log and
+Options buttons are at the end of the list (Enter presses them); after changing the language in
+Options, the line is read again in the new language. The log opens on the newest line; Up reads
 the earlier ones, and Escape closes it.
 
 A reward after a conversation is read as soon as it appears. If you press Enter before that, Enter
@@ -504,7 +505,9 @@ headings, so you hear the section name alone, and Down goes to its first setting
 - **Speech and language:** game language (every language the game has, plus your translation
   files), mod language, speech output (Auto, NVDA, JAWS, OneCore, SAPI and others), announce list
   positions, write speech to the log, a detailed log for bug reports
-- **Announcements:** customers coming in and getting upset, customers leaving the shop (customers
+- **Announcements:** customers coming in and getting upset (when the game shows their angry face, as
+  they leave without most of what they wanted; their line in the message box says why), customers
+  leaving the shop (customers
   who come in or leave together are said in one message), sales at the cashier, empty shelves,
   deliveries and machines, customer speech bubbles, every change of money (a sale, a purchase, a
   lottery ticket or a building you sell is said once, with the money you have now), read dialog
