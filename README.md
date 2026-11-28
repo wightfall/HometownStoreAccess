@@ -229,6 +229,7 @@ later (another day, or a customer in the shop).
 | Up, Down | Previous or next thing in the scanner category |
 | Ctrl+Up, Ctrl+Down | Change the scanner category |
 | Ctrl+Left, Ctrl+Right | Jump to the previous or next building |
+| Page Up, Page Down | In a shop with two floors (shop levels 3 to 5), the upper or lower row |
 | Home, End | The two ends of the shop |
 | Enter | Open what is under the cursor: shelf, storage, machine, cashier, or the delivery truck at the far left |
 | I | Full details of the cell |
