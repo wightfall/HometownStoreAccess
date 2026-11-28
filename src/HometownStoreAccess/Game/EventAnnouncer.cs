@@ -327,6 +327,33 @@ namespace HometownStoreAccess.Game
     }
 
     /// <summary>
+    /// The red text over a customer who takes goods from a shelf ("-2 Candy"), as the game shows it
+    /// (setting GoodsTaken, off by default). The game puts it above the customer's head.
+    /// </summary>
+    [HarmonyPatch(typeof(FloatingText), nameof(FloatingText.Setup), typeof(Sprite), typeof(string), typeof(Color))]
+    internal static class GoodsTakenPatch
+    {
+        private static void Postfix(FloatingText __instance, string text, Color color)
+        {
+            if (!Plugin.Settings.AnnounceGoodsTaken.Value || __instance == null || color != Color.red || string.IsNullOrEmpty(text)) return;
+            CustomerSpawnSystem css = CustomerSpawnSystem.Instance;
+            if (css == null) return;
+            // The customer the text appeared over (it is placed just above their head).
+            Vector3 at = __instance.transform.position;
+            CustomerObject near = null;
+            float best = 2f;
+            foreach (CustomerObject c in css.customerOnScreen)
+            {
+                if (c == null) continue;
+                float d = Mathf.Abs(c.transform.position.x - at.x);
+                if (d < best) { best = d; near = c; }
+            }
+            if (near == null || near.customerProfile?.customerID == null) return;
+            SpeechService.Say(Loc.Get("goods_taken", GameText.Name(near.customerProfile.customerID), TextCleaner.Clean(text)), false, MsgCategory.Shop);
+        }
+    }
+
+    /// <summary>
     /// A customer's angry face: the game shows it (with its line in the message box) only when the
     /// customer walks out with most of what they wanted not found. The mod says it then, as the game
     /// shows it; the line itself comes from the message box.

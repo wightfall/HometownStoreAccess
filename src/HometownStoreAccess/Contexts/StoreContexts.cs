@@ -397,7 +397,9 @@ namespace HometownStoreAccess.Contexts
             return bp != null ? bp.amount : 0;
         }
 
-        private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b), Hints.Get("hint_blueprint"));
+        // The game colours each blueprint card by its goods category: said with the details.
+        private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b),
+            Loc.Get("building_category", TradeContext.CategoryLabel(b.buildingCategory.ToString())), Hints.Get("hint_blueprint"));
 
         /// <summary>
         /// True when a name in the build list starts with B (then B is a letter jump there). Every blueprint

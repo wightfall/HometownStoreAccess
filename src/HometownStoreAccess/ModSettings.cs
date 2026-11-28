@@ -11,6 +11,7 @@ namespace HometownStoreAccess
 
         public readonly ConfigEntry<bool> AnnounceCustomers;
         public readonly ConfigEntry<bool> AnnounceSales;
+        public readonly ConfigEntry<bool> AnnounceGoodsTaken;
         public readonly ConfigEntry<bool> AnnounceStock;
         public readonly ConfigEntry<bool> AnnounceCustomerMessages;
         public readonly ConfigEntry<bool> AnnounceCashChanges;
@@ -68,6 +69,7 @@ namespace HometownStoreAccess
 
             AnnounceCustomers = config.Bind("Announcements", "Customers", true, "Announce customers coming in and getting upset.");
             AnnounceSales = config.Bind("Announcements", "Sales", true, "Announce money received when a customer pays at the cashier.");
+            AnnounceGoodsTaken = config.Bind("Announcements", "GoodsTaken", false, "Say the red text the game shows when a customer takes goods from a shelf (\"-2 Candy\"). Can be chatty; the sale at the cashier is said either way.");
             AnnounceStock = config.Bind("Announcements", "Stock", true, "Announce when a shelf runs empty while the shop is open.");
             AnnounceCustomerMessages = config.Bind("Announcements", "CustomerMessages", true, "Read customer speech bubbles from the message box.");
             AnnounceCashChanges = config.Bind("Announcements", "CashChanges", false, "Announce every change of cash (can be chatty).");
