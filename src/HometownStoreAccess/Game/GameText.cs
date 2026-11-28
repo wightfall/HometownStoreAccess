@@ -179,7 +179,7 @@ namespace HometownStoreAccess.Game
                     parts.Add(Loc.Get("cashier_queue", c.queueCustomer != null ? c.queueCustomer.Count : 0));
                     break;
             }
-            parts.Add(Loc.Get("hint_open_building"));
+            if (Hints.On) parts.Add(Loc.Get("hint_open_building"));
             return TextCleaner.Join(". ", parts.ToArray());
         }
 

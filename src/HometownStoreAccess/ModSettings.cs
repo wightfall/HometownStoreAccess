@@ -19,6 +19,7 @@ namespace HometownStoreAccess
         public readonly ConfigEntry<bool> AnnounceShaking;
         public readonly ConfigEntry<bool> AnnounceAchievements;
         public readonly ConfigEntry<bool> AnnounceWeather;
+        public readonly ConfigEntry<bool> KeyHints;
         public readonly ConfigEntry<bool> AnnounceCustomersLeaving;
 
         public readonly ConfigEntry<bool> AnnouncePosition;
@@ -77,6 +78,7 @@ namespace HometownStoreAccess
             // 1.4.3 split leaving off the Customers setting: whoever had turned customers off keeps it quiet.
             if (!hadCustomersLeaving) AnnounceCustomersLeaving.Value = AnnounceCustomers.Value;
             AnnounceAchievements = config.Bind("Announcements", "Achievements", true, "Say Steam achievements when the game unlocks them (Steam shows them only in its overlay).");
+            KeyHints = config.Bind("Announcements", "KeyHints", true, "Say how to use a screen: the key hints in messages (\"press N to go to the map\"), when a screen opens, and in the Ctrl+I details. F1 and the key list always list every key.");
             AnnounceWeather = config.Bind("Announcements", "Weather", true, "Say when rain or fog starts, changes or stops (the game rolls the weather every morning). The T key says the weather either way.");
 
             AudioCues = config.Bind("Audio", "Cues", true, "Play positional audio cues for the shop floor cursor, placement, customers and menus.");

@@ -60,7 +60,7 @@ namespace HometownStoreAccess.Game
                 FloorCursor.SetPosition(fit.Value, row.Y);
             }
             Follow();
-            string intro = Loc.Get("placing_start", GameText.Name(temp.ID), size);
+            string intro = Hints.Add(Loc.Get("placing_start", GameText.Name(temp.ID), size), "hint_placing");
             SpeechService.Say(TextCleaner.Join(". ", intro, DescribeSpot()), true);
         }
 

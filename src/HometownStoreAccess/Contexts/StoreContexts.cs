@@ -142,7 +142,7 @@ namespace HometownStoreAccess.Contexts
             return true;
         }
 
-        public override string Title() => Loc.Get("ctx_toolbar");
+        public override string Title() => Hints.Add(Loc.Get("ctx_toolbar"), "hint_toolbar");
 
         public override void Build(List<NavItem> items)
         {
@@ -397,7 +397,7 @@ namespace HometownStoreAccess.Contexts
             return bp != null ? bp.amount : 0;
         }
 
-        private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b), Loc.Get("hint_blueprint"));
+        private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b), Hints.Get("hint_blueprint"));
 
         /// <summary>
         /// True when a name in the build list starts with B (then B is a letter jump there). Every blueprint

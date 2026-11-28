@@ -12,7 +12,7 @@ namespace HometownStoreAccess.Game
             bool hidden = HideUI.IsHidden;
             if (_uiHidden.HasValue && hidden != _uiHidden.Value)
             {
-                Speech.SpeechService.Say(Core.Loc.Get(hidden ? "quirk_ui_hidden" : "quirk_ui_shown"), true);
+                Speech.SpeechService.Say(hidden ? Hints.Add(Core.Loc.Get("quirk_ui_hidden"), "hint_f3_show") : Core.Loc.Get("quirk_ui_shown"), true);
             }
             _uiHidden = hidden;
 

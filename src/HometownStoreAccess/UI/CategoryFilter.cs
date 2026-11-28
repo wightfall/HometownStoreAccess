@@ -60,7 +60,7 @@ namespace HometownStoreAccess.UI
                 Group = group,
                 RoleFunc = () => Loc.Get("role_combobox"),
                 ValueFunc = () => Loc.Get("category_value", Label(Cycle.Current), CountOf(Cycle.Current), Cycle.Position, Cycle.Count),
-                DetailFunc = () => Loc.Get("hint_category"),
+                DetailFunc = () => Hints.Get("hint_category"),
                 OnAdjust = (dir, large) =>
                 {
                     Step(dir, fromItem: true, wrap: NavSettings.Wrap);

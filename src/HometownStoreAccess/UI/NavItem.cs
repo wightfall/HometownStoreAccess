@@ -275,7 +275,7 @@ namespace HometownStoreAccess.UI
 
         public override bool Activate()
         {
-            Speech.SpeechService.Say(Loc.Get("hint_slider"));
+            Speech.SpeechService.Say(Hints.On ? Loc.Get("hint_slider") : Value());
             return true;
         }
     }

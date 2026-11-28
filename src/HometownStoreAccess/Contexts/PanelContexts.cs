@@ -195,7 +195,7 @@ namespace HometownStoreAccess.Contexts
                         SpeechService.Say(prof.IsFavorite ? Loc.Get("favorite_on") : Loc.Get("favorite_off"), true));
                 }, "cust:" + prof.customerID.name)
                 {
-                    DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Loc.Get("hint_favorite")),
+                    DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Hints.Get("hint_favorite")),
                     ValueFunc = () => prof.IsFavorite ? Loc.Get("favorite") : null,
                 });
             }
@@ -671,7 +671,7 @@ namespace HometownStoreAccess.Contexts
             if (p.buyPanel != null && p.buyPanel.activeInHierarchy)
             {
                 string buy = UiUtil.Text(p.buyHeaderLabel);
-                items.Add(new ActionItem(() => Loc.Get("lottery_number"), () => SpeechService.Say(Loc.Get("hint_slider"), true), "number")
+                items.Add(new ActionItem(() => Loc.Get("lottery_number"), () => SpeechService.Say(Hints.On ? Loc.Get("hint_slider") : UiUtil.Text(p.selectNumberText), true), "number")
                 {
                     Group = buy,
                     RoleFunc = () => Loc.Get("role_slider"),

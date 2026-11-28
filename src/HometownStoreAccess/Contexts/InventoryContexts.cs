@@ -90,7 +90,7 @@ namespace HometownStoreAccess.Contexts
                 var item = new ActionItem(() => GameText.Stack(slot), () => Move(slot, inv, target, targetName, Amount.Stack), keyPrefix + ":" + slot.ID.name + ":" + k)
                 {
                     Group = group,
-                    DetailFunc = () => TextCleaner.Join(". ", GameText.ItemDetails(slot.ID), Loc.Get("hint_transfer", targetName)),
+                    DetailFunc = () => TextCleaner.Join(". ", GameText.ItemDetails(slot.ID), Hints.Get("hint_transfer", targetName)),
                     OnActivateAlt = () => Move(slot, inv, target, targetName, Amount.Half),
                     OnActivateThird = () => Move(slot, inv, target, targetName, Amount.One),
                 };
@@ -151,7 +151,7 @@ namespace HometownStoreAccess.Contexts
                 PartOfPrevious = true,
                 ValueFunc = () => slot.isLocked ? Loc.Get("state_checked") : Loc.Get("state_unchecked"),
                 RoleFunc = () => Loc.Get("role_checkbox"),
-                DetailFunc = () => Loc.Get("hint_slot_lock"),
+                DetailFunc = () => Hints.Get("hint_slot_lock"),
             };
         }
 
@@ -320,7 +320,7 @@ namespace HometownStoreAccess.Contexts
                     ValueFunc = () => GameControl.Instance.CurrentGamePhase == GamePhase.Noon
                         ? Loc.Get("manufacture_progress", m.todayDoneTime, m.playerLimitTime)
                         : Loc.Get("limit_value", m.playerLimitTime, m.currentRecipe.outputLimitPerDay),
-                    DetailFunc = () => Loc.Get("hint_limit", m.currentRecipe.costMoneyPerTime * m.playerLimitTime),
+                    DetailFunc = () => TextCleaner.Join(" ", Hints.Get("hint_limit"), Loc.Get("limit_cost", m.currentRecipe.costMoneyPerTime * m.playerLimitTime)),
                     OnAdjust = (dir, large) =>
                     {
                         Button b = dir > 0 ? (large ? p.addPlayerLimitMax : p.addPlayerLimit) : (large ? p.removePlayerLimitMin : p.removePlayerLimit);

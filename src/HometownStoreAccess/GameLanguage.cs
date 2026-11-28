@@ -919,7 +919,7 @@ namespace HometownStoreAccess
             return choices[i].name + " (" + (i + 1) + "/" + choices.Count + ")";
         }
 
-        public override string Detail() => Loc.Get("hint_language");
+        public override string Detail() => Hints.Get("hint_language");
 
         /// <summary>Left and right: the previous or next language (round the ends when wrapping is on).</summary>
         public override bool Adjust(int direction, bool large) => Step(direction, NavSettings.Wrap);

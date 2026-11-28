@@ -278,7 +278,7 @@ namespace HometownStoreAccess.Contexts
                 var item = new ActionItem(() => SlotLabel(s), () => UiUtil.Click(s.normalSaveButton.gameObject), "slot:" + slot.GetInstanceID())
                 {
                     Group = slots,
-                    DetailFunc = () => Loc.Get("hint_save_slot"),
+                    DetailFunc = () => Hints.Get("hint_save_slot"),
                     TargetObject = slot.normalSaveButton.gameObject,
                     OnActivateAlt = () => TextEntry.Begin(s.titleSaveNameText),
                     OnActivateThird = () => UiUtil.Click(s.deleteSaveButton.gameObject),

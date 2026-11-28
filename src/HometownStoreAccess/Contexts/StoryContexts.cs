@@ -462,7 +462,7 @@ namespace HometownStoreAccess.Contexts
             items.Add(new TextItem(CurrentLineText, "line") { Group = tools });
             if (p.skipPressedButton != null && p.skipPressedButton.gameObject.activeInHierarchy)
             {
-                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools });
+                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
             }
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
         }

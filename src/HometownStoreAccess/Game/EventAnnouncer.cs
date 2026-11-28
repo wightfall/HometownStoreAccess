@@ -177,7 +177,7 @@ namespace HometownStoreAccess.Game
                     // The last customers' "left the shop" comes before "everyone has gone".
                     FlushGroups(true);
                     AudioCues.Play(Cue.Arrive);
-                    SpeechService.Say(Loc.Get("shop_closed_now"), false, MsgCategory.Events);
+                    SpeechService.Say(Hints.Add(Loc.Get("shop_closed_now"), "hint_go_map"), false, MsgCategory.Events);
                 }
                 _ended = ended;
             }
@@ -198,7 +198,8 @@ namespace HometownStoreAccess.Game
                 if (key != _lastGuideKey)
                 {
                     _lastGuideKey = key;
-                    if (key != null) SpeechService.Say(Loc.Get("tutorial_hint", Loc.Get(key)), false, MsgCategory.Tutorial);
+                    // (The tutorial's key hints are the mod's own: they follow Key hints too.)
+                    if (key != null && Hints.On) SpeechService.Say(Loc.Get("tutorial_hint", Loc.Get(key)), false, MsgCategory.Tutorial);
                 }
             }
 
@@ -277,7 +278,7 @@ namespace HometownStoreAccess.Game
             switch (newGamePhase)
             {
                 case GamePhase.Morning:
-                    SpeechService.Say(Loc.Get("phase_morning_start", TimeControl.Instance.DayPlayerPlay), false, MsgCategory.Events);
+                    SpeechService.Say(Hints.Add(Loc.Get("phase_morning_start", TimeControl.Instance.DayPlayerPlay), "hint_morning"), false, MsgCategory.Events);
                     if (ResourceManager.Instance.delivery.ItemList.Count > 0)
                     {
                         SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
@@ -287,7 +288,7 @@ namespace HometownStoreAccess.Game
                     SpeechService.Say(Loc.Get("phase_noon_start"), false, MsgCategory.Events);
                     break;
                 case GamePhase.Evening:
-                    SpeechService.Say(Loc.Get("phase_evening_start"), false, MsgCategory.Events);
+                    SpeechService.Say(Hints.Add(Loc.Get("phase_evening_start"), "hint_evening"), false, MsgCategory.Events);
                     break;
             }
         }
