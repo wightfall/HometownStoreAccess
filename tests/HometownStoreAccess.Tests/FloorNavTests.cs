@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HometownStoreAccess.Core;
 using Xunit;
 
@@ -23,6 +24,52 @@ namespace HometownStoreAccess.Tests
             Assert.Equal(CellKind.ShopFloor, FloorNav.MainKind(both));
             Assert.Equal(CellKind.None, FloorNav.MainKind(new FloorRow(1)));
             Assert.Equal(CellKind.None, FloorNav.MainKind(null));
+        }
+
+        [Theory]
+        // The screen's word for the time of day while the shop is open, at the game's own thresholds.
+        [InlineData(0, 1000, "Phase Morning")]
+        [InlineData(150, 1000, "Phase Morning")]
+        [InlineData(151, 1000, "Phase Daylight")]
+        [InlineData(899, 1000, "Phase Daylight")]
+        [InlineData(900, 1000, "Phase Evening")]
+        [InlineData(1200, 1000, "Phase Evening")]
+        [InlineData(5, 0, "Phase Daylight")]
+        public void TheTimeOfDayWordChangesWhereTheScreensDoes(int tick, int maxTick, string key)
+        {
+            Assert.Equal(key, DayWords.OpenDayKey(tick, maxTick));
+        }
+
+        [Fact]
+        public void TheScannerGoesAsTheScreenReads()
+        {
+            // A shop with two rows: two things in the back room above (row 2), two on the shop floor below
+            // (row -3), in reading order.
+            var spots = new List<ScanSpot> { new ScanSpot(2, 2), new ScanSpot(8, 2), new ScanSpot(0, -3), new ScanSpot(4, -3) };
+            // From the cursor (moved by hand): the next one to the right on its row, then the row below.
+            Assert.Equal(1, FloorNav.ScanStep(spots, -1, false, 5, 2, 1));
+            Assert.Equal(2, FloorNav.ScanStep(spots, -1, false, 9, 2, 1));
+            Assert.Equal(4, FloorNav.ScanStep(spots, -1, false, 4, -3, 1));
+            // Back: the one to the left on its row, then the end of the row above.
+            Assert.Equal(2, FloorNav.ScanStep(spots, -1, false, 1, -3, -1));
+            Assert.Equal(1, FloorNav.ScanStep(spots, -1, false, 0, -3, -1));
+            Assert.Equal(-1, FloorNav.ScanStep(spots, -1, false, 2, 2, -1));
+            Assert.Equal(-1, FloorNav.ScanStep(new List<ScanSpot>(), -1, false, 0, 0, 1));
+        }
+
+        [Fact]
+        public void TheScannerGoesOnFromACustomerWhoWalkedOn()
+        {
+            // The scanner took the cursor to customer B at x 4; B has walked on to x 7, past A at x 5.
+            var spots = new List<ScanSpot> { new ScanSpot(5, -3), new ScanSpot(7, -3), new ScanSpot(9, -3) };
+            // The cursor is still where the scanner put it: the previous one is A, the next C.
+            Assert.Equal(0, FloorNav.ScanStep(spots, 1, true, 4, -3, -1));
+            Assert.Equal(2, FloorNav.ScanStep(spots, 1, true, 4, -3, 1));
+            // Past the ends.
+            Assert.Equal(-1, FloorNav.ScanStep(spots, 0, true, 4, -3, -1));
+            Assert.Equal(3, FloorNav.ScanStep(spots, 2, true, 4, -3, 1));
+            // Moved by hand to x 4 instead: nothing is to the left of the cursor any more.
+            Assert.Equal(-1, FloorNav.ScanStep(spots, 1, false, 4, -3, -1));
         }
 
         /// <summary>The level 1 shop: 6 shop-floor cells, a wall, 4 back-room cells (x = -4 .. 6).</summary>

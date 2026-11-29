@@ -144,7 +144,11 @@ namespace HometownStoreAccess.Game
                     Inventory storage = ResourceManager.Instance.storage;
                     return TextCleaner.Join(", ", name, Loc.Get("storage_short", storage.ItemList.Count, storage.slotLimit), Contents(storage));
                 case ManufactureObject m:
-                    return TextCleaner.Join(", ", name, Name(m.currentRecipe), m.isPaid ? Loc.Get("machine_working") : null);
+                    // The machine's picture shows whether ingredients are in and finished goods wait
+                    // (ManufactureObject.UpdateSprites): say what is there, as a shelf says its goods.
+                    return TextCleaner.Join(", ", name, Name(m.currentRecipe), m.isPaid ? Loc.Get("machine_working") : null,
+                        m.InputInventory != null && m.InputInventory.ItemList.Count > 0 ? Loc.Get("manufacture_input", Contents(m.InputInventory)) : null,
+                        m.OutputInventory != null && m.OutputInventory.ItemList.Count > 0 ? Loc.Get("manufacture_output", Contents(m.OutputInventory)) : null);
                 case CashierObject c:
                     int queue = c.queueCustomer != null ? c.queueCustomer.Count : 0;
                     return queue > 0 ? TextCleaner.Join(", ", name, Loc.Get("cashier_queue", queue)) : name;
@@ -302,15 +306,24 @@ namespace HometownStoreAccess.Game
                     // then "shop closed" (not both at once).
                     if (ShopClosed(TimeControl.Instance)) return Loc.Get("phase_shop_closed");
                     if (TimeControl.Instance != null && TimeControl.Instance.ReachedRushTime()) return Loc.Get("phase_closing");
-                    // The word the screen shows while the shop is open (UIPanelManager.FixedUpdate): Morning
-                    // for the first 15% of the day, Daylight until 90%, then Evening.
-                    TimeControl tc = TimeControl.Instance;
-                    float r = tc != null && tc.maxTickTimeDaylight > 0 ? (float)tc.TickTimeGame / tc.maxTickTimeDaylight : 0.5f;
-                    string word = r <= 0.15f ? "Phase Morning" : r < 0.9f ? "Phase Daylight" : "Phase Evening";
-                    return Safe(() => LocalizationManager.GetString(Table("MainInterface"), word), word.Substring(6));
+                    return OpenDayWord(TimeControl.Instance);
                 case GamePhase.Evening: return Safe(() => LocalizationManager.GetString(Table("MainInterface"), "Phase Evening"), "Evening");
                 default: return Loc.Get("phase_summary");
             }
+        }
+
+        /// <summary>
+        /// The time-of-day word the screen shows while the shop is open, as its text key
+        /// (UIPanelManager.FixedUpdate): Morning for the first 15% of the day, Daylight until 90%, then Evening.
+        /// </summary>
+        public static string OpenDayWordKey(TimeControl tc) =>
+            DayWords.OpenDayKey(tc != null ? tc.TickTimeGame : 0, tc != null ? tc.maxTickTimeDaylight : 0);
+
+        /// <summary>That word in the game's language.</summary>
+        public static string OpenDayWord(TimeControl tc)
+        {
+            string key = OpenDayWordKey(tc);
+            return Safe(() => LocalizationManager.GetString(Table("MainInterface"), key), key.Substring(6));
         }
 
         private static string Safe(System.Func<string> f, string fallback)

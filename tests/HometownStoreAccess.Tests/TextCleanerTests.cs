@@ -6,6 +6,18 @@ namespace HometownStoreAccess.Tests
     public class TextCleanerTests
     {
         [Theory]
+        // A key hint after a message is a sentence of its own, with one full stop between them.
+        [InlineData("Your shop", "You go back to it when the evening ends.", "Your shop. You go back to it when the evening ends.")]
+        [InlineData("Toolbar.", "Tab returns to the shop floor.", "Toolbar. Tab returns to the shop floor.")]
+        [InlineData("ร้านปิดแล้ว", "กด N เพื่อไปที่แผนที่", "ร้านปิดแล้ว. กด N เพื่อไปที่แผนที่")]
+        [InlineData("ツールバー。", "Tab で売り場に戻ります。", "ツールバー。 Tab で売り場に戻ります。")]
+        [InlineData("Your shop", null, "Your shop")]
+        public void Join_PutsOneFullStopBetweenSentences(string message, string hint, string expected)
+        {
+            Assert.Equal(expected, TextCleaner.Join(". ", message, hint));
+        }
+
+        [Theory]
         [InlineData("<b>Candy</b>", "Candy")]
         [InlineData("<color=#ff0000>Red</color> text", "Red text")]
         [InlineData("<size=120%>Big</size>", "Big")]

@@ -63,14 +63,46 @@ namespace HometownStoreAccess.Core
             LanguageChanged?.Invoke();
         }
 
-        /// <summary>Adds or replaces the entries of a language loaded from a translation file.</summary>
-        public static void SetExternal(string language, IDictionary<string, string> entries, string displayName = null)
+        /// <summary>
+        /// Adds or replaces the entries of a language loaded from a translation file. An entry whose
+        /// {0}, {1}... differ from the English text's was written for an older text and is left out
+        /// (the built-in or English text is used instead): returns the keys left out.
+        /// </summary>
+        public static List<string> SetExternal(string language, IDictionary<string, string> entries, string displayName = null)
         {
-            if (string.IsNullOrWhiteSpace(language)) return;
+            var left = new List<string>();
+            if (string.IsNullOrWhiteSpace(language)) return left;
             string code = language.Trim().ToLowerInvariant();
-            External[code] = new Dictionary<string, string>(entries ?? new Dictionary<string, string>());
+            var kept = new Dictionary<string, string>();
+            if (entries != null)
+            {
+                Strings.Tables.TryGetValue(English, out var en);
+                foreach (var kv in entries)
+                {
+                    if (en != null && !string.IsNullOrEmpty(kv.Value) && en.TryGetValue(kv.Key, out string english)
+                        && PlaceholderSet(english) != PlaceholderSet(kv.Value))
+                    {
+                        left.Add(kv.Key);
+                        continue;
+                    }
+                    kept[kv.Key] = kv.Value;
+                }
+            }
+            External[code] = kept;
             if (!string.IsNullOrWhiteSpace(displayName)) ExternalNames[code] = displayName.Trim();
             LanguageChanged?.Invoke();
+            return left;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex Placeholder = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?:[,:][^}]*)?\}");
+
+        /// <summary>The numbers of a text's placeholders, sorted, each once ("{1} of {0}, {0}" gives "0,1").</summary>
+        public static string PlaceholderSet(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var numbers = new SortedSet<int>();
+            foreach (System.Text.RegularExpressions.Match m in Placeholder.Matches(text)) numbers.Add(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture));
+            return string.Join(",", numbers.Select(n => n.ToString(CultureInfo.InvariantCulture)).ToArray());
         }
 
         public static void ClearExternal()

@@ -53,6 +53,19 @@ namespace HometownStoreAccess.Core
         }
     }
 
+    /// <summary>Where a thing the scanner goes to is: its cell and its row.</summary>
+    public struct ScanSpot
+    {
+        public readonly int X;
+        public readonly int Y;
+
+        public ScanSpot(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+    }
+
     /// <summary>Cursor movement over the shop floor.</summary>
     public static class FloorNav
     {
@@ -71,6 +84,35 @@ namespace HometownStoreAccess.Core
             }
             if (shop == 0 && back == 0) return CellKind.None;
             return back > shop ? CellKind.BackRoom : CellKind.ShopFloor;
+        }
+
+        /// <summary>
+        /// The scanner's next thing. <paramref name="spots"/> are where the things are, in reading order
+        /// (the upper row first, each row from left to right). <paramref name="current"/> is the thing the
+        /// scanner went to last (-1 when none or gone); <paramref name="fromLast"/> says the cursor is still
+        /// where the scanner put it, so the step goes on from that thing even if it has walked on since (a
+        /// customer). Otherwise the cursor was moved by hand and the step goes on from the cursor
+        /// (<paramref name="cx"/>, row <paramref name="cy"/>). Returns an index, or -1 or spots.Count past
+        /// either end.
+        /// </summary>
+        public static int ScanStep(IList<ScanSpot> spots, int current, bool fromLast, int cx, int cy, int direction)
+        {
+            int dir = Math.Sign(direction);
+            if (spots == null || spots.Count == 0 || dir == 0) return -1;
+            if (fromLast && current >= 0 && current < spots.Count) return current + dir;
+            if (dir > 0)
+            {
+                for (int i = 0; i < spots.Count; i++)
+                {
+                    if (spots[i].Y < cy || (spots[i].Y == cy && spots[i].X > cx)) return i;
+                }
+                return spots.Count;
+            }
+            for (int i = spots.Count - 1; i >= 0; i--)
+            {
+                if (spots[i].Y > cy || (spots[i].Y == cy && spots[i].X < cx)) return i;
+            }
+            return -1;
         }
 
         /// <summary>Moves one cell; returns the same x when already at the edge.</summary>

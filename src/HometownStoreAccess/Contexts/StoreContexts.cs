@@ -150,7 +150,7 @@ namespace HometownStoreAccess.Contexts
             return true;
         }
 
-        public override string Title() => Hints.Add(Loc.Get("ctx_toolbar"), "hint_toolbar");
+        public override string Title() => Hints.Add(Loc.Get("ctx_toolbar_title"), "hint_toolbar");
 
         public override void Build(List<NavItem> items)
         {
@@ -290,12 +290,6 @@ namespace HometownStoreAccess.Contexts
 
         public override string Title() => TextCleaner.Join(". ", Loc.Get("ctx_build"), ModeName());
 
-        public override string Intro()
-        {
-            if (BuildingSystem.Instance.currentBlueprint.Count == 0) return Loc.Get("build_no_blueprints");
-            return null;
-        }
-
         private static string ModeName()
         {
             switch (GameControl.Instance.CurrentGameplayMode)
@@ -379,6 +373,12 @@ namespace HometownStoreAccess.Contexts
                     DetailFunc = () => BlueprintDetails(b),
                     OnActivateAlt = () => GameActions.SellBlueprint(b),
                 });
+            }
+            if (blueprints.Count == 0)
+            {
+                // The game's own warning while no blueprint is left (also right after placing or selling
+                // the last one), in the section the blueprints were in.
+                items.Add(new TextItem(() => Hints.Add(TextCleaner.Clean(LocalizationManager.GetString("BuildingPanel", "warningNotHaveSelf")), "hint_no_blueprints"), "no_blueprints") { Group = bp });
             }
             BuildingPanel p = Panel;
             if (p == null) return;
@@ -510,7 +510,11 @@ namespace HometownStoreAccess.Contexts
     /// <summary>Summaries of customers in the shop.</summary>
     internal static class CustomerInfo
     {
-        public static List<CustomerObject> All()
+        /// <summary>The customers in the shop from left to right.</summary>
+        public static List<CustomerObject> All() => InOrderOfArrival().OrderBy(c => c.transform.position.x).ToList();
+
+        /// <summary>The customers in the shop in the order they came in.</summary>
+        public static List<CustomerObject> InOrderOfArrival()
         {
             var list = new List<CustomerObject>();
             if (CustomerSpawnSystem.Instance == null) return list;
@@ -518,7 +522,7 @@ namespace HometownStoreAccess.Contexts
             {
                 if (c != null) list.Add(c);
             }
-            return list.OrderBy(c => c.transform.position.x).ToList();
+            return list;
         }
 
         public static string Describe(CustomerObject c, bool relativeToCursor)

@@ -26,6 +26,8 @@ namespace HometownStoreAccess.Game
         private static GamePhase _lastPhase;
         private static string _lastGuideKey;
         private static bool _rush, _ended, _storageFull;
+        // The time-of-day word the screen shows while the shop is open (its text key), once seen.
+        private static string _dayWord;
 
         // Customers often come in and leave a few at a time: those within a second are said in one message.
         private const float GroupWindow = 1.0f;
@@ -67,6 +69,7 @@ namespace HometownStoreAccess.Game
             _deliveryCount = -1;
             _truckShown = false;
             _rush = _ended = _storageFull = false;
+            _dayWord = null;
             _lastGuideKey = null;
             _weather = null;
             _weatherStrength = -1;
@@ -162,6 +165,12 @@ namespace HometownStoreAccess.Game
             TimeControl tc = TimeControl.Instance;
             if (tc != null && open)
             {
+                // The screen's time-of-day word and picture (Morning, Daylight at 15% of the day, Evening
+                // at 90%, as the sky changes): said when it changes, not when a save loads.
+                string dayWord = GameText.OpenDayWordKey(tc);
+                if (_dayWord != null && dayWord != _dayWord && s.AnnounceTimeOfDay.Value)
+                    SpeechService.Say(GameText.OpenDayWord(tc), false, MsgCategory.Events);
+                _dayWord = dayWord;
                 bool rush = tc.ReachedRushTime();
                 bool ended = GameText.ShopClosed(tc);
                 // Closed already when closing time is first seen (a save loaded after closing, or nobody in
@@ -177,13 +186,14 @@ namespace HometownStoreAccess.Game
                     // The last customers' "left the shop" comes before "everyone has gone".
                     FlushGroups(true);
                     AudioCues.Play(Cue.Arrive);
-                    SpeechService.Say(Hints.Add(Loc.Get("shop_closed_now"), "hint_go_map"), false, MsgCategory.Events);
+                    SpeechService.Say(Hints.Add(Loc.Get("shop_closed_all_left"), "hint_go_map"), false, MsgCategory.Events);
                 }
                 _ended = ended;
             }
             else
             {
                 _rush = _ended = false;
+                _dayWord = null;
             }
         }
 
@@ -278,7 +288,7 @@ namespace HometownStoreAccess.Game
             switch (newGamePhase)
             {
                 case GamePhase.Morning:
-                    SpeechService.Say(Hints.Add(Loc.Get("phase_morning_start", TimeControl.Instance.DayPlayerPlay), "hint_morning"), false, MsgCategory.Events);
+                    SpeechService.Say(Hints.Add(Loc.Get("phase_morning_begin", TimeControl.Instance.DayPlayerPlay), "hint_morning"), false, MsgCategory.Events);
                     if (ResourceManager.Instance.delivery.ItemList.Count > 0)
                     {
                         SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
@@ -288,7 +298,7 @@ namespace HometownStoreAccess.Game
                     SpeechService.Say(Loc.Get("phase_noon_start"), false, MsgCategory.Events);
                     break;
                 case GamePhase.Evening:
-                    SpeechService.Say(Hints.Add(Loc.Get("phase_evening_start"), "hint_evening"), false, MsgCategory.Events);
+                    SpeechService.Say(Hints.Add(Loc.Get("phase_evening_begin"), "hint_evening"), false, MsgCategory.Events);
                     break;
             }
         }
@@ -327,6 +337,29 @@ namespace HometownStoreAccess.Game
     }
 
     /// <summary>
+    /// The customer whose turn the game is running: a customer takes goods from a shelf in its turn
+    /// (CustomerObject.OnTickReceived), and the game shows the red "-2 Candy" over their head right then.
+    /// </summary>
+    [HarmonyPatch(typeof(CustomerObject), nameof(CustomerObject.OnTickReceived))]
+    internal static class CustomerTurnPatch
+    {
+        internal static CustomerObject Current;
+
+        private static void Prefix(CustomerObject __instance, out CustomerObject __state)
+        {
+            __state = Current;
+            Current = __instance;
+        }
+
+        // Also when the game's turn throws: the exception goes on as it was.
+        private static System.Exception Finalizer(System.Exception __exception, CustomerObject __state)
+        {
+            Current = __state;
+            return __exception;
+        }
+    }
+
+    /// <summary>
     /// The red text over a customer who takes goods from a shelf ("-2 Candy"), as the game shows it
     /// (setting GoodsTaken, off by default). The game puts it above the customer's head.
     /// </summary>
@@ -336,20 +369,12 @@ namespace HometownStoreAccess.Game
         private static void Postfix(FloatingText __instance, string text, Color color)
         {
             if (!Plugin.Settings.AnnounceGoodsTaken.Value || __instance == null || color != Color.red || string.IsNullOrEmpty(text)) return;
-            CustomerSpawnSystem css = CustomerSpawnSystem.Instance;
-            if (css == null) return;
-            // The customer the text appeared over (it is placed just above their head).
-            Vector3 at = __instance.transform.position;
-            CustomerObject near = null;
-            float best = 2f;
-            foreach (CustomerObject c in css.customerOnScreen)
-            {
-                if (c == null) continue;
-                float d = Mathf.Abs(c.transform.position.x - at.x);
-                if (d < best) { best = d; near = c; }
-            }
-            if (near == null || near.customerProfile?.customerID == null) return;
-            SpeechService.Say(Loc.Get("goods_taken", GameText.Name(near.customerProfile.customerID), TextCleaner.Clean(text)), false, MsgCategory.Shop);
+            // Taken by the customer whose turn it is (the text's place is shifted at random, and two
+            // customers may stand at one shelf). An employee's red text (goods out of storage) comes
+            // outside a customer's turn and is left out.
+            CustomerObject taker = CustomerTurnPatch.Current;
+            if (taker == null || taker.customerProfile?.customerID == null) return;
+            SpeechService.Say(Loc.Get("goods_taken", GameText.Name(taker.customerProfile.customerID), TextCleaner.Clean(text)), false, MsgCategory.Shop);
         }
     }
 
@@ -381,8 +406,9 @@ namespace HometownStoreAccess.Game
             int id = customer.GetInstanceID();
             float now = Time.unscaledTime;
             if (Said.TryGetValue(id, out float at) && now - at < 10f) return;
+            // Emptied before adding, so the customer just said stays in it for the calls that follow.
+            if (Said.Count >= 64) Said.Clear();
             Said[id] = now;
-            if (Said.Count > 64) Said.Clear();
             EventAnnouncer.Customer(Loc.Get("customer_upset", GameText.Name(customer.customerProfile.customerID)), Cue.CustomerAngry, EventAnnouncer.PanOfWorld(customer.transform.position));
         }
     }

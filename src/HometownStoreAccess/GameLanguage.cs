@@ -262,8 +262,10 @@ namespace HometownStoreAccess
                 if (name.EndsWith(".mod.txt", StringComparison.OrdinalIgnoreCase))
                 {
                     string code = name.Substring(0, name.Length - ".mod.txt".Length);
-                    Loc.SetExternal(code, f.Entries, f.Name);
+                    List<string> left = Loc.SetExternal(code, f.Entries, f.Name);
                     Log.Info("Loaded mod translation " + name + " (" + f.Entries.Count + " entries)");
+                    if (left.Count > 0)
+                        Log.Warn(name + ": " + left.Count + " entries left out, their {0} placeholders differ from the English text (it has changed): " + string.Join(", ", left.ToArray()));
                 }
                 else if (name.EndsWith(".game.txt", StringComparison.OrdinalIgnoreCase))
                 {

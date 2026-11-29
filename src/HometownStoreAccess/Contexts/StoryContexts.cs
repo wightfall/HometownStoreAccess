@@ -480,7 +480,7 @@ namespace HometownStoreAccess.Contexts
             items.Add(new TextItem(CurrentLineText, "line") { Group = tools });
             if (p.skipPressedButton != null && p.skipPressedButton.gameObject.activeInHierarchy)
             {
-                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
+                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_fast")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
             }
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
             // The conversation's own settings button (it opens the options, as Escape does).
@@ -709,6 +709,16 @@ namespace HometownStoreAccess.Contexts
                     if (g != null) looks++;
                 }
                 if (looks > 0) extra.Add(Loc.Get("reward_looks", looks));
+            }
+            if (p.customerPanel != null && p.customerPanel.activeInHierarchy && p.customerParent != null)
+            {
+                // A new customer comes with one picture for each look they come in, as on the Customers page.
+                int looks = 0;
+                foreach (Transform t in p.customerParent)
+                {
+                    if (t.gameObject.activeSelf && t.GetComponent<UnityEngine.UI.Image>() != null) looks++;
+                }
+                if (looks > 0) extra.Add(Loc.Get("customer_looks", looks));
             }
             if (p.sliderTemplate != null && p.sliderTemplate.activeInHierarchy && p.profileToAnimate != null)
             {

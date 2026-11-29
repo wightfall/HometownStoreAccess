@@ -298,7 +298,9 @@ namespace HometownStoreAccess.Contexts
                 foreach (CraftingRecipe r in recipes)
                 {
                     CraftingRecipe recipe = r;
-                    items.Add(new ActionItem(() => recipe == null ? Loc.Get("recipe_none") : GameText.RecipeSummary(recipe), () =>
+                    // Each card also shows the cost of a whole day at the recipe's daily maximum.
+                    items.Add(new ActionItem(() => recipe == null ? Loc.Get("recipe_none")
+                        : TextCleaner.Join(". ", GameText.RecipeSummary(recipe), Loc.Get("limit_cost", recipe.costMoneyPerTime * recipe.outputLimitPerDay)), () =>
                     {
                         m.SelectRecipe(recipe);
                         p.CloseAllCraftRecipePanel();

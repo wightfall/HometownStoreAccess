@@ -80,7 +80,7 @@ namespace HometownStoreAccess.Contexts
         public override bool StartsOnHeading => true;
         public override bool ResetFocusOnEnter => true;
         public override bool IsActive() => Overlay.Open == Overlay.Kind.KeyList;
-        public override string Title() => Hints.Add(Loc.Get("ctx_key_list"), "hint_key_list");
+        public override string Title() => Hints.Add(Loc.Get("ctx_keys"), "hint_key_list");
 
         public override void Build(List<NavItem> items)
         {
@@ -174,9 +174,10 @@ namespace HometownStoreAccess.Contexts
             items.Add(Toggle(s.ReadDialogAutomatically, "set_dialog", ann));
             items.Add(Toggle(s.AnnouncePictures, "set_pictures", ann));
             items.Add(Toggle(s.AnnounceShaking, "set_shaking", ann));
-            items.Add(Toggle(s.AnnounceTutorial, "set_tutorial", ann));
+            items.Add(Toggle(s.AnnounceTutorial, "set_tutorial_notes", ann));
             items.Add(Toggle(s.AnnounceAchievements, "set_achievements", ann));
             items.Add(Toggle(s.AnnounceWeather, "set_weather", ann));
+            items.Add(Toggle(s.AnnounceTimeOfDay, "set_time_of_day", ann));
             items.Add(Toggle(s.KeyHints, "set_key_hints", ann));
 
             string audio = Loc.Get("set_group_audio");
