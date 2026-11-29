@@ -56,6 +56,7 @@ namespace HometownStoreAccess.Core
         FirstItem,
         LastItem,
         HistoryCategory,
+        Restock,
     }
 
     /// <summary>Snapshot of a controller in logical form (after the stick dead zone).</summary>
@@ -98,15 +99,14 @@ namespace HometownStoreAccess.Core
 
         private double _backDownAt = -1, _startDownAt = -1, _ltDownAt = -1, _rtDownAt = -1;
         private bool _backLongFired, _startLongFired, _ltLongFired, _rtLongFired;
-        private double _xDownAt = -1, _yDownAt = -1, _lbDownAt = -1, _rbDownAt = -1, _rsDownAt = -1;
-        private bool _xLongFired, _yLongFired, _lbLongFired, _rbLongFired, _rsLongFired;
+        private double _xDownAt = -1, _yDownAt = -1, _lbDownAt = -1, _rbDownAt = -1, _rsDownAt = -1, _lsDownAt = -1;
+        private bool _xLongFired, _yLongFired, _lbLongFired, _rbLongFired, _rsLongFired, _lsLongFired;
 
         // A and B act at once (the most used); the buttons with a second action on hold act on release.
         private static readonly (PadButtons button, PadAction action)[] Presses =
         {
             (PadButtons.A, PadAction.Activate),
             (PadButtons.B, PadAction.Back),
-            (PadButtons.LeftThumb, PadAction.Customers),
         };
 
         /// <summary>Every button up and nothing held, as for a newly connected controller.</summary>
@@ -114,9 +114,9 @@ namespace HometownStoreAccess.Core
         {
             _previous = default(PadState);
             _backDownAt = _startDownAt = _ltDownAt = _rtDownAt = -1;
-            _xDownAt = _yDownAt = _lbDownAt = _rbDownAt = _rsDownAt = -1;
+            _xDownAt = _yDownAt = _lbDownAt = _rbDownAt = _rsDownAt = _lsDownAt = -1;
             _backLongFired = _startLongFired = _ltLongFired = _rtLongFired = false;
-            _xLongFired = _yLongFired = _lbLongFired = _rbLongFired = _rsLongFired = false;
+            _xLongFired = _yLongFired = _lbLongFired = _rbLongFired = _rsLongFired = _lsLongFired = false;
             _up.Reset();
             _down.Reset();
             _left.Reset();
@@ -151,6 +151,7 @@ namespace HometownStoreAccess.Core
             _lbLongFired = (state.Buttons & PadButtons.LeftShoulder) != 0;
             _rbLongFired = (state.Buttons & PadButtons.RightShoulder) != 0;
             _rsLongFired = (state.Buttons & PadButtons.RightThumb) != 0;
+            _lsLongFired = (state.Buttons & PadButtons.LeftThumb) != 0;
             _previous = state;
         }
 
@@ -180,6 +181,8 @@ namespace HometownStoreAccess.Core
             Button(state, PadButtons.LeftShoulder, ref _lbDownAt, ref _lbLongFired, PadAction.PreviousSection, PadAction.FirstItem, now, actions);
             Button(state, PadButtons.RightShoulder, ref _rbDownAt, ref _rbLongFired, PadAction.NextSection, PadAction.LastItem, now, actions);
             Button(state, PadButtons.RightThumb, ref _rsDownAt, ref _rsLongFired, PadAction.TogglePause, PadAction.HistoryCategory, now, actions);
+            // The left stick click: customers (on the map, walk mode); held, the shelves that need goods.
+            Button(state, PadButtons.LeftThumb, ref _lsDownAt, ref _lsLongFired, PadAction.Customers, PadAction.Restock, now, actions);
             // Back: tap for the keys of this screen, hold for the key list. Start: tap for the pause menu,
             // hold for the mod settings. Taps fire on release, holds as soon as the time has passed.
             TapOrHold((state.Buttons & PadButtons.Back) != 0, (_previous.Buttons & PadButtons.Back) != 0, now, ref _backDownAt, ref _backLongFired, PadAction.Help, PadAction.KeyList, actions);

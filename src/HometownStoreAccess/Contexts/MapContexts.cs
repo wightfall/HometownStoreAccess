@@ -273,6 +273,8 @@ namespace HometownStoreAccess.Contexts
             TMPro.TMP_Text cashText = cash != null && cash.gameObject.activeInHierarchy ? cash.GetComponent<TMPro.TMP_Text>() : null;
             if (cashText != null) items.Add(new TextItem(() => Loc.Get("map_money", UiUtil.Text(cashText)), "money") { Group = map });
             items.Add(new TextItem(PurchasedToday, "basket") { Group = map });
+            // What customers asked for and did not find today, for the shopping (setting UnmetWishes).
+            if (UnmetWishes.Line() != null) items.Add(new TextItem(() => UnmetWishes.Line() ?? Loc.Get("state_empty"), "wishes") { Group = map });
             UiScan.AddControl(items, p.endOfTheDayButton, map);
             Transform close = p.transform.Find("CloseMap");
             if (close != null)

@@ -15,7 +15,7 @@ namespace HometownStoreAccess.Game
     /// </summary>
     internal static class FloorScanner
     {
-        public enum Category { All, Shelves, StorageAndMachines, Cashiers, Decorations, Customers, FreeSpots, Delivery }
+        public enum Category { All, Shelves, ShelvesWithRoom, StorageAndMachines, Cashiers, Decorations, Customers, FreeSpots, Delivery }
 
         private static readonly Category[] Order = (Category[])System.Enum.GetValues(typeof(Category));
         private static Category _category = Category.All;
@@ -120,7 +120,7 @@ namespace HometownStoreAccess.Game
                     // list says its item at the end) the thing the cursor is on.
                     AudioCues.Play(Cue.Edge, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
                     if (fromLast && !Placement.Active)
-                        SpeechService.Say(TextCleaner.Join(", ", targets[current].Label, Loc.Get("position_of", current + 1, targets.Count)), true);
+                        SpeechService.Say(TextCleaner.Join(", ", targets[current].Label, Position(current, targets.Count)), true);
                     return;
                 }
                 next = next < 0 ? targets.Count - 1 : 0;
@@ -137,8 +137,12 @@ namespace HometownStoreAccess.Game
             string row = before != null && FloorCursor.Row != null && before.Y != FloorCursor.Row.Y ? StoreFloor.RowName(FloorCursor.Row) : null;
             AudioCues.Play(wrapped ? Cue.Wrap : Cue.BuildingHere, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
             if (Placement.Active) Placement.Moved(row);
-            else SpeechService.Say(TextCleaner.Join(", ", row, target.Label, Loc.Get("position_of", next + 1, targets.Count)), true);
+            else SpeechService.Say(TextCleaner.Join(", ", row, target.Label, Position(next, targets.Count)), true);
         }
+
+        /// <summary>"2 of 5", as lists say it: only with the setting Announce list positions.</summary>
+        private static string Position(int index, int count) =>
+            Plugin.Settings.AnnouncePosition.Value ? Loc.Get("position_of", index + 1, count) : null;
 
         private static List<Target> Targets()
         {
@@ -208,6 +212,7 @@ namespace HometownStoreAccess.Game
             {
                 case Category.All: return true;
                 case Category.Shelves: return b is ShelfObject;
+                case Category.ShelvesWithRoom: return b is ShelfObject room && RestockCheck.HasRoom(room);
                 case Category.StorageAndMachines: return b is StorageObject || b is ManufactureObject;
                 case Category.Cashiers: return b is CashierObject;
                 case Category.Decorations: return !(b is ShelfObject) && !(b is StorageObject) && !(b is ManufactureObject) && !(b is CashierObject);

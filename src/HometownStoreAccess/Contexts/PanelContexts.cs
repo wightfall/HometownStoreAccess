@@ -509,7 +509,7 @@ namespace HometownStoreAccess.Contexts
                 int total = inStorage + onShelves + inDelivery;
                 items.Add(new TextItem(() => inDelivery > 0
                     ? Loc.Get("stock_line_delivery", GameText.Name(item), total, inStorage, onShelves, inDelivery)
-                    : Loc.Get("stock_line", GameText.Name(item), total, inStorage, onShelves), "stock:" + item.name, () => GameText.ItemDetails(item)));
+                    : Loc.Get("stock_line", GameText.Name(item), total, inStorage, onShelves), "stock:" + item.name, () => TextCleaner.Join(". ", GameText.ItemDetails(item), RestockCheck.WhereOnShelves(item))));
             }
             items.Add(new ActionItem(() => Loc.Get("label_close"), () => p.Close(), "close"));
         }
