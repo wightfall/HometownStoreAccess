@@ -63,6 +63,12 @@ namespace HometownStoreAccess.Input
                 SpeechService.Say(StorageReport(), true);
                 return true;
             }
+            if (ModInput.Down(KeyCode.S))
+            {
+                // The shelves with empty slots and the goods at hand for them.
+                SpeechService.Say(RestockCheck.Summary(), true);
+                return true;
+            }
             return false;
         }
 

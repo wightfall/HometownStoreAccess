@@ -168,6 +168,7 @@ namespace HometownStoreAccess.Contexts
             items.Add(Toggle(s.AnnounceCustomersLeaving, "set_customers_leaving", ann));
             items.Add(Toggle(s.AnnounceSales, "set_sales", ann));
             items.Add(Toggle(s.AnnounceGoodsTaken, "set_goods_taken", ann));
+            items.Add(Toggle(s.ShowUnmetWishes, "set_unmet_wishes", ann));
             items.Add(Toggle(s.AnnounceStock, "set_stock", ann));
             items.Add(Toggle(s.AnnounceCustomerMessages, "set_messages", ann));
             items.Add(Toggle(s.AnnounceCashChanges, "set_cash", ann));

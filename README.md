@@ -204,6 +204,14 @@ Hold Ctrl while a list is open.
 | K | Customers in the shop and what they are doing |
 | J | Current goal or tutorial step |
 | G | Everything in storage |
+| S | Shelves with empty slots, and the goods at hand for them |
+
+S (the restock check) goes through the shelves with an empty slot, as the floor goes, and says what a
+sighted player sees at a glance: where each one stands, how many of its slots are empty, the goods of
+a locked slot that sold out, and the goods in storage or on the delivery truck that it can hold
+("Wooden half-shelf, cell 2 of 12, 2 of 4 slots empty, sold out: Instant noodles, at hand: Instant
+noodles: 5, Bread: 10"). It works on the map and in shops too (Ctrl+S), to plan the evening's
+shopping. To walk to those shelves, use the scanner's Shelves with room category.
 
 Each morning the game picks the day's weather: clear, rain or fog, light, moderate or heavy. It is
 only a picture on the screen, so the mod says when it starts, changes or stops ("Weather: heavy
@@ -372,7 +380,12 @@ also name its events ("Events here: Event at Temple").
 
 End of the day finishes the evening. The map section at the end of the list has your travel points,
 the phase and your money (the map shows them since game 1.7.12), what you bought today, End of the day, Close map and
-the map's own buttons (customers, event journal, daily summary, settings, all stock).
+the map's own buttons (customers, event journal, daily summary, settings, all stock). When customers
+told you during the day that they could not find something (their "why don't you have...?" line
+in the message box), a line after what you bought gathers it, the most asked for first
+("Customers asked for, not found: Stationery (3), Ice (1)"), and in the shops those goods say
+"asked for: 3". It counts again from when the shop opens. Turn it off with **Goods customers asked
+for and did not find** in the mod settings.
 
 After a trip the focus is on the place you arrived at ("Temple, you are here"), also when you
 close a shop or come into another area by a road sign. To go back into a shop, the lottery or the
@@ -438,7 +451,7 @@ leave it as it is.
 | Back | Help for this screen (F1); hold for the key list (Shift+F1) |
 | Left trigger | Repeat; in a conversation, hold to hear the line again (Backslash) |
 | Right trigger | Status (day and time); hold for the current goal or tutorial step (J) |
-| Left stick click | Customers; on the map, walk mode (Ctrl+W) |
+| Left stick click | Customers; on the map, walk mode (Ctrl+W); hold for the shelves with empty slots (S) |
 | Right stick click | Pause or resume; hold for the next category of the message history (Right bracket) |
 | Right stick up, down | Previous, next category (Ctrl+Up, Ctrl+Down) |
 | Right stick left, right | Older, newer message (Comma, Period) |
@@ -467,7 +480,7 @@ entries it has, and the focus moves to the first one.
 - **All stock** (the toolbar and map button; G only reads the storage aloud): each kind of goods
   (the list starts with the game's own lines: the total, the storage slots in use, and the goods
   waiting on the delivery truck; each product then says how many are in storage, on shelves and,
-  when there are any, waiting for delivery)
+  when there are any, waiting for delivery; Ctrl+I also says which shelves hold it, and where)
 - **Shelves, storage and the delivery truck**: each kind of goods
 - **Event journal**: events in progress and finished events
 
@@ -477,7 +490,8 @@ scanner category instead.
 ## Shop floor scanner
 
 Up and Down on the shop floor walk the cursor straight to the previous or next thing of the
-current category and say "name, n of m". In a shop with two floors they go as the screen reads: the
+current category and say its name, then "n of m" when **Announce list positions** is on in the mod
+settings, as lists do. In a shop with two floors they go as the screen reads: the
 upper row from left to right, then the lower row, and the cursor moves to the thing's row, saying
 the row first ("Shop floor") when it changes (with a controller, this is also the way to the other
 row). Customers walk about, so in the Customers category they go in the order they came into the
@@ -487,6 +501,7 @@ anything: the next step goes on from the cursor. Ctrl+Up and Ctrl+Down change th
 
 - **Everything**
 - **Shelves**
+- **Shelves with room**: shelves with an empty slot (see S, the restock check)
 - **Storage and machines**
 - **Cashiers**
 - **Decorations**
@@ -546,7 +561,8 @@ headings, so you hear the section name alone, and Down goes to its first setting
   leaving the shop (customers
   who come in or leave together are said in one message), sales at the cashier, customers taking
   goods from shelves (off by default: the red "-2 Candy" the game shows over the customer, with
-  their name; the sale at the cashier is said either way), empty shelves,
+  their name; the sale at the cashier is said either way), goods customers asked for and did not
+  find (on the map and in shops, see Town map), empty shelves,
   deliveries and machines, customer speech bubbles, every change of money (a sale, a purchase, a
   lottery ticket or a building you sell is said once, with the money you have now), read dialog
   automatically, faces and story pictures in conversations, shaking pictures in conversations,

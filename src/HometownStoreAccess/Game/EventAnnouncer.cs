@@ -73,6 +73,7 @@ namespace HometownStoreAccess.Game
             _lastGuideKey = null;
             _weather = null;
             _weatherStrength = -1;
+            UnmetWishes.Clear();
         }
 
         public static void Update()
@@ -302,6 +303,7 @@ namespace HometownStoreAccess.Game
                     }
                     break;
                 case GamePhase.Noon:
+                    UnmetWishes.Clear();
                     SpeechService.Say(Loc.Get("phase_noon_start"), false, MsgCategory.Events);
                     break;
                 case GamePhase.Evening:

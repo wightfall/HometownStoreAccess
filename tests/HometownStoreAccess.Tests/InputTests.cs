@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HometownStoreAccess.Core;
 using Xunit;
 
@@ -41,16 +42,31 @@ namespace HometownStoreAccess.Tests
             var m = new ControllerMapping();
             var all = PadButtons.B | PadButtons.X | PadButtons.Y | PadButtons.LeftShoulder | PadButtons.RightShoulder | PadButtons.LeftThumb | PadButtons.RightThumb;
             List<PadAction> a = m.Update(Buttons(all), 0);
-            // B and the left stick click act at once.
+            // B acts at once.
             Assert.Contains(PadAction.Back, a);
-            Assert.Contains(PadAction.Customers, a);
-            // The others act when let go (a short press).
+            Assert.DoesNotContain(PadAction.Customers, a);
+            // The others act when let go (a short press), the left stick click too (held, it does more).
             List<PadAction> released = m.Update(Buttons(PadButtons.None), 0.1);
+            Assert.Contains(PadAction.Customers, released);
             Assert.Contains(PadAction.ActivateAlt, released);
             Assert.Contains(PadAction.Details, released);
             Assert.Contains(PadAction.PreviousSection, released);
             Assert.Contains(PadAction.NextSection, released);
             Assert.Contains(PadAction.TogglePause, released);
+        }
+
+        [Fact]
+        public void HoldingTheLeftStickClickChecksTheShelves()
+        {
+            var m = new ControllerMapping();
+            Assert.Empty(m.Update(Buttons(PadButtons.LeftThumb), 0));
+            // Held: the restock check, once, and nothing when let go.
+            Assert.Contains(PadAction.Restock, m.Update(Buttons(PadButtons.LeftThumb), ControllerMapping.LongPress + 0.05));
+            Assert.Empty(m.Update(Buttons(PadButtons.LeftThumb), ControllerMapping.LongPress + 0.2));
+            Assert.Empty(m.Update(Buttons(PadButtons.None), ControllerMapping.LongPress + 0.3));
+            // A short press: customers.
+            m.Update(Buttons(PadButtons.LeftThumb), 2.0);
+            Assert.Equal(new[] { PadAction.Customers }, m.Update(Buttons(PadButtons.None), 2.1).ToArray());
         }
 
         [Fact]

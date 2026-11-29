@@ -196,8 +196,10 @@ namespace HometownStoreAccess.Contexts
         private static string ProductValue(TradePanel p, Item item, Building shelf)
         {
             var (stock, price, inBasket) = Data(p, item, shelf);
-            if (stock <= 0 && inBasket == 0) return Loc.Get("trade_sold_out", Mathf.CeilToInt(price));
-            return Loc.Get("goods_value", Mathf.CeilToInt(price), inBasket, stock);
+            // Goods customers asked for and did not find today (setting UnmetWishes).
+            string wish = UnmetWishes.ForProduct(item);
+            if (stock <= 0 && inBasket == 0) return TextCleaner.Join(", ", Loc.Get("trade_sold_out", Mathf.CeilToInt(price)), wish);
+            return TextCleaner.Join(", ", Loc.Get("goods_value", Mathf.CeilToInt(price), inBasket, stock), wish);
         }
 
         private static string ProductDetail(TradePanel p, Item item, Building shelf)

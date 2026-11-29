@@ -283,6 +283,8 @@ namespace HometownStoreAccess.Input
                     if (AccessibilityRoot.Instance?.Contexts.Current?.Id == "map") ModInput.Inject(KeyCode.W, ctrl: true);
                     else ModInput.Inject(KeyCode.K, ctrl: true);
                     break;
+                // Held left stick click: the shelves that need goods (S).
+                case PadAction.Restock: ModInput.Inject(KeyCode.S, ctrl: true); break;
                 case PadAction.TogglePause: ModInput.Inject(KeyCode.P, ctrl: true); break;
                 case PadAction.CategoryPrevious: ModInput.Inject(KeyCode.UpArrow, ctrl: true); break;
                 case PadAction.CategoryNext: ModInput.Inject(KeyCode.DownArrow, ctrl: true); break;
