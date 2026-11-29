@@ -137,9 +137,18 @@ namespace HometownStoreAccess.Core
         }
 
         /// <summary>
+        /// Section names with their numbers left out ("Storage, 1 of 5 slots used" is the same section as
+        /// "Storage, 0 of 5 slots used" after a move): the key of a heading, and the test for "same section".
+        /// </summary>
+        public static string SectionKey(string name) =>
+            System.Text.RegularExpressions.Regex.Replace(name ?? string.Empty, @"\d+", "#");
+
+        /// <summary>
         /// Where the focus goes when the focused item has gone from a rebuilt list (goods moved away, a
         /// basket line removed): the nearest item of the old list that is still there, first within the
-        /// vanished item's own section (one step after it, then one before, and so on), then anywhere.
+        /// vanished item's own section (one step after it, then one before, and so on); when nothing of
+        /// that section is left but the section is (its heading, with an "empty" line where the last
+        /// stack was), the entry at the vanished one's place in it; then the nearest item anywhere.
         /// Headings are skipped. Returns its index in <paramref name="newKeys"/>, or -1 when none is left.
         /// </summary>
         public static int NearestSurvivor(IList<string> oldKeys, IList<string> oldGroups, int oldIndex, IList<string> newKeys, Func<string, bool> isHeading)
@@ -161,6 +170,11 @@ namespace HometownStoreAccess.Core
             }
             for (int pass = 0; pass < 2; pass++)
             {
+                if (pass == 1)
+                {
+                    int inSection = PlaceInSection(oldKeys, runStart, oldIndex, newKeys, isHeading);
+                    if (inSection >= 0) return inSection;
+                }
                 for (int d = 1; d < oldKeys.Count; d++)
                 {
                     for (int side = 0; side < 2; side++)
@@ -175,6 +189,28 @@ namespace HometownStoreAccess.Core
                 }
             }
             return -1;
+        }
+
+        /// <summary>
+        /// The vanished item's section by its heading (the first item of its run) in the new list: the
+        /// entry at the same place in it, or its last entry when the section is shorter now. -1 when the
+        /// section has no heading, is gone, or has no entries.
+        /// </summary>
+        private static int PlaceInSection(IList<string> oldKeys, int runStart, int oldIndex, IList<string> newKeys, Func<string, bool> isHeading)
+        {
+            if (isHeading == null || runStart < 0 || runStart >= oldIndex) return -1;
+            string heading = oldKeys[runStart];
+            if (heading == null || !isHeading(heading)) return -1;
+            int h = -1;
+            for (int i = 0; i < newKeys.Count; i++)
+            {
+                if (string.Equals(newKeys[i], heading, StringComparison.Ordinal)) { h = i; break; }
+            }
+            if (h < 0) return -1;
+            int end = h;
+            while (end + 1 < newKeys.Count && !isHeading(newKeys[end + 1] ?? string.Empty)) end++;
+            if (end == h) return -1;
+            return Math.Min(h + (oldIndex - runStart), end);
         }
 
         /// <summary>

@@ -136,7 +136,7 @@ namespace HometownStoreAccess
                 if (!_welcomed && Time.realtimeSinceStartup > 2f && (_languageKnownEarly || GameLanguage.Ready || Time.realtimeSinceStartup > 15f))
                 {
                     _welcomed = true;
-                    SpeechService.Say(Loc.Get("mod_loaded"), false);
+                    SpeechService.Say(Hints.Add(Loc.Get("mod_ready"), "hint_f1"), false);
                     // The main menu is announced after the welcome instead of cutting it off.
                     Contexts.GentleNextEntry = true;
                     Log.Info("Welcome spoken " + Time.realtimeSinceStartup.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s after the game started (frame " + Time.frameCount + ")");

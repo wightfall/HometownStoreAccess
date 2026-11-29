@@ -42,10 +42,36 @@ namespace HometownStoreAccess.UI
         public NavItem Focused => _cursor.Index >= 0 && _cursor.Index < _items.Count ? _items[_cursor.Index] : null;
 
         /// <summary>
-        /// The next screen announcement queues after what is being said instead of cutting it off
-        /// (set once by the welcome message, so the main menu does not interrupt it).
+        /// The next screen announcement, when it comes within a few seconds, queues after what is being
+        /// said instead of cutting it off: set by a message that a screen opening right after it would cut
+        /// (the welcome before the main menu, the shop's upgrade before the day's summary). It lapses on
+        /// its own, so a later screen still interrupts as usual.
         /// </summary>
-        public bool GentleNextEntry { get; set; }
+        public bool GentleNextEntry
+        {
+            get => _gentle.IsOpen(Time.unscaledTime);
+            set
+            {
+                if (value) QueueNextScreens();
+                else _gentle.Close();
+            }
+        }
+
+        /// <summary>
+        /// As <see cref="GentleNextEntry"/>, for every screen announced in the next few seconds until the
+        /// screen <paramref name="untilScreen"/> (its Id) has been: a new evening is followed by the map,
+        /// but a confirmation popup closing first brings the toolbar back before it.
+        /// </summary>
+        public void QueueNextScreens(string untilScreen = null)
+        {
+            _gentle.Open(Time.unscaledTime);
+            _gentleUntil = untilScreen;
+        }
+
+        // (The main menu comes 1 to 2 seconds after the welcome; a screen after a phase message at once,
+        // the map after a short transition.)
+        private readonly TimeWindow _gentle = new TimeWindow(6f);
+        private string _gentleUntil;
 
         /// <summary>Whether the current list has heading items (a list of one section has none).</summary>
         public bool HasHeadings => _hasHeadings;
@@ -235,7 +261,8 @@ namespace HometownStoreAccess.UI
 
             // After the welcome message, the first screen is queued behind it instead of cutting it off.
             bool interrupt = !GentleNextEntry;
-            GentleNextEntry = false;
+            // The queueing ends with the screen it waits for (the map after the evening), or the first one.
+            if (!interrupt && (_gentleUntil == null || string.Equals(Current.Id, _gentleUntil, StringComparison.Ordinal))) _gentle.Close();
             string title = SafeString(Current.Title);
             string intro = SafeString(Current.Intro);
             SpeechService.Say(TextCleaner.Join(". ", title, intro), interrupt, Current.IntroCategory);
@@ -266,7 +293,8 @@ namespace HometownStoreAccess.UI
                 // the same section first, rather than whatever sits at that position in another section.
                 string oldGroup = oldIndex >= 0 && oldIndex < _prevGroups.Count ? _prevGroups[oldIndex] : string.Empty;
                 NavItem here = Focused;
-                bool sameSection = here != null && !(here is HeadingItem) && string.Equals(here.Group ?? string.Empty, oldGroup, StringComparison.Ordinal);
+                // (A section's name may have a count in it that the change altered: numbers do not count.)
+                bool sameSection = here != null && !(here is HeadingItem) && string.Equals(NavCursor.SectionKey(here.Group), NavCursor.SectionKey(oldGroup), StringComparison.Ordinal);
                 if (at < 0 && !sameSection) at = NavCursor.NearestSurvivor(_prevKeys, _prevGroups, oldIndex, _keys, IsHeadingKey);
                 if (at >= 0) _cursor.MoveTo(at, _keys);
             }

@@ -217,7 +217,7 @@ namespace HometownStoreAccess.Contexts
                 {
                     Group = places,
                     ValueFunc = () => TextCleaner.Join(", ", NodeMarkers(node), Distance(node)),
-                    DetailFunc = () => Loc.Get("hint_map_node"),
+                    DetailFunc = () => Hints.Get("hint_map_node"),
                     TargetObject = node.gameObject,
                 });
             }
@@ -266,6 +266,9 @@ namespace HometownStoreAccess.Contexts
             string map = Loc.Get("group_map");
             items.Add(new TextItem(TravelPoints, "points") { Group = map });
             // The money the map shows (game 1.7.12).
+            Transform phase = p.transform.Find("PhaseMainInterface/phase text");
+            TMPro.TMP_Text phaseText = phase != null && phase.gameObject.activeInHierarchy ? phase.GetComponent<TMPro.TMP_Text>() : null;
+            if (phaseText != null) items.Add(new TextItem(() => UiUtil.Text(phaseText), "phase") { Group = map });
             Transform cash = p.transform.Find("PhaseMainInterface/cash Text");
             TMPro.TMP_Text cashText = cash != null && cash.gameObject.activeInHierarchy ? cash.GetComponent<TMPro.TMP_Text>() : null;
             if (cashText != null) items.Add(new TextItem(() => Loc.Get("map_money", UiUtil.Text(cashText)), "money") { Group = map });
@@ -365,7 +368,7 @@ namespace HometownStoreAccess.Contexts
             if (!place)
             {
                 // Your own shop is only a marker on the map: the game does nothing when it is chosen.
-                SpeechService.Say(Loc.Get("map_your_shop_hint"), true);
+                SpeechService.Say(Hints.Add(Loc.Get("map_your_shop"), "hint_your_shop"), true);
                 return;
             }
             _detailsNode = NodeKey(node);
@@ -455,7 +458,7 @@ namespace HometownStoreAccess.Contexts
             if (ModInput.Down(KeyCode.W) && (_walkMode || ModInput.Ctrl))
             {
                 _walkMode = !_walkMode;
-                SpeechService.Say(_walkMode ? Loc.Get("walk_on", Here()) : Loc.Get("walk_off"), true);
+                SpeechService.Say(_walkMode ? Hints.Add(Loc.Get("walk_mode_on", Here()), "hint_walk") : Loc.Get("walk_off"), true);
                 return true;
             }
             if (!_walkMode) return false;
@@ -490,7 +493,7 @@ namespace HometownStoreAccess.Contexts
         {
             MapBoardNavigation b = Board;
             Content_SelectForMap n = b != null ? NodeAtToken(b) : null;
-            if (n != null) return Loc.Get("walk_at_place", NodeName(n));
+            if (n != null) return Hints.Add(Loc.Get("walk_at", NodeName(n)), "hint_visit");
             // Nearest place by path distance.
             GridPoint? from = TokenCoord(b);
             if (!from.HasValue) return string.Empty;
@@ -533,7 +536,7 @@ namespace HometownStoreAccess.Contexts
             if (n != null)
             {
                 AudioCues.Play(Cue.Beacon, PanOf(b.playerToken));
-                SpeechService.Say(Loc.Get("walk_at_place", NodeName(n)), true);
+                SpeechService.Say(Hints.Add(Loc.Get("walk_at", NodeName(n)), "hint_visit"), true);
             }
             else if (MapGeometry.NeighboursOf(walk, target).Count > 2)
             {

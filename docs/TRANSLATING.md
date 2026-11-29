@@ -12,7 +12,7 @@ All translation files live in the mod's `lang` folder:
 The mod writes two templates there the first time the game runs, and updates them when a new
 version adds text:
 
-- `template.mod.txt` has every message of the mod (about 750).
+- `template.mod.txt` has every message of the mod (about 780).
 - `template.game.txt` has every text of the game (about 3300), such as menus, items, characters
   and dialog.
 
@@ -24,15 +24,18 @@ version adds text:
 2. Open the copy. Each entry shows the English text in a comment, followed by the key:
 
    ```
-   # Hometown Store Access loaded. Press F1 for help.
-   mod_loaded =
+   # Hometown Store Access loaded.
+   mod_ready =
    ```
 
    Write your translation after the `=`:
 
    ```
-   mod_loaded = Hometown Store Access cargado. Pulsa F1 para obtener ayuda.
+   mod_ready = Hometown Store Access cargado.
    ```
+
+   Key hints such as "Press F1 for help." have keys of their own that start with `hint_`
+   (`hint_f1`), so the Key hints setting can leave them out: do not add them to other entries.
 
 3. Save the file as UTF-8 (Notepad does this by default).
 4. In the game, press F5 and choose your language under game language. It appears there as soon
@@ -53,7 +56,11 @@ reloaded." You do not need to restart the game.
   the controller's buttons. Keep the button names printed on the controller (A, B, X, Y, LB, RB,
   Back, Start) as they are.
 - Keep `{0}`, `{1}` and so on. The mod fills in names, numbers and amounts there, and you can move
-  them to wherever your language needs them.
+  them to wherever your language needs them. An entry whose `{0}`, `{1}` differ from the English
+  text's is left out (the English text is said instead), and BepInEx\LogOutput.log names it: that
+  happens when a new version changes a text, so translate it again from the new template.
+- When a text changes its meaning in a new version, it gets a new key, and the old entry is no
+  longer used. Compare your file with the new `template.mod.txt` after an update.
 - In game text, keep tags in angle brackets such as `<b>` or `<color=#ff0000>` and placeholders in
   curly braces exactly as they are.
 

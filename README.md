@@ -101,7 +101,9 @@ A new game starts with a letter: first choose whether you want the tutorial, the
 **Open letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
 tutorial runs on the first day. The mod adds a key hint to each tutorial step, naming the controller's buttons
 while you play with a controller. Press **J** (Ctrl+J in lists), or hold the right trigger, to hear
-the current goal again.
+the current goal again. The list of buildings to place is read as names ("Cashier, done, Wooden
+storage"), the ones you have placed said as done. When the tutorial shows the Customers panel
+during a conversation, its customers are at the end of the conversation's list.
 
 ## Keys
 
@@ -210,6 +212,11 @@ is said only when it follows rain or fog. To keep quiet about it, turn off **Wea
 in the mod settings (T still says it). The developers' devlog for version 1.7.12 calls the weather
 "still in testing".
 
+While the shop is open, the screen's word for the time of day changes with its picture and the sky:
+Morning, then Daylight after the first 15% of the day, then Evening at 90%, shortly before closing
+time. The mod says the new word when it changes ("Evening"), and T says it at any time. To keep
+quiet about it, turn off **Time of day while the shop is open** in the mod settings.
+
 When an event upgrades your shop, the game does it as the day's summary opens (since version
 1.7.12; agreeing to it only books it). You hear "Your shop grew to level 2" then, before the summary:
 every building goes back into your blueprints, to be placed again in the bigger shop.
@@ -229,15 +236,22 @@ later (another day, or a customer in the shop).
 | Up, Down | Previous or next thing in the scanner category |
 | Ctrl+Up, Ctrl+Down | Change the scanner category |
 | Ctrl+Left, Ctrl+Right | Jump to the previous or next building |
+| Page Up, Page Down | In a shop with two floors (shop levels 3 to 5), the upper row (the back room) or the lower row (the shop floor); the row is said first |
 | Home, End | The two ends of the shop |
 | Enter | Open what is under the cursor: shelf, storage, machine, cashier, or the delivery truck at the far left |
 | I | Full details of the cell |
 | Tab | Switch to the toolbar (the game's on-screen buttons) |
 
+From shop level 3 the back room is upstairs: a row of its own above the shop floor, with the stairs
+between them at the ends of the rows ("Stairs", where nothing can be built). Storage and machines go
+on the back-room row, so while placing one, Page Up takes it upstairs. Customers stay on the shop
+floor: on the back-room row, K adds "Shop floor" to where each customer is.
+
 Walking onto a shelf reads every stack on it (a wooden shelf has 8 slots, so up to 8 kinds of
 goods), and walking onto storage says how full it is and what is in it. All storage buildings
-share one storage, so each one reads the same goods. The delivery truck also lists everything it
-carries.
+share one storage, so each one reads the same goods. A machine says its recipe, "working" while it
+makes a batch, and what its input and output hold, which its picture shows filling up. The delivery
+truck also lists everything it carries.
 
 When the truck comes with goods you hear "Delivery truck arrived with" and what it brings. It comes
 every morning, and also whenever it holds goods and the map is closed: goods you buy on the map in
@@ -253,6 +267,7 @@ once).
 | Ctrl+Up, Ctrl+Down | Show one kind of building: shelves, storage, machines, cashiers, decorations |
 | Enter | Start placing it |
 | Shift+Enter | Sell one |
+| Ctrl+I | Details: size, value, upkeep, what it holds, and its category (the colour of its card in the game) |
 | Left, Right (while placing) | Move it. You hear whether it fits and what blocks it. |
 | Enter, Escape (while placing) | Place it, or cancel |
 | Tab | Switch between the blueprint list and the floor |
@@ -260,6 +275,9 @@ once).
 | Delete (on the floor) | Put a building back into your blueprints |
 | M (Ctrl+M in the list) | Toggle move mode |
 | B (Ctrl+B in the list) | Close build mode (the Close item in the tools section does the same) |
+
+When no blueprint is left, also right after you place or sell the last one, the list has the game's
+own warning where the blueprints were ("You don't have any buildings available").
 
 ### Shelves, storage, cashier and delivery truck
 
@@ -274,7 +292,8 @@ On a shelf opened with the storage or the truck, each slot is followed by its lo
 ("Lock slot to Candy, not checked, check box"), as the game shows a lock button on each slot. Enter locks the
 slot to its kind of goods: it stays on the shelf when it sells out or you take the goods away
 ("Candy: 0"), and moving everything from the storage fills it with the same goods again. Unlocking
-an empty slot removes it.
+an empty slot removes it. On the shop floor such a slot is said as "Candy: 0, slot locked", and Enter
+on it in the list says "empty", as the game does nothing with it.
 
 Enter on a cashier opens its looks. The game shows them only as pictures, so the mod names them:
 plain ones in your language (Default, Cat, Frozen), the others by their own names.
@@ -284,7 +303,9 @@ description, size, value, and what a shelf holds.
 
 The Customers panel lists your regular customers. Since game version 1.7.12 it also has pages: Page
 Down goes to them, Customer groups and Employees, and Enter shows a page. The demo has no employees
-yet, so that page says so.
+yet, so that page says so. Ctrl+I on a customer also says how many looks the page shows them in, one
+picture each ("Looks: 4"). The page shows the looks a customer starts with: new looks from a reward
+are not added to it.
 
 The character collection says each character's number, so the ones not met yet ("Character 3: not
 met yet") can be told apart. Game bug: in the demo the collection's entries have no pictures, so the
@@ -295,18 +316,27 @@ has no name for is named the way the conversations call them.
 ### Machines
 
 Choose a recipe (the list opens on the recipe the machine uses now), set the daily amount with
-Left and Right on Daily limit, and move ingredients from storage into the input. Finished goods
-appear in the output. Move them to storage with Enter.
+Left and Right on Daily limit (hold Shift for ten, or use the game's Minus 10 and Plus 10 buttons
+right below it), and move ingredients from storage into the input. Finished goods
+appear in the output. Move them to storage with Enter. As the recipe card in the game, the recipe
+line and each change of the daily limit say the cost for the whole day (cost each time, times the
+daily limit). A step past the recipe's own limit plays the edge sound and reads the game's warning
+("Daily limit reached"). In the recipe list, each recipe also says the cost for a whole day at
+its daily maximum, as its card does. On the shop floor a machine says "working" while it makes a
+batch, and what its input and output hold.
 
 ### Dialog
 
 Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter;
-each reply also says what it leads to when the game shows that. The Speed up and Dialog log
-buttons are at the end of the list (Enter presses them). The log opens on the newest line; Up reads
+each reply also says what it leads to when the game shows that. The Fast forward, Dialog log and
+Options buttons are at the end of the list (Enter presses them); after changing the language in
+Options, the line is read again in the new language. The log opens on the newest line; Up reads
 the earlier ones, and Escape closes it.
 
 A reward after a conversation is read as soon as it appears. If you press Enter before that, Enter
-reads it, and the next Enter closes it.
+reads it, and the next Enter closes it. Some rewards are only pictures: new wishes are named, a new
+customer says how many looks they come in ("Looks: 2", one picture each), and new looks for a
+customer say how many there are ("New looks: 3"), as their pictures have no names.
 
 The pictures the game shows without words are said before the line: who appears while someone
 else is speaking (the narrator, say), who leaves, a character's new face (the college student smiling or
@@ -341,7 +371,7 @@ for money is marked only once you have that much, as the game does since version
 also name its events ("Events here: Event at Temple").
 
 End of the day finishes the evening. The map section at the end of the list has your travel points,
-your money (the map shows it since game 1.7.12), what you bought today, End of the day, Close map and
+the phase and your money (the map shows them since game 1.7.12), what you bought today, End of the day, Close map and
 the map's own buttons (customers, event journal, daily summary, settings, all stock).
 
 After a trip the focus is on the place you arrived at ("Temple, you are here"), also when you
@@ -416,7 +446,10 @@ leave it as it is.
 On the shop floor, RB (like Tab) switches to the toolbar, the game's own buttons: the next phase
 (open the shop, go to the map), build mode, the game speed, all stock, customers, the event journal
 and the others. That is how you open build mode and move the day on with a controller. Only typing (a save's
-name), the first and last message of the history and F3 need the keyboard.
+name), the first and last message of the history and F3 need the keyboard. Steps of ten (Shift with
+Left and Right) are the game's own Minus 10 and Plus 10 buttons, listed below the lottery number and
+a machine's daily limit; in a shop with two floors, up and down (the scanner) also take you to the
+other row.
 
 The buttons with a second action on hold (X, Y, LB, RB and the right stick click) act when you let
 go of them. Holding X a little too long on something without a third action plays the edge sound
@@ -444,7 +477,13 @@ scanner category instead.
 ## Shop floor scanner
 
 Up and Down on the shop floor walk the cursor straight to the previous or next thing of the
-current category and say "name, n of m". Ctrl+Up and Ctrl+Down change the category:
+current category and say "name, n of m". In a shop with two floors they go as the screen reads: the
+upper row from left to right, then the lower row, and the cursor moves to the thing's row, saying
+the row first ("Shop floor") when it changes (with a controller, this is also the way to the other
+row). Customers walk about, so in the Customers category they go in the order they came into the
+shop, wherever they are now; when the one you were on has left, Down goes on with whoever came in
+after them. In the other categories, a customer you went to who walks on does not make you skip
+anything: the next step goes on from the cursor. Ctrl+Up and Ctrl+Down change the category:
 
 - **Everything**
 - **Shelves**
@@ -502,12 +541,22 @@ headings, so you hear the section name alone, and Down goes to its first setting
 - **Speech and language:** game language (every language the game has, plus your translation
   files), mod language, speech output (Auto, NVDA, JAWS, OneCore, SAPI and others), announce list
   positions, write speech to the log, a detailed log for bug reports
-- **Announcements:** customers coming in and getting upset, customers leaving the shop (customers
-  who come in or leave together are said in one message), sales at the cashier, empty shelves,
+- **Announcements:** customers coming in and getting upset (when the game shows their angry face, as
+  they leave without most of what they wanted; their line in the message box says why), customers
+  leaving the shop (customers
+  who come in or leave together are said in one message), sales at the cashier, customers taking
+  goods from shelves (off by default: the red "-2 Candy" the game shows over the customer, with
+  their name; the sale at the cashier is said either way), empty shelves,
   deliveries and machines, customer speech bubbles, every change of money (a sale, a purchase, a
   lottery ticket or a building you sell is said once, with the money you have now), read dialog
   automatically, faces and story pictures in conversations, shaking pictures in conversations,
-  tutorial notes and key hints, Steam achievements, weather (rain and fog)
+  tutorial notes and tutorial key hints, Steam achievements, weather (rain and fog), the time of day
+  while the shop is open (Daylight, Evening), and **Key hints
+  (how to use a screen)**: the mod's own instructions, such as "press N to go to the map" after a
+  message, "Tab returns to the shop floor" on the toolbar, the settings' introduction and the
+  instructions in Ctrl+I details. Turn it off once you know the keys: the messages stay, only the
+  instructions go. F1 and the key list always list every key. The tutorial's key hints need both
+  this and the tutorial setting.
 - **Sound cues:** sound cues on or off, menu sounds, the overall sound cue volume
 - **Volume of each sound cue:** a section of its own, so Page Down skips it
 - **Controls:** wrap around at the ends of lists, skip the logo intro and shorten the loading fade,
@@ -653,6 +702,9 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | --- | --- |
 | `cash <n>` | Adds money; a minus sign takes it away. |
 | `item <name> [n]` | Puts goods into the storage. |
+| `truck <name> [n]` | Puts goods onto the delivery truck (in the morning, opening the shop then asks first, as the game does). |
+| `spawn <customer> [n]` | That many customers of that kind come into the shop now (open the shop first). |
+| `leave <n>`, `leave cust:<id>` | The n-th customer in the shop (in the order they came in), or the customer with that id (as the scanner's detailed log names them), walks out. |
 | `stock <item> [n]` | Puts goods straight onto the first placed shelf that can hold them. When no placed shelf can, the log names the shelves that can. Events that ask for goods on shelves count these. |
 | `blueprint <name> [n]` | Adds buildings to your blueprints, to place in build mode. |
 | `buildings` | Lists every building with its kind and category. |
@@ -681,7 +733,8 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `events` | Lists every story event the game's own developer tool can run. |
 | `event <name>` | Runs that story event now. |
 | `dialog`, `dialog <name>` | Lists the conversations that have replies; shows that conversation. |
-| `reward money <n>`, `reward item <name>`, `reward blueprint <name>`, `reward customer <name>`, `reward trust <customer>`, `reward budget <customer>`, `reward wish <customer>`, `reward trade <place>`, `reward vehicle <Motorcycle or Car>` | Shows that kind of reward screen, to hear how it is read. It only shows the screen and gives nothing. |
+| `reward money <n>`, `reward item <name>`, `reward blueprint <name>`, `reward customer <name>`, `reward trust <customer>`, `reward budget <customer>`, `reward wish <customer>`, `reward trade <place>`, `reward vehicle <Motorcycle or Car>`, `reward looks <customer> [n]` | Shows that kind of reward screen, to hear how it is read (`reward looks` shows n new looks, made of the customer's own pictures). It only shows the screen and gives nothing. |
+| `looks` | Lists every reward in the game data that gives a customer new looks (at the end of a conversation, a reply or a story event), then each customer's looks. In the demo six rewards do. |
 
 **Game text**
 

@@ -21,6 +21,11 @@ namespace HometownStoreAccess.Core
         public CellKind Kind;
         /// <summary>Identity of the building covering this cell, or null when free.</summary>
         public string Occupant;
+        /// <summary>
+        /// A not-buildable cell that is an end of the stairs between the two rows (the game's brown tiles,
+        /// shop levels 3 to 5), not a wall.
+        /// </summary>
+        public bool Stairs;
 
         public FloorCell(int x, CellKind kind, string occupant = null)
         {
@@ -48,9 +53,102 @@ namespace HometownStoreAccess.Core
         }
     }
 
+    /// <summary>Where a thing the scanner goes to is: its cell and its row.</summary>
+    public struct ScanSpot
+    {
+        public readonly int X;
+        public readonly int Y;
+
+        public ScanSpot(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+    }
+
     /// <summary>Cursor movement over the shop floor.</summary>
     public static class FloorNav
     {
+        /// <summary>
+        /// What a row is mostly made of: shop floor or back room (shops with two rows, levels 3 to 5,
+        /// have the back room on a row of its own). None when it has neither.
+        /// </summary>
+        public static CellKind MainKind(FloorRow row)
+        {
+            if (row == null) return CellKind.None;
+            int shop = 0, back = 0;
+            foreach (FloorCell c in row.Cells)
+            {
+                if (c.Kind == CellKind.ShopFloor) shop++;
+                else if (c.Kind == CellKind.BackRoom) back++;
+            }
+            if (shop == 0 && back == 0) return CellKind.None;
+            return back > shop ? CellKind.BackRoom : CellKind.ShopFloor;
+        }
+
+        /// <summary>
+        /// The scanner's next thing. <paramref name="spots"/> are where the things are, in reading order
+        /// (the upper row first, each row from left to right). <paramref name="current"/> is the thing the
+        /// scanner went to last (-1 when none or gone); <paramref name="fromLast"/> says the cursor is still
+        /// where the scanner put it, so the step goes on from that thing even if it has walked on since (a
+        /// customer). Otherwise the cursor was moved by hand and the step goes on from the cursor
+        /// (<paramref name="cx"/>, row <paramref name="cy"/>). Returns an index, or -1 or spots.Count past
+        /// either end. <paramref name="skip"/> is a thing not to land on when going on from the cursor: the
+        /// customer the scanner went to, who has walked on while the cursor stayed (they were just said).
+        /// </summary>
+        public static int ScanStep(IList<ScanSpot> spots, int current, bool fromLast, int cx, int cy, int direction, int skip = -1)
+        {
+            int dir = Math.Sign(direction);
+            if (spots == null || spots.Count == 0 || dir == 0) return -1;
+            if (fromLast && current >= 0 && current < spots.Count) return current + dir;
+            if (dir > 0)
+            {
+                for (int i = 0; i < spots.Count; i++)
+                {
+                    if (i == skip) continue;
+                    if (spots[i].Y < cy || (spots[i].Y == cy && spots[i].X > cx)) return i;
+                }
+                return spots.Count;
+            }
+            for (int i = spots.Count - 1; i >= 0; i--)
+            {
+                if (i == skip) continue;
+                if (spots[i].Y > cy || (spots[i].Y == cy && spots[i].X < cx)) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// The scanner's Customers category goes in the order the customers came in. When the one it went
+        /// to last has left the shop, it goes on with whoever came in after them (or before them, going
+        /// back). <paramref name="before"/> is the order at the last step, <paramref name="now"/> the order
+        /// now (those still there keep their order; newcomers come last). Returns an index into
+        /// <paramref name="now"/>, or -1 or now.Count past either end; null when the last one is unknown.
+        /// </summary>
+        public static int? ResumeInOrder(IList<string> before, string lastKey, IList<string> now, int direction)
+        {
+            if (before == null || now == null || lastKey == null) return null;
+            int was = before.IndexOf(lastKey);
+            if (was < 0) return null;
+            // Nobody from then is still there (another day, or everyone has left): start again.
+            var then = new HashSet<string>(before);
+            bool anyLeft = false;
+            foreach (string key in now)
+            {
+                if (then.Contains(key)) { anyLeft = true; break; }
+            }
+            if (!anyLeft) return null;
+            var earlier = new HashSet<string>();
+            for (int i = 0; i < was; i++) earlier.Add(before[i]);
+            // Those who came in before the one who left are still the first ones in the list.
+            int k = 0;
+            foreach (string key in now)
+            {
+                if (earlier.Contains(key)) k++;
+            }
+            return direction > 0 ? k : k - 1;
+        }
+
         /// <summary>Moves one cell; returns the same x when already at the edge.</summary>
         public static int Step(FloorRow row, int x, int direction)
         {

@@ -60,7 +60,7 @@ namespace HometownStoreAccess.Game
                 FloorCursor.SetPosition(fit.Value, row.Y);
             }
             Follow();
-            string intro = Loc.Get("placing_start", GameText.Name(temp.ID), size);
+            string intro = Hints.Add(Loc.Get("placing_begin", GameText.Name(temp.ID), size), "hint_placing");
             SpeechService.Say(TextCleaner.Join(". ", intro, DescribeSpot()), true);
         }
 
@@ -103,14 +103,15 @@ namespace HometownStoreAccess.Game
             return TextCleaner.Join(", ", where, status);
         }
 
-        public static void Moved()
+        /// <param name="prefix">Said first (the row's name after a change of row).</param>
+        public static void Moved(string prefix = null)
         {
             TakeKeyboardControl();
             Follow();
             BuildingObject temp = Temp;
             bool ok = temp != null && temp.CanBePlaced(FloorCursor.WorldPosition);
             AudioCues.Play(ok ? Cue.CursorTick : Cue.PlaceBlocked, FloorNav.Pan(FloorCursor.Row, FloorCursor.X), ok ? 1.3f : 1f, ok ? 1f : 0.6f);
-            SpeechService.Say(DescribeSpot(), true);
+            SpeechService.Say(TextCleaner.Join(", ", prefix, DescribeSpot()), true);
         }
 
         /// <summary>Places the ghost at the cursor if the game allows it.</summary>

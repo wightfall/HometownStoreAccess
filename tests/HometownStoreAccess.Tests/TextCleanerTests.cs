@@ -3,8 +3,39 @@ using Xunit;
 
 namespace HometownStoreAccess.Tests
 {
+    public class TimeWindowTests
+    {
+        [Fact]
+        public void AWindowLapsesOnItsOwn()
+        {
+            // The evening's message at 100 s: the map that opens right after queues behind it; a screen
+            // opened later interrupts as usual.
+            var w = new TimeWindow(6f);
+            Assert.False(w.IsOpen(100f));
+            w.Open(100f);
+            Assert.True(w.IsOpen(100.1f));
+            Assert.True(w.IsOpen(106f));
+            Assert.False(w.IsOpen(106.5f));
+            w.Open(200f);
+            w.Close();
+            Assert.False(w.IsOpen(200.1f));
+        }
+    }
+
     public class TextCleanerTests
     {
+        [Theory]
+        // A key hint after a message is a sentence of its own, with one full stop between them.
+        [InlineData("Your shop", "You go back to it when the evening ends.", "Your shop. You go back to it when the evening ends.")]
+        [InlineData("Toolbar.", "Tab returns to the shop floor.", "Toolbar. Tab returns to the shop floor.")]
+        [InlineData("ร้านปิดแล้ว", "กด N เพื่อไปที่แผนที่", "ร้านปิดแล้ว. กด N เพื่อไปที่แผนที่")]
+        [InlineData("ツールバー。", "Tab で売り場に戻ります。", "ツールバー。 Tab で売り場に戻ります。")]
+        [InlineData("Your shop", null, "Your shop")]
+        public void Join_PutsOneFullStopBetweenSentences(string message, string hint, string expected)
+        {
+            Assert.Equal(expected, TextCleaner.Join(". ", message, hint));
+        }
+
         [Theory]
         [InlineData("<b>Candy</b>", "Candy")]
         [InlineData("<color=#ff0000>Red</color> text", "Red text")]

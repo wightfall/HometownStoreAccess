@@ -93,6 +93,24 @@ namespace HometownStoreAccess.Contexts
             _resumeDialog = _lastDialog;
             _resumeLine = _lastLine;
             _resumeText = _announcedLine;
+            _resumeLocale = CurrentLocale();
+        }
+
+        // The game language when the conversation was left: a line remembered in another language is
+        // not said again (the game shows it translated).
+        private string _resumeLocale;
+
+        private static string CurrentLocale()
+        {
+            try
+            {
+                var locale = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;
+                return locale != null ? locale.Identifier.Code : null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
         }
 
         public override string Title() => null;
@@ -103,7 +121,7 @@ namespace HometownStoreAccess.Contexts
             if (p == null || p._shownDialog == null) return null;
             _lastDialog = p._shownDialog;
             _lastLine = p._shownLineIndex;
-            if (_resumed && p._shownDialog == _resumeDialog && p._shownLineIndex == _resumeLine && !string.IsNullOrEmpty(_resumeText))
+            if (_resumed && p._shownDialog == _resumeDialog && p._shownLineIndex == _resumeLine && !string.IsNullOrEmpty(_resumeText) && CurrentLocale() == _resumeLocale)
             {
                 // Back on the line already heard: the same words (the history keeps it once).
                 _announcedLine = _resumeText;
@@ -462,9 +480,26 @@ namespace HometownStoreAccess.Contexts
             items.Add(new TextItem(CurrentLineText, "line") { Group = tools });
             if (p.skipPressedButton != null && p.skipPressedButton.gameObject.activeInHierarchy)
             {
-                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_skip")) { Group = tools });
+                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_fast")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
             }
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
+            // The conversation's own settings button (it opens the options, as Escape does).
+            if (p.settingButton != null) UiScan.AddControl(items, p.settingButton, tools, () => Loc.Get("ctx_options"));
+            // The tutorial shows the Customers panel inside a conversation (it moves the panel into the
+            // conversation's own): its rows are read here, after the conversation's buttons. (A Customers
+            // panel left open behind a later conversation is not part of it.)
+            CustomerPanel cp = UIPanelManager.Instance != null ? UIPanelManager.Instance.customerPanel : null;
+            if (cp != null && cp.gameObject.activeInHierarchy && cp.contentCustomerGroupParent != null && cp.transform.IsChildOf(p.transform))
+            {
+                string customers = Loc.Get("label_customers");
+                foreach (Transform t in cp.contentCustomerGroupParent)
+                {
+                    var g = t.GetComponent<ContentCustomerGroup>();
+                    if (g == null || g.customerProfile == null || g.customerProfile.customerID == null || !t.gameObject.activeInHierarchy) continue;
+                    CustomerProfile prof = g.customerProfile;
+                    items.Add(new TextItem(() => CustomerPanelContext.Describe(prof), "tutcust:" + prof.customerID.name) { Group = customers });
+                }
+            }
         }
 
         /// <summary>The reply's description, unless it is empty, a placeholder or the reply text itself.</summary>
@@ -579,6 +614,24 @@ namespace HometownStoreAccess.Contexts
         }
     }
 
+    /// <summary>
+    /// A new employee's reward screen shows the employee's one picture where a new customer's shows one
+    /// for each look: marked here, so only a customer's says "Looks".
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(CongratulationPanel), nameof(CongratulationPanel.Setup), typeof(Employee))]
+    internal static class EmployeeRewardPatch
+    {
+        internal static readonly HashSet<int> Panels = new HashSet<int>();
+
+        private static void Postfix(CongratulationPanel __instance, Employee employeeUnlock)
+        {
+            if (__instance == null || employeeUnlock == null) return;
+            // (Each reward is a panel of its own, destroyed when it closes.)
+            if (Panels.Count > 32) Panels.Clear();
+            Panels.Add(__instance.GetInstanceID());
+        }
+    }
+
     /// <summary>Reward popups (money, items, blueprints, new customers, new places, vehicles).</summary>
     internal sealed class CongratulationContext : ScreenContext
     {
@@ -664,6 +717,26 @@ namespace HometownStoreAccess.Contexts
                     if (c != null && c._item != null) names.Add(GameText.Name(c._item));
                 }
                 if (names.Count > 0) extra.Add(string.Join(", ", names.ToArray()));
+            }
+            if (p.customerSkinTemplate != null && p.customerSkinTemplate.activeInHierarchy && p.listContentCustomerSkin != null)
+            {
+                // New looks are only pictures of the customer, one for each look: say how many.
+                int looks = 0;
+                foreach (GameObject g in p.listContentCustomerSkin)
+                {
+                    if (g != null) looks++;
+                }
+                if (looks > 0) extra.Add(Loc.Get("reward_looks", looks));
+            }
+            if (p.customerPanel != null && p.customerPanel.activeInHierarchy && p.customerParent != null && !EmployeeRewardPatch.Panels.Contains(p.GetInstanceID()))
+            {
+                // A new customer comes with one picture for each look they come in, as on the Customers page.
+                int looks = 0;
+                foreach (Transform t in p.customerParent)
+                {
+                    if (t.gameObject.activeSelf && t.GetComponent<UnityEngine.UI.Image>() != null) looks++;
+                }
+                if (looks > 0) extra.Add(Loc.Get("customer_looks", looks));
             }
             if (p.sliderTemplate != null && p.sliderTemplate.activeInHierarchy && p.profileToAnimate != null)
             {

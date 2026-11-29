@@ -86,8 +86,8 @@ namespace HometownStoreAccess.Contexts
             }
             if (ModInput.Down(KeyCode.Home)) { FloorCursor.JumpToEnd(-1); AfterMove(); return true; }
             if (ModInput.Down(KeyCode.End)) { FloorCursor.JumpToEnd(1); AfterMove(); return true; }
-            if (ModInput.Down(KeyCode.PageUp)) { if (FloorCursor.ChangeRow(1)) AfterMove(); return true; }
-            if (ModInput.Down(KeyCode.PageDown)) { if (FloorCursor.ChangeRow(-1)) AfterMove(); return true; }
+            if (ModInput.Down(KeyCode.PageUp)) { if (FloorCursor.ChangeRow(1)) AfterRowChange(); return true; }
+            if (ModInput.Down(KeyCode.PageDown)) { if (FloorCursor.ChangeRow(-1)) AfterRowChange(); return true; }
             if (ModInput.Down(KeyCode.I))
             {
                 FloorCursor.Refresh();
@@ -122,6 +122,14 @@ namespace HometownStoreAccess.Contexts
             if (Placement.Active) Placement.Moved();
             else FloorCursor.Announce();
         }
+
+        /// <summary>Another row (a shop with two rows): which one first ("Back room"), then the cell.</summary>
+        private static void AfterRowChange()
+        {
+            string row = StoreFloor.RowName(FloorCursor.Row);
+            if (Placement.Active) Placement.Moved(row);
+            else SpeechService.Say(TextCleaner.Join(", ", row, FloorCursor.Describe()), true);
+        }
     }
 
     /// <summary>The HUD buttons as a list (Tab from the shop floor).</summary>
@@ -142,7 +150,7 @@ namespace HometownStoreAccess.Contexts
             return true;
         }
 
-        public override string Title() => Loc.Get("ctx_toolbar");
+        public override string Title() => Hints.Add(Loc.Get("ctx_toolbar_title"), "hint_toolbar");
 
         public override void Build(List<NavItem> items)
         {
@@ -282,12 +290,6 @@ namespace HometownStoreAccess.Contexts
 
         public override string Title() => TextCleaner.Join(". ", Loc.Get("ctx_build"), ModeName());
 
-        public override string Intro()
-        {
-            if (BuildingSystem.Instance.currentBlueprint.Count == 0) return Loc.Get("build_no_blueprints");
-            return null;
-        }
-
         private static string ModeName()
         {
             switch (GameControl.Instance.CurrentGameplayMode)
@@ -372,6 +374,12 @@ namespace HometownStoreAccess.Contexts
                     OnActivateAlt = () => GameActions.SellBlueprint(b),
                 });
             }
+            if (blueprints.Count == 0)
+            {
+                // The game's own warning while no blueprint is left (also right after placing or selling
+                // the last one), in the section the blueprints were in.
+                items.Add(new TextItem(() => Hints.Add(TextCleaner.Clean(LocalizationManager.GetString("BuildingPanel", "warningNotHaveSelf")), "hint_no_blueprints"), "no_blueprints") { Group = bp });
+            }
             BuildingPanel p = Panel;
             if (p == null) return;
             string tools = Loc.Get("group_build_tools");
@@ -397,7 +405,9 @@ namespace HometownStoreAccess.Contexts
             return bp != null ? bp.amount : 0;
         }
 
-        private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b), Loc.Get("hint_blueprint"));
+        // The game colours each blueprint card by its goods category: said with the details.
+        private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b),
+            Loc.Get("building_category", TradeContext.CategoryLabel(b.buildingCategory.ToString())), Hints.Get("hint_blueprint"));
 
         /// <summary>
         /// True when a name in the build list starts with B (then B is a letter jump there). Every blueprint
@@ -500,7 +510,11 @@ namespace HometownStoreAccess.Contexts
     /// <summary>Summaries of customers in the shop.</summary>
     internal static class CustomerInfo
     {
-        public static List<CustomerObject> All()
+        /// <summary>The customers in the shop from left to right.</summary>
+        public static List<CustomerObject> All() => InOrderOfArrival().OrderBy(c => c.transform.position.x).ToList();
+
+        /// <summary>The customers in the shop in the order they came in.</summary>
+        public static List<CustomerObject> InOrderOfArrival()
         {
             var list = new List<CustomerObject>();
             if (CustomerSpawnSystem.Instance == null) return list;
@@ -508,7 +522,7 @@ namespace HometownStoreAccess.Contexts
             {
                 if (c != null) list.Add(c);
             }
-            return list.OrderBy(c => c.transform.position.x).ToList();
+            return list;
         }
 
         public static string Describe(CustomerObject c, bool relativeToCursor)
@@ -526,7 +540,11 @@ namespace HometownStoreAccess.Contexts
             {
                 int cx = StoreFloor.CellXOf(c.transform.position);
                 int d = cx - FloorCursor.X;
-                parts.Add(d == 0 ? Loc.Get("here") : d < 0 ? Loc.Get("cells_left", -d) : Loc.Get("cells_right", d));
+                // In a shop with two rows, a customer on the other row: which row, after the distance.
+                FloorRow row = FloorCursor.Floor.RowOfWorld(c.transform.position);
+                bool otherRow = FloorCursor.Floor.Rows.Count > 1 && row != null && row != FloorCursor.Row;
+                parts.Add(d == 0 && !otherRow ? Loc.Get("here") : d < 0 ? Loc.Get("cells_left", -d) : d > 0 ? Loc.Get("cells_right", d) : null);
+                if (otherRow) parts.Add(StoreFloor.RowName(row));
             }
             return TextCleaner.Join(", ", parts.ToArray());
         }
@@ -543,7 +561,7 @@ namespace HometownStoreAccess.Contexts
         public static string AtCursor()
         {
             var parts = new List<string>();
-            foreach (CustomerObject c in StoreFloor.CustomersAt(FloorCursor.X)) parts.Add(Describe(c, false));
+            foreach (CustomerObject c in FloorCursor.Floor.CustomersAt(FloorCursor.Row, FloorCursor.X)) parts.Add(Describe(c, false));
             return parts.Count == 0 ? string.Empty : TextCleaner.Join(". ", parts.ToArray());
         }
     }

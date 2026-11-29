@@ -20,6 +20,10 @@ namespace HometownStoreAccess.Game
         private static readonly Category[] Order = (Category[])System.Enum.GetValues(typeof(Category));
         private static Category _category = Category.All;
         private static string _lastKey;
+        // Where the scanner last put the cursor: tells a cursor moved by hand from a customer who walked on.
+        private static int _lastX, _lastY;
+        // The Customers category's order at the last step (to go on after a customer who has left).
+        private static List<string> _lastOrder = new List<string>();
 
         public static Category Current => _category;
 
@@ -64,15 +68,48 @@ namespace HometownStoreAccess.Game
             }
             int current = _lastKey != null ? targets.FindIndex(t => t.Key == _lastKey) : -1;
             int next;
-            if (current >= 0 && targets[current].X == FloorCursor.X)
+            int cx = FloorCursor.X, cy = FloorCursor.Row != null ? FloorCursor.Row.Y : FloorCursor.Y;
+            // Customers walk about, so in their own category they go in the order they came in, on from the
+            // last one wherever they are now.
+            bool inOrder = _category == Category.Customers;
+            // Elsewhere: on from the last thing while the cursor is on it, else from the cursor (things go
+            // as the screen reads: the upper row first, left to right), so nothing is skipped when a customer
+            // the scanner went to walks on.
+            bool fromLast = current >= 0 && (inOrder || (targets[current].X == cx && targets[current].Y == cy));
+            if (!fromLast && !inOrder)
             {
-                next = current + direction;
+                // Not where the scanner went last (another category, a building just placed, the cursor
+                // walked there): go on from the thing the cursor is on, if it is one of these. (Customers
+                // go by the order they came in, so whoever stands at the cursor does not count there.)
+                string here = FloorCursor.Cell != null ? FloorCursor.Cell.Occupant : null;
+                int atCursor = targets.FindIndex(t => t.Y == cy && (t.X == cx || (here != null && t.Key == here)));
+                if (atCursor >= 0)
+                {
+                    current = atCursor;
+                    fromLast = true;
+                }
+            }
+            int skip = -1;
+            if (inOrder && current < 0)
+            {
+                // The one the scanner went to last has left the shop: on with whoever came in after them
+                // (before them, going back); with no last one, the first (or the last).
+                int? resume = FloorNav.ResumeInOrder(_lastOrder, _lastKey, targets.Select(t => t.Key).ToList(), direction);
+                next = resume ?? (direction > 0 ? 0 : targets.Count - 1);
             }
             else
             {
-                // Cursor moved by hand: continue from its position.
-                next = direction > 0 ? targets.FindIndex(t => t.X > FloorCursor.X) : targets.FindLastIndex(t => t.X < FloorCursor.X);
-                if (next < 0) next = direction > 0 ? targets.Count : -1;
+                // A customer the scanner went to who has walked on while the cursor stayed: not them again
+                // straight away (they were just said).
+                if (!fromLast && _lastKey != null && _lastKey.StartsWith("cust:", System.StringComparison.Ordinal) && cx == _lastX && cy == _lastY)
+                    skip = targets.FindIndex(t => t.Key == _lastKey);
+                next = FloorNav.ScanStep(targets.Select(t => new ScanSpot(t.X, t.Y)).ToList(), current, fromLast, cx, cy, direction, skip);
+            }
+            if (Log.DebugEnabled)
+            {
+                Log.Debug("[scan] " + _category + " from " + cx + "," + cy + " last " + (_lastKey ?? "-") + (fromLast ? " (on it)" : string.Empty)
+                    + (skip >= 0 ? " skipping it" : string.Empty) + " -> " + (next >= 0 && next < targets.Count ? targets[next].Key + " at " + targets[next].X + "," + targets[next].Y : "end")
+                    + " | " + string.Join(" ", targets.Select(t => t.Key + "@" + t.X + "," + t.Y).ToArray()));
             }
             bool wrapped = false;
             if (next < 0 || next >= targets.Count)
@@ -82,7 +119,7 @@ namespace HometownStoreAccess.Game
                     // "Wrap around" is off: nothing further that way. Stay, with the edge sound and (as a
                     // list says its item at the end) the thing the cursor is on.
                     AudioCues.Play(Cue.Edge, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
-                    if (current >= 0 && targets[current].X == FloorCursor.X && !Placement.Active)
+                    if (fromLast && !Placement.Active)
                         SpeechService.Say(TextCleaner.Join(", ", targets[current].Label, Loc.Get("position_of", current + 1, targets.Count)), true);
                     return;
                 }
@@ -91,10 +128,16 @@ namespace HometownStoreAccess.Game
             }
             Target target = targets[next];
             _lastKey = target.Key;
+            if (inOrder) _lastOrder = targets.Select(t => t.Key).ToList();
+            FloorRow before = FloorCursor.Row;
             FloorCursor.SetPosition(target.X, target.Y);
+            _lastX = FloorCursor.X;
+            _lastY = FloorCursor.Row != null ? FloorCursor.Row.Y : FloorCursor.Y;
+            // Taken to the other row of a shop with two rows: which one first, as Page Up and Page Down say.
+            string row = before != null && FloorCursor.Row != null && before.Y != FloorCursor.Row.Y ? StoreFloor.RowName(FloorCursor.Row) : null;
             AudioCues.Play(wrapped ? Cue.Wrap : Cue.BuildingHere, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
-            if (Placement.Active) Placement.Moved();
-            else SpeechService.Say(TextCleaner.Join(", ", target.Label, Loc.Get("position_of", next + 1, targets.Count)), true);
+            if (Placement.Active) Placement.Moved(row);
+            else SpeechService.Say(TextCleaner.Join(", ", row, target.Label, Loc.Get("position_of", next + 1, targets.Count)), true);
         }
 
         private static List<Target> Targets()
@@ -143,16 +186,20 @@ namespace HometownStoreAccess.Game
             }
             if (_category == Category.All || _category == Category.Customers)
             {
-                foreach (CustomerObject c in Contexts.CustomerInfo.All())
+                foreach (CustomerObject c in Contexts.CustomerInfo.InOrderOfArrival())
                 {
                     int x = StoreFloor.CellXOf(c.transform.position);
-                    FloorRow row = FloorCursor.Row;
+                    // The customer's own row (a shop with two rows), not the cursor's.
+                    FloorRow row = FloorCursor.Floor.RowOfWorld(c.transform.position) ?? FloorCursor.Row;
                     if (row == null) continue;
                     x = FloorNav.Clamp(row, x);
                     list.Add(new Target { Key = "cust:" + c.GetInstanceID(), X = x, Y = row.Y, Label = Contexts.CustomerInfo.Describe(c, false) });
                 }
             }
-            return list.OrderBy(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.Key).ToList();
+            // Customers alone: in the order they came in (they walk about, see Step).
+            if (_category == Category.Customers) return list;
+            // As the screen reads: the upper row (the back room in a shop with two rows) first.
+            return list.OrderByDescending(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.Key).ToList();
         }
 
         private static bool Matches(BuildingObject b)

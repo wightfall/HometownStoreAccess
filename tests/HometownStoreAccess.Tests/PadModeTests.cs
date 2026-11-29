@@ -54,9 +54,9 @@ namespace HometownStoreAccess.Tests
             try
             {
                 Loc.PadMode = true;
-                Assert.Contains("ชั้นวาง", Loc.Get("placing_start", "ชั้นวาง", 2));
-                Assert.Contains("2", Loc.Get("placing_start", "ชั้นวาง", 2));
-                Assert.Contains("3", Loc.Get("phase_morning_start", 3));
+                Assert.Contains("ชั้นวาง", Loc.Get("placing_begin", "ชั้นวาง", 2));
+                Assert.Contains("2", Loc.Get("placing_begin", "ชั้นวาง", 2));
+                Assert.Contains("3", Loc.Get("phase_morning_begin", 3));
             }
             finally
             {

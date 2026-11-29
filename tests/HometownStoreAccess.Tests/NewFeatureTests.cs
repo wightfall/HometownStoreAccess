@@ -47,14 +47,42 @@ namespace HometownStoreAccess.Tests
         {
             try
             {
-                Loc.SetExternal("es", new Dictionary<string, string> { ["mod_loaded"] = "Cargado" }, "Español");
+                Loc.SetExternal("es", new Dictionary<string, string> { ["mod_ready"] = "Cargado" }, "Español");
                 Assert.Contains("es", Loc.AvailableLanguages);
                 Assert.Equal("es", Loc.NormalizeLanguage("es-MX"));
                 Loc.SetLanguage("es");
-                Assert.Equal("Cargado", Loc.Get("mod_loaded"));
+                Assert.Equal("Cargado", Loc.Get("mod_ready"));
                 Assert.Equal("5 baht", Loc.Get("money_baht", 5));
                 Assert.Equal("Español", Loc.ExternalName("es"));
                 Assert.True(Loc.IsExternalOnly("es"));
+            }
+            finally
+            {
+                Loc.ClearExternal();
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
+        public void AnEntryWrittenForAnOlderTextIsLeftOut()
+        {
+            try
+            {
+                List<string> left = Loc.SetExternal("es", new Dictionary<string, string>
+                {
+                    ["state_on"] = "encendido",
+                    ["position_of"] = "{1} de {0}",
+                    // "Day {0}" without the number, and a hint that no longer has the day's cost in it.
+                    ["day_n"] = "Día",
+                    ["hint_limit"] = "Izquierda y derecha cambian el límite. Coste del día: {0} baht.",
+                });
+                Assert.Equal(new[] { "day_n", "hint_limit" }, left.OrderBy(k => k).ToArray());
+                Loc.SetLanguage("es");
+                Assert.Equal("encendido", Loc.Get("state_on"));
+                Assert.Equal("2 de 1", Loc.Get("position_of", 1, 2));
+                Assert.Equal("Day 3", Loc.Get("day_n", 3));
+                Assert.Equal("0,1", Loc.PlaceholderSet("{1} of {0}, {0:N0}"));
+                Assert.Equal(string.Empty, Loc.PlaceholderSet("No number"));
             }
             finally
             {

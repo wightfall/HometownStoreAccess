@@ -11,6 +11,7 @@ namespace HometownStoreAccess
 
         public readonly ConfigEntry<bool> AnnounceCustomers;
         public readonly ConfigEntry<bool> AnnounceSales;
+        public readonly ConfigEntry<bool> AnnounceGoodsTaken;
         public readonly ConfigEntry<bool> AnnounceStock;
         public readonly ConfigEntry<bool> AnnounceCustomerMessages;
         public readonly ConfigEntry<bool> AnnounceCashChanges;
@@ -19,6 +20,8 @@ namespace HometownStoreAccess
         public readonly ConfigEntry<bool> AnnounceShaking;
         public readonly ConfigEntry<bool> AnnounceAchievements;
         public readonly ConfigEntry<bool> AnnounceWeather;
+        public readonly ConfigEntry<bool> AnnounceTimeOfDay;
+        public readonly ConfigEntry<bool> KeyHints;
         public readonly ConfigEntry<bool> AnnounceCustomersLeaving;
 
         public readonly ConfigEntry<bool> AnnouncePosition;
@@ -67,6 +70,7 @@ namespace HometownStoreAccess
 
             AnnounceCustomers = config.Bind("Announcements", "Customers", true, "Announce customers coming in and getting upset.");
             AnnounceSales = config.Bind("Announcements", "Sales", true, "Announce money received when a customer pays at the cashier.");
+            AnnounceGoodsTaken = config.Bind("Announcements", "GoodsTaken", false, "Say the red text the game shows when a customer takes goods from a shelf (\"-2 Candy\"). Can be chatty; the sale at the cashier is said either way.");
             AnnounceStock = config.Bind("Announcements", "Stock", true, "Announce when a shelf runs empty while the shop is open.");
             AnnounceCustomerMessages = config.Bind("Announcements", "CustomerMessages", true, "Read customer speech bubbles from the message box.");
             AnnounceCashChanges = config.Bind("Announcements", "CashChanges", false, "Announce every change of cash (can be chatty).");
@@ -77,7 +81,9 @@ namespace HometownStoreAccess
             // 1.4.3 split leaving off the Customers setting: whoever had turned customers off keeps it quiet.
             if (!hadCustomersLeaving) AnnounceCustomersLeaving.Value = AnnounceCustomers.Value;
             AnnounceAchievements = config.Bind("Announcements", "Achievements", true, "Say Steam achievements when the game unlocks them (Steam shows them only in its overlay).");
+            KeyHints = config.Bind("Announcements", "KeyHints", true, "Say how to use a screen: the key hints in messages (\"press N to go to the map\"), when a screen opens, and in the Ctrl+I details. F1 and the key list always list every key.");
             AnnounceWeather = config.Bind("Announcements", "Weather", true, "Say when rain or fog starts, changes or stops (the game rolls the weather every morning). The T key says the weather either way.");
+            AnnounceTimeOfDay = config.Bind("Announcements", "TimeOfDay", true, "Say the time of day the screen shows while the shop is open when it changes (Daylight, then Evening shortly before closing time). The T key says it either way.");
 
             AudioCues = config.Bind("Audio", "Cues", true, "Play positional audio cues for the shop floor cursor, placement, customers and menus.");
             MenuSounds = config.Bind("Audio", "MenuSounds", true, "Play short sounds when moving through menus, wrapping around and reaching the edge of a list.");

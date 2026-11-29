@@ -93,7 +93,7 @@ namespace HometownStoreAccess.UI
             _count = count;
             Group = name;
             // Numbers in a section's name change (slots used): the key leaves them out, so the focus stays.
-            _key = KeyPrefix + System.Text.RegularExpressions.Regex.Replace(name ?? string.Empty, @"\d+", "#");
+            _key = KeyPrefix + Core.NavCursor.SectionKey(name);
         }
 
         public override string Key => _key;
@@ -275,7 +275,7 @@ namespace HometownStoreAccess.UI
 
         public override bool Activate()
         {
-            Speech.SpeechService.Say(Loc.Get("hint_slider"));
+            Speech.SpeechService.Say(Hints.On ? Loc.Get("hint_slider") : Value());
             return true;
         }
     }

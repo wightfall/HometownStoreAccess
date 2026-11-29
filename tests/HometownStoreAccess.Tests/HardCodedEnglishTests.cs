@@ -63,6 +63,22 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void TheMachinesDailyLimitWarningIsTranslated()
+        {
+            // Game 1.7.12 writes it into the machine screen in English in every language.
+            Loc.SetLanguage("th");
+            try
+            {
+                Assert.Equal(Loc.Get("fixed_reach_limit"), FixedText.Translate("*Reach Limit Per Day"));
+                Assert.DoesNotContain("Reach", FixedText.Translate("*Reach Limit Per Day"));
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
         public void BothSpellingsOfAreYouSureAreTranslated()
         {
             Loc.SetLanguage("ja");

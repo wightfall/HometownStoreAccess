@@ -96,6 +96,8 @@ namespace HometownStoreAccess.Core
             ["Your Game is Being Saved..."] = "fixed_saving",
             ["*Save is enabled after completing the tutorial."] = "fixed_save_after_tutorial",
             ["You don’t have any buildings available."] = "fixed_no_buildings",
+            // A machine's daily-limit warning (ManufacturePanel, game 1.7.12).
+            ["*Reach Limit Per Day"] = "fixed_reach_limit",
             // The main menu's own confirmation default (MainMenuControl.ShowConfirmPanel).
             ["Are You Sure About That?"] = "fixed_are_you_sure",
             // The button of the game's notice popup (NotiflyPanel), English in every language.

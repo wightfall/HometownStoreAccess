@@ -163,11 +163,11 @@ namespace HometownStoreAccess.Game
             {
                 BuildingObject b = Building;
                 if (b != null) parts.Add(GameText.BuildingSummary(b));
-                else parts.Add(c.Kind == CellKind.ShopFloor ? Loc.Get("cell_shop_floor") : c.Kind == CellKind.BackRoom ? Loc.Get("cell_back_room") : Loc.Get("cell_wall"));
+                else parts.Add(c.Kind == CellKind.ShopFloor ? Loc.Get("cell_shop_floor") : c.Kind == CellKind.BackRoom ? Loc.Get("cell_back_room") : c.Stairs ? Loc.Get("cell_stairs") : Loc.Get("cell_wall"));
             }
             if (includeCustomers && c.Kind != CellKind.Special)
             {
-                List<CustomerObject> customers = StoreFloor.CustomersAt(c.X);
+                List<CustomerObject> customers = Floor.CustomersAt(Row, c.X);
                 if (customers.Count == 1) parts.Add(Loc.Get("customer_here", GameText.CustomerName(customers[0])));
                 else if (customers.Count > 1) parts.Add(Loc.Get("customers_here", customers.Count));
             }

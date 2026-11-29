@@ -80,7 +80,7 @@ namespace HometownStoreAccess.Contexts
         public override bool StartsOnHeading => true;
         public override bool ResetFocusOnEnter => true;
         public override bool IsActive() => Overlay.Open == Overlay.Kind.KeyList;
-        public override string Title() => Loc.Get("ctx_key_list");
+        public override string Title() => Hints.Add(Loc.Get("ctx_keys"), "hint_key_list");
 
         public override void Build(List<NavItem> items)
         {
@@ -115,7 +115,7 @@ namespace HometownStoreAccess.Contexts
             foreach (Cue cue in Enum.GetValues(typeof(Cue)))
             {
                 Cue c = cue;
-                items.Add(new ActionItem(() => AudioCues.Name(c), () => AudioCues.Preview(c), "cue:" + c) { Group = sounds, OwnSound = true, DetailFunc = () => Loc.Get("hint_cue_play") });
+                items.Add(new ActionItem(() => AudioCues.Name(c), () => AudioCues.Preview(c), "cue:" + c) { Group = sounds, OwnSound = true, DetailFunc = () => Hints.Get("hint_cue_play") });
             }
             items.Add(new ActionItem(() => Loc.Get("label_open_settings"), () => Overlay.Show(Overlay.Kind.Settings, Overlay.Underlying, Overlay.InGame), "open_settings") { Group = Loc.Get("group_actions") });
             items.Add(new ActionItem(() => Loc.Get("label_close"), Overlay.Close, "close") { Group = Loc.Get("group_actions") });
@@ -148,7 +148,7 @@ namespace HometownStoreAccess.Contexts
         public override bool StartsOnHeading => true;
         public override bool IsActive() => Overlay.Open == Overlay.Kind.Settings;
         public override string Title() => Loc.Get("ctx_mod_settings");
-        public override string Intro() => Loc.Get("hint_settings");
+        public override string Intro() => Hints.Get("hint_settings");
 
         public override void Build(List<NavItem> items)
         {
@@ -167,15 +167,18 @@ namespace HometownStoreAccess.Contexts
             items.Add(Toggle(s.AnnounceCustomers, "set_customers", ann));
             items.Add(Toggle(s.AnnounceCustomersLeaving, "set_customers_leaving", ann));
             items.Add(Toggle(s.AnnounceSales, "set_sales", ann));
+            items.Add(Toggle(s.AnnounceGoodsTaken, "set_goods_taken", ann));
             items.Add(Toggle(s.AnnounceStock, "set_stock", ann));
             items.Add(Toggle(s.AnnounceCustomerMessages, "set_messages", ann));
             items.Add(Toggle(s.AnnounceCashChanges, "set_cash", ann));
             items.Add(Toggle(s.ReadDialogAutomatically, "set_dialog", ann));
             items.Add(Toggle(s.AnnouncePictures, "set_pictures", ann));
             items.Add(Toggle(s.AnnounceShaking, "set_shaking", ann));
-            items.Add(Toggle(s.AnnounceTutorial, "set_tutorial", ann));
+            items.Add(Toggle(s.AnnounceTutorial, "set_tutorial_notes", ann));
             items.Add(Toggle(s.AnnounceAchievements, "set_achievements", ann));
             items.Add(Toggle(s.AnnounceWeather, "set_weather", ann));
+            items.Add(Toggle(s.AnnounceTimeOfDay, "set_time_of_day", ann));
+            items.Add(Toggle(s.KeyHints, "set_key_hints", ann));
 
             string audio = Loc.Get("set_group_audio");
             items.Add(Toggle(s.AudioCues, "set_cues", audio));
@@ -198,7 +201,7 @@ namespace HometownStoreAccess.Contexts
             items.Add(Toggle(s.ControllerRumble, "set_rumble", controls));
 
             string actions = Loc.Get("group_actions");
-            items.Add(new ActionItem(() => Loc.Get("set_reset"), ResetAll, "reset") { Group = actions, DetailFunc = () => Loc.Get("hint_reset") });
+            items.Add(new ActionItem(() => Loc.Get("set_reset"), ResetAll, "reset") { Group = actions, DetailFunc = () => Hints.Get("hint_reset") });
             items.Add(new ActionItem(() => Loc.Get("label_close"), Overlay.Close, "close") { Group = actions });
         }
 

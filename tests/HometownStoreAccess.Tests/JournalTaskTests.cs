@@ -17,6 +17,30 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void TheTutorialBuildListIsReadWithoutItsDashes()
+        {
+            Loc.SetLanguage("en");
+            try
+            {
+                // Nothing built yet: the names, not "minus Cashier minus Shelf".
+                Assert.True(JournalTasks.IsChecklist("-Cashier\n-Wooden Storage\n-Wooden Half Shelf\n"));
+                Assert.Equal("Cashier, Wooden Storage, Wooden Half Shelf", JournalTasks.DescribeChecklist("-Cashier\n-Wooden Storage\n-Wooden Half Shelf\n"));
+                // As the game strikes the built ones through.
+                Assert.Equal("Cashier, done, Wooden Half Shelf", JournalTasks.DescribeChecklist("<s>-Cashier</s>\n-Wooden Half Shelf\n"));
+                // Not a list: an instruction, an amount, or a sentence with a dash in it.
+                Assert.False(JournalTasks.IsChecklist("Place the shelves"));
+                Assert.False(JournalTasks.IsChecklist("-5"));
+                Assert.False(JournalTasks.IsChecklist("-Cashier\nPress Enter"));
+                Assert.False(JournalTasks.IsChecklist("- note"));
+                Assert.False(JournalTasks.IsChecklist(null));
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
         public void DoneTaskIsSpokenWithDone()
         {
             Loc.SetLanguage("en");

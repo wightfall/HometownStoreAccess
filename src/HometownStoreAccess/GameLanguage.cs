@@ -262,8 +262,10 @@ namespace HometownStoreAccess
                 if (name.EndsWith(".mod.txt", StringComparison.OrdinalIgnoreCase))
                 {
                     string code = name.Substring(0, name.Length - ".mod.txt".Length);
-                    Loc.SetExternal(code, f.Entries, f.Name);
+                    List<string> left = Loc.SetExternal(code, f.Entries, f.Name);
                     Log.Info("Loaded mod translation " + name + " (" + f.Entries.Count + " entries)");
+                    if (left.Count > 0)
+                        Log.Warn(name + ": " + left.Count + " entries left out, their {0} placeholders differ from the English text (it has changed): " + string.Join(", ", left.ToArray()));
                 }
                 else if (name.EndsWith(".game.txt", StringComparison.OrdinalIgnoreCase))
                 {
@@ -919,7 +921,7 @@ namespace HometownStoreAccess
             return choices[i].name + " (" + (i + 1) + "/" + choices.Count + ")";
         }
 
-        public override string Detail() => Loc.Get("hint_language");
+        public override string Detail() => Hints.Get("hint_language");
 
         /// <summary>Left and right: the previous or next language (round the ends when wrapping is on).</summary>
         public override bool Adjust(int direction, bool large) => Step(direction, NavSettings.Wrap);

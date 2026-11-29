@@ -113,7 +113,9 @@ namespace HometownStoreAccess.Game
             var parts = new List<string>();
             foreach (KeyValuePair<Item, int> kv in inv.SummaryItemDictionary())
             {
-                parts.Add(Loc.Get("item_stack", Name(kv.Key), kv.Value));
+                // (Only a slot locked to its goods stays with none in it.)
+                if (kv.Value <= 0) parts.Add(Loc.Get("slot_locked_empty", Name(kv.Key)));
+                else parts.Add(Loc.Get("item_stack", Name(kv.Key), kv.Value));
                 if (parts.Count >= maxEntries) break;
             }
             return string.Join(", ", parts.ToArray());
@@ -142,7 +144,11 @@ namespace HometownStoreAccess.Game
                     Inventory storage = ResourceManager.Instance.storage;
                     return TextCleaner.Join(", ", name, Loc.Get("storage_short", storage.ItemList.Count, storage.slotLimit), Contents(storage));
                 case ManufactureObject m:
-                    return TextCleaner.Join(", ", name, Name(m.currentRecipe));
+                    // The machine's picture shows whether ingredients are in and finished goods wait
+                    // (ManufactureObject.UpdateSprites): say what is there, as a shelf says its goods.
+                    return TextCleaner.Join(", ", name, Name(m.currentRecipe), m.isPaid ? Loc.Get("machine_working") : null,
+                        m.InputInventory != null && m.InputInventory.ItemList.Count > 0 ? Loc.Get("manufacture_input", Contents(m.InputInventory)) : null,
+                        m.OutputInventory != null && m.OutputInventory.ItemList.Count > 0 ? Loc.Get("manufacture_output", Contents(m.OutputInventory)) : null);
                 case CashierObject c:
                     int queue = c.queueCustomer != null ? c.queueCustomer.Count : 0;
                     return queue > 0 ? TextCleaner.Join(", ", name, Loc.Get("cashier_queue", queue)) : name;
@@ -171,7 +177,7 @@ namespace HometownStoreAccess.Game
                     break;
                 case ManufactureObject m:
                     parts.Add(RecipeSummary(m.currentRecipe));
-                    if (m.currentRecipe != null) parts.Add(Loc.Get("manufacture_progress", m.todayDoneTime, m.playerLimitTime));
+                    if (m.currentRecipe != null) parts.Add(TextCleaner.Join(", ", Loc.Get("manufacture_progress", m.todayDoneTime, m.playerLimitTime), m.isPaid ? Loc.Get("machine_working") : null));
                     parts.Add(Loc.Get("manufacture_input", Contents(m.InputInventory)));
                     parts.Add(Loc.Get("manufacture_output", Contents(m.OutputInventory)));
                     break;
@@ -179,7 +185,7 @@ namespace HometownStoreAccess.Game
                     parts.Add(Loc.Get("cashier_queue", c.queueCustomer != null ? c.queueCustomer.Count : 0));
                     break;
             }
-            parts.Add(Loc.Get("hint_open_building"));
+            if (Hints.On) parts.Add(Loc.Get("hint_open_building"));
             return TextCleaner.Join(". ", parts.ToArray());
         }
 
@@ -299,12 +305,25 @@ namespace HometownStoreAccess.Game
                     // After closing time the phase is "closing soon" until the last customer has gone,
                     // then "shop closed" (not both at once).
                     if (ShopClosed(TimeControl.Instance)) return Loc.Get("phase_shop_closed");
-                    return TimeControl.Instance != null && TimeControl.Instance.ReachedRushTime()
-                        ? Loc.Get("phase_closing")
-                        : Safe(() => LocalizationManager.GetString(Table("MainInterface"), "Phase Daylight"), "Daylight");
+                    if (TimeControl.Instance != null && TimeControl.Instance.ReachedRushTime()) return Loc.Get("phase_closing");
+                    return OpenDayWord(TimeControl.Instance);
                 case GamePhase.Evening: return Safe(() => LocalizationManager.GetString(Table("MainInterface"), "Phase Evening"), "Evening");
                 default: return Loc.Get("phase_summary");
             }
+        }
+
+        /// <summary>
+        /// The time-of-day word the screen shows while the shop is open, as its text key
+        /// (UIPanelManager.FixedUpdate): Morning for the first 15% of the day, Daylight until 90%, then Evening.
+        /// </summary>
+        public static string OpenDayWordKey(TimeControl tc) =>
+            DayWords.OpenDayKey(tc != null ? tc.TickTimeGame : 0, tc != null ? tc.maxTickTimeDaylight : 0);
+
+        /// <summary>That word in the game's language.</summary>
+        public static string OpenDayWord(TimeControl tc)
+        {
+            string key = OpenDayWordKey(tc);
+            return Safe(() => LocalizationManager.GetString(Table("MainInterface"), key), key.Substring(6));
         }
 
         private static string Safe(System.Func<string> f, string fallback)

@@ -174,29 +174,16 @@ namespace HometownStoreAccess.Input
                 string s = TextCleaner.Clean(t.text);
                 // Struck-through lines in the build list are already done.
                 bool done = (t.fontStyle & FontStyles.Strikethrough) != 0 || (t.text != null && t.text.Contains("<s>"));
-                if (t.text != null && t.text.Contains("<s>"))
+                // The build list: its items without their dashes, the built ones done.
+                if (t.text != null && (t.text.Contains("<s>") || JournalTasks.IsChecklist(t.text)))
                 {
-                    s = DescribeChecklist(t.text);
+                    s = JournalTasks.DescribeChecklist(t.text);
                     done = false;
                 }
                 if (s.Length == 0) continue;
                 texts.Add(done ? Loc.Get("task_done", s) : s);
             }
             return TextCleaner.Join(". ", texts.ToArray());
-        }
-
-        /// <summary>Turns "&lt;s&gt;-Cashier&lt;/s&gt;\n-Shelf" into "Cashier done, Shelf".</summary>
-        public static string DescribeChecklist(string raw)
-        {
-            var parts = new List<string>();
-            foreach (string line in raw.Split('\n'))
-            {
-                bool done = line.Contains("<s>");
-                string clean = TextCleaner.Clean(line).TrimStart('-', ' ');
-                if (clean.Length == 0) continue;
-                parts.Add(done ? Loc.Get("task_done", clean) : clean);
-            }
-            return string.Join(", ", parts.ToArray());
         }
 
         public static string CurrentText()

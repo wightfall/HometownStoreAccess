@@ -57,7 +57,7 @@ namespace HometownStoreAccess.UI
                 {
                     _lastText = _field.text ?? string.Empty;
                     string current = TextCleaner.Clean(_lastText);
-                    SpeechService.Say(Loc.Get("edit_begin", current.Length == 0 ? Loc.Get("state_empty") : current));
+                    SpeechService.Say(Hints.Add(Loc.Get("edit_start", current.Length == 0 ? Loc.Get("state_empty") : current), "hint_edit"));
                 }
                 return;
             }

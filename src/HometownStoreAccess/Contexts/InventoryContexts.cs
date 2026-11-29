@@ -90,7 +90,7 @@ namespace HometownStoreAccess.Contexts
                 var item = new ActionItem(() => GameText.Stack(slot), () => Move(slot, inv, target, targetName, Amount.Stack), keyPrefix + ":" + slot.ID.name + ":" + k)
                 {
                     Group = group,
-                    DetailFunc = () => TextCleaner.Join(". ", GameText.ItemDetails(slot.ID), Loc.Get("hint_transfer", targetName)),
+                    DetailFunc = () => TextCleaner.Join(". ", GameText.ItemDetails(slot.ID), Hints.Get("hint_transfer", targetName)),
                     OnActivateAlt = () => Move(slot, inv, target, targetName, Amount.Half),
                     OnActivateThird = () => Move(slot, inv, target, targetName, Amount.One),
                 };
@@ -151,7 +151,7 @@ namespace HometownStoreAccess.Contexts
                 PartOfPrevious = true,
                 ValueFunc = () => slot.isLocked ? Loc.Get("state_checked") : Loc.Get("state_unchecked"),
                 RoleFunc = () => Loc.Get("role_checkbox"),
-                DetailFunc = () => Loc.Get("hint_slot_lock"),
+                DetailFunc = () => Hints.Get("hint_slot_lock"),
             };
         }
 
@@ -298,7 +298,9 @@ namespace HometownStoreAccess.Contexts
                 foreach (CraftingRecipe r in recipes)
                 {
                     CraftingRecipe recipe = r;
-                    items.Add(new ActionItem(() => recipe == null ? Loc.Get("recipe_none") : GameText.RecipeSummary(recipe), () =>
+                    // Each card also shows the cost of a whole day at the recipe's daily maximum.
+                    items.Add(new ActionItem(() => recipe == null ? Loc.Get("recipe_none")
+                        : TextCleaner.Join(". ", GameText.RecipeSummary(recipe), Loc.Get("limit_cost", recipe.costMoneyPerTime * recipe.outputLimitPerDay)), () =>
                     {
                         m.SelectRecipe(recipe);
                         p.CloseAllCraftRecipePanel();
@@ -310,27 +312,59 @@ namespace HometownStoreAccess.Contexts
             }
 
             string recipeGroup = Loc.Get("group_recipe");
-            items.Add(new TextItem(() => GameText.RecipeSummary(m.currentRecipe), "cur_recipe") { Group = recipeGroup });
+            // The recipe card also shows the day's total cost (cost each time x the daily limit).
+            items.Add(new TextItem(() => m.currentRecipe == null ? GameText.RecipeSummary(null)
+                : TextCleaner.Join(". ", GameText.RecipeSummary(m.currentRecipe), Loc.Get("limit_cost", m.currentRecipe.costMoneyPerTime * m.playerLimitTime)), "cur_recipe") { Group = recipeGroup });
             UiScan.AddControl(items, p.openAllCraftRecipeButton, recipeGroup, () => Loc.Get("label_change_recipe"));
             if (m.currentRecipe != null)
             {
+                System.Func<int, bool, bool> adjustLimit = null;
                 items.Add(new ActionItem(() => Loc.Get("label_daily_limit"), null, "limit")
                 {
                     Group = recipeGroup,
                     ValueFunc = () => GameControl.Instance.CurrentGamePhase == GamePhase.Noon
                         ? Loc.Get("manufacture_progress", m.todayDoneTime, m.playerLimitTime)
                         : Loc.Get("limit_value", m.playerLimitTime, m.currentRecipe.outputLimitPerDay),
-                    DetailFunc = () => Loc.Get("hint_limit", m.currentRecipe.costMoneyPerTime * m.playerLimitTime),
+                    DetailFunc = () => TextCleaner.Join(" ", Loc.Get("limit_cost", m.currentRecipe.costMoneyPerTime * m.playerLimitTime), Hints.Get("hint_limit")),
                     OnAdjust = (dir, large) =>
                     {
                         Button b = dir > 0 ? (large ? p.addPlayerLimitMax : p.addPlayerLimit) : (large ? p.removePlayerLimitMin : p.removePlayerLimit);
+                        int step = dir * (large ? 10 : 1);
                         int before = m.playerLimitTime;
-                        UiUtil.Click(b.gameObject);
-                        if (m.playerLimitTime == before) AudioCues.Play(Cue.Edge);
-                        SpeechService.Say(Loc.Get("limit_value", m.playerLimitTime, m.currentRecipe.outputLimitPerDay), true);
+                        bool spoken = false;
+                        System.Action said = () =>
+                        {
+                            if (spoken || m.currentRecipe == null) return;
+                            spoken = true;
+                            if (m.playerLimitTime == before) AudioCues.Play(Cue.Edge);
+                            // The game pops up its warning when the step goes past the recipe's daily
+                            // limit (its own test, on the value before the change): said with the value.
+                            // The warning stays up a moment, so a step down after it does not say it again.
+                            bool warned = before + step > m.currentRecipe.outputLimitPerDay;
+                            string warning = warned && p.warningReachLimit != null && p.warningReachLimit.gameObject.activeInHierarchy ? UiUtil.Text(p.warningReachLimit) : null;
+                            SpeechService.Say(TextCleaner.Join(". ", Loc.Get("limit_value", m.playerLimitTime, m.currentRecipe.outputLimitPerDay), warning,
+                                Loc.Get("limit_cost", m.currentRecipe.costMoneyPerTime * m.playerLimitTime)), true);
+                        };
+                        // (The click waits while the screen is still opening: the value is said after it.
+                        // A button that is not there: the value as it is, with the edge sound.)
+                        if (!UiUtil.ClickThen(b.gameObject, said)) said();
                         return true;
                     },
                 });
+                adjustLimit = ((ActionItem)items[items.Count - 1]).OnAdjust;
+                // The game's -10 and +10 buttons (Shift with Left and Right does the same; a controller
+                // has no Shift).
+                foreach (Button tenButton in new[] { p.removePlayerLimitMin, p.addPlayerLimitMax })
+                {
+                    if (tenButton == null || !tenButton.gameObject.activeInHierarchy) continue;
+                    int dir = tenButton == p.addPlayerLimitMax ? 1 : -1;
+                    items.Add(new ActionItem(() => Loc.Get(dir < 0 ? "step_minus_10" : "step_plus_10"), () => adjustLimit(dir, true), "limit" + (dir < 0 ? "-10" : "+10"))
+                    {
+                        Group = recipeGroup,
+                        TargetObject = tenButton.gameObject,
+                        PartOfPrevious = true,
+                    });
+                }
                 if (p.currentCraftRecipeSlider != null && p.currentCraftRecipeSlider.gameObject.activeInHierarchy)
                 {
                     Slider sl = p.currentCraftRecipeSlider;
