@@ -42,10 +42,24 @@ namespace HometownStoreAccess.UI
         public NavItem Focused => _cursor.Index >= 0 && _cursor.Index < _items.Count ? _items[_cursor.Index] : null;
 
         /// <summary>
-        /// The next screen announcement queues after what is being said instead of cutting it off
-        /// (set once by the welcome message, so the main menu does not interrupt it).
+        /// The next screen announcement, when it comes within a few seconds, queues after what is being
+        /// said instead of cutting it off: set by a message that a screen opening right after it would cut
+        /// (the welcome before the main menu, the shop's upgrade before the day's summary, a new morning
+        /// or evening before the shop floor or the map). It lapses on its own, so a later screen still
+        /// interrupts as usual.
         /// </summary>
-        public bool GentleNextEntry { get; set; }
+        public bool GentleNextEntry
+        {
+            get => _gentle.IsOpen(Time.unscaledTime);
+            set
+            {
+                if (value) _gentle.Open(Time.unscaledTime);
+                else _gentle.Close();
+            }
+        }
+
+        // (The main menu comes 1 to 2 seconds after the welcome; a screen after a phase message at once.)
+        private readonly TimeWindow _gentle = new TimeWindow(6f);
 
         /// <summary>Whether the current list has heading items (a list of one section has none).</summary>
         public bool HasHeadings => _hasHeadings;

@@ -3,6 +3,25 @@ using Xunit;
 
 namespace HometownStoreAccess.Tests
 {
+    public class TimeWindowTests
+    {
+        [Fact]
+        public void AWindowLapsesOnItsOwn()
+        {
+            // The evening's message at 100 s: the map that opens right after queues behind it; a screen
+            // opened later interrupts as usual.
+            var w = new TimeWindow(6f);
+            Assert.False(w.IsOpen(100f));
+            w.Open(100f);
+            Assert.True(w.IsOpen(100.1f));
+            Assert.True(w.IsOpen(106f));
+            Assert.False(w.IsOpen(106.5f));
+            w.Open(200f);
+            w.Close();
+            Assert.False(w.IsOpen(200.1f));
+        }
+    }
+
     public class TextCleanerTests
     {
         [Theory]

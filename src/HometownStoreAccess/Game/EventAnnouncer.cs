@@ -285,6 +285,13 @@ namespace HometownStoreAccess.Game
         {
             if (__instance.CurrentGamePhase == __state) return;
             EventAnnouncer.FlushGroups(true);
+            // A new morning and the evening come with a screen of their own right after (the shop floor
+            // after the day's summary, the map): it is read after the message instead of cutting it off.
+            if (newGamePhase == GamePhase.Morning || newGamePhase == GamePhase.Evening)
+            {
+                UI.ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
+                if (cm != null) cm.GentleNextEntry = true;
+            }
             switch (newGamePhase)
             {
                 case GamePhase.Morning:
