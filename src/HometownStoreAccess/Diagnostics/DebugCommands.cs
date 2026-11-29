@@ -265,8 +265,9 @@ namespace HometownStoreAccess.Diagnostics
                     break;
                 }
                 case "item":
+                case "truck":
                 {
-                    // item <name or part of it> [amount]: puts goods into the storage
+                    // item <name or part of it> [amount]: puts goods into the storage; truck: onto the delivery truck
                     string[] parts = arg.Split(' ');
                     bool counted = parts.Length > 1 && int.TryParse(parts[parts.Length - 1], out _);
                     int n = counted ? int.Parse(parts[parts.Length - 1]) : 1;
@@ -276,11 +277,11 @@ namespace HometownStoreAccess.Diagnostics
                     {
                         if (it.name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) { found = it; break; }
                     }
-                    if (found == null) Log.Warn("item: nothing matches " + query);
+                    if (found == null) Log.Warn(cmd + ": nothing matches " + query);
                     else
                     {
-                        ResourceManager.Instance.storage.AddItem(found, n);
-                        Log.Info("[item] added " + n + " x " + found.name);
+                        (cmd == "truck" ? ResourceManager.Instance.delivery : ResourceManager.Instance.storage).AddItem(found, n);
+                        Log.Info("[" + cmd + "] added " + n + " x " + found.name);
                     }
                     break;
                 }
@@ -516,6 +517,47 @@ namespace HometownStoreAccess.Diagnostics
                 case "looks":
                     Looks();
                     break;
+                case "spawn":
+                {
+                    // spawn <customer> [n]: n customers of that kind come into the shop now (open it first)
+                    string[] sw = arg.Split(' ');
+                    bool counted = sw.Length > 1 && int.TryParse(sw[sw.Length - 1], out int sc) && sc > 0;
+                    int count = counted ? int.Parse(sw[sw.Length - 1]) : 1;
+                    string who = counted ? string.Join(" ", sw, 0, sw.Length - 1) : arg;
+                    Customer kind = null;
+                    foreach (Customer x in Resources.FindObjectsOfTypeAll<Customer>())
+                    {
+                        if (x.name.IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0) { kind = x; break; }
+                    }
+                    CustomerProfile prof = kind != null && CustomerManager.Instance != null ? CustomerManager.Instance.GetCustomerProfile(kind) : null;
+                    if (prof == null || CustomerSpawnSystem.Instance == null) { Log.Warn("spawn: no customer " + who); break; }
+                    for (int i = 0; i < count; i++) CustomerSpawnSystem.Instance.SpawnCustomer(prof, new Impact(), false);
+                    Log.Info("[spawn] " + count + " x " + kind.name);
+                    break;
+                }
+                case "leave":
+                {
+                    // leave <n>: the n-th customer in the shop, in the order they came in, walks out;
+                    // leave cust:<id>: that customer (the id the scanner's debug log shows)
+                    List<CustomerObject> inShop = CustomerSpawnSystem.Instance != null ? CustomerSpawnSystem.Instance.customerOnScreen : null;
+                    CustomerObject goer = null;
+                    if (inShop != null && arg.StartsWith("cust:", StringComparison.Ordinal) && int.TryParse(arg.Substring(5), out int goerId))
+                    {
+                        goer = inShop.FirstOrDefault(x => x != null && x.GetInstanceID() == goerId);
+                    }
+                    else if (inShop != null && int.TryParse(arg, out int nth) && nth >= 1 && nth <= inShop.Count)
+                    {
+                        goer = inShop[nth - 1];
+                    }
+                    if (goer == null)
+                    {
+                        Log.Warn("leave: give a number from 1 to " + (inShop != null ? inShop.Count : 0) + " or cust:<id>");
+                        break;
+                    }
+                    goer.ChangeState(CustomerState.WalkOut);
+                    Log.Info("[leave] customer " + goer.GetInstanceID() + " walks out");
+                    break;
+                }
                 case "event":
                 {
                     // event <name or part of it>: runs that story event now (as the game's dev tool does)
@@ -828,11 +870,12 @@ namespace HometownStoreAccess.Diagnostics
             "state: the active screen and focus (also BepInEx/hsa_state.txt, with the cues and speech since the last state) | items: the screen's list with its sections | say <text>: speak | key <KeyCode> [shift] [ctrl] [alt]: a mod key press | pad <buttons> [frames]: controller input | pad connect, pad disconnect: what plugging a controller in or out does",
             "setting <name> <value>: change a mod setting (saved) | weather [Clear|Rain|Fog] [0-100]: log or set the weather | upgrade [now]: queue a shop upgrade for the day's summary, or do it now",
             "click <path>: press a button | dump [tag]: the UI tree | world: the shop grid | perf [seconds]: the mod's cost per frame",
-            "cash <n>: add money | item <name> [n]: goods into storage | stock <item> [n]: goods onto a shelf | blueprint <name> [n]: buildings | buildings: building names",
+            "cash <n>: add money | item <name> [n]: goods into storage | truck <name> [n]: goods onto the delivery truck | stock <item> [n]: goods onto a shelf | blueprint <name> [n]: buildings | buildings: building names",
             "trades: every shop's stock today | trade <shop>: open a shop | places: every map place | points <n>: travel points | goto <place>: arrive at a place | unlock <place>|all",
             "journals: every event and its tasks | journal <name>: start an event | journal check: check the events now | events / event <name>: story events | dialog [name]: conversations",
             "reward money|item|blueprint|customer|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters",
             "looks: every reward in the game data that gives a customer new looks, and each customer's looks",
+            "spawn <customer> [n]: customers come into the shop now | leave <n> or cust:<id>: that customer walks out",
             "achievements: the game's Steam achievements | achievement <name or number>: say its announcement (unlocks nothing) | achievement lock <name or number>: lock it again on Steam",
             "cues: every sound cue's length, peak and volume | cues play: also plays them one by one",
             "table <table> [entry] | export <locale> | missing <locale>: game text",

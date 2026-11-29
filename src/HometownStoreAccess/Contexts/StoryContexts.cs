@@ -614,6 +614,24 @@ namespace HometownStoreAccess.Contexts
         }
     }
 
+    /// <summary>
+    /// A new employee's reward screen shows the employee's one picture where a new customer's shows one
+    /// for each look: marked here, so only a customer's says "Looks".
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(CongratulationPanel), nameof(CongratulationPanel.Setup), typeof(Employee))]
+    internal static class EmployeeRewardPatch
+    {
+        internal static readonly HashSet<int> Panels = new HashSet<int>();
+
+        private static void Postfix(CongratulationPanel __instance, Employee employeeUnlock)
+        {
+            if (__instance == null || employeeUnlock == null) return;
+            // (Each reward is a panel of its own, destroyed when it closes.)
+            if (Panels.Count > 32) Panels.Clear();
+            Panels.Add(__instance.GetInstanceID());
+        }
+    }
+
     /// <summary>Reward popups (money, items, blueprints, new customers, new places, vehicles).</summary>
     internal sealed class CongratulationContext : ScreenContext
     {
@@ -710,7 +728,7 @@ namespace HometownStoreAccess.Contexts
                 }
                 if (looks > 0) extra.Add(Loc.Get("reward_looks", looks));
             }
-            if (p.customerPanel != null && p.customerPanel.activeInHierarchy && p.customerParent != null)
+            if (p.customerPanel != null && p.customerPanel.activeInHierarchy && p.customerParent != null && !EmployeeRewardPatch.Panels.Contains(p.GetInstanceID()))
             {
                 // A new customer comes with one picture for each look they come in, as on the Customers page.
                 int looks = 0;

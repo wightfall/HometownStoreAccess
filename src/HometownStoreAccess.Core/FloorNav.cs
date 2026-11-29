@@ -93,9 +93,10 @@ namespace HometownStoreAccess.Core
         /// where the scanner put it, so the step goes on from that thing even if it has walked on since (a
         /// customer). Otherwise the cursor was moved by hand and the step goes on from the cursor
         /// (<paramref name="cx"/>, row <paramref name="cy"/>). Returns an index, or -1 or spots.Count past
-        /// either end.
+        /// either end. <paramref name="skip"/> is a thing not to land on when going on from the cursor: the
+        /// customer the scanner went to, who has walked on while the cursor stayed (they were just said).
         /// </summary>
-        public static int ScanStep(IList<ScanSpot> spots, int current, bool fromLast, int cx, int cy, int direction)
+        public static int ScanStep(IList<ScanSpot> spots, int current, bool fromLast, int cx, int cy, int direction, int skip = -1)
         {
             int dir = Math.Sign(direction);
             if (spots == null || spots.Count == 0 || dir == 0) return -1;
@@ -104,15 +105,48 @@ namespace HometownStoreAccess.Core
             {
                 for (int i = 0; i < spots.Count; i++)
                 {
+                    if (i == skip) continue;
                     if (spots[i].Y < cy || (spots[i].Y == cy && spots[i].X > cx)) return i;
                 }
                 return spots.Count;
             }
             for (int i = spots.Count - 1; i >= 0; i--)
             {
+                if (i == skip) continue;
                 if (spots[i].Y > cy || (spots[i].Y == cy && spots[i].X < cx)) return i;
             }
             return -1;
+        }
+
+        /// <summary>
+        /// The scanner's Customers category goes in the order the customers came in. When the one it went
+        /// to last has left the shop, it goes on with whoever came in after them (or before them, going
+        /// back). <paramref name="before"/> is the order at the last step, <paramref name="now"/> the order
+        /// now (those still there keep their order; newcomers come last). Returns an index into
+        /// <paramref name="now"/>, or -1 or now.Count past either end; null when the last one is unknown.
+        /// </summary>
+        public static int? ResumeInOrder(IList<string> before, string lastKey, IList<string> now, int direction)
+        {
+            if (before == null || now == null || lastKey == null) return null;
+            int was = before.IndexOf(lastKey);
+            if (was < 0) return null;
+            // Nobody from then is still there (another day, or everyone has left): start again.
+            var then = new HashSet<string>(before);
+            bool anyLeft = false;
+            foreach (string key in now)
+            {
+                if (then.Contains(key)) { anyLeft = true; break; }
+            }
+            if (!anyLeft) return null;
+            var earlier = new HashSet<string>();
+            for (int i = 0; i < was; i++) earlier.Add(before[i]);
+            // Those who came in before the one who left are still the first ones in the list.
+            int k = 0;
+            foreach (string key in now)
+            {
+                if (earlier.Contains(key)) k++;
+            }
+            return direction > 0 ? k : k - 1;
         }
 
         /// <summary>Moves one cell; returns the same x when already at the edge.</summary>

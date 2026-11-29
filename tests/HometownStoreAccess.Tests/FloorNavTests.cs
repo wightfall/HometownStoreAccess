@@ -58,18 +58,52 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
-        public void TheScannerGoesOnFromACustomerWhoWalkedOn()
+        public void TheCustomersCategoryGoesOnInTheOrderTheyCameIn()
         {
-            // The scanner took the cursor to customer B at x 4; B has walked on to x 7, past A at x 5.
-            var spots = new List<ScanSpot> { new ScanSpot(5, -3), new ScanSpot(7, -3), new ScanSpot(9, -3) };
-            // The cursor is still where the scanner put it: the previous one is A, the next C.
+            // Customers A, B, C in the order they came in, wherever they have walked: on from B (index 1).
+            var spots = new List<ScanSpot> { new ScanSpot(9, -3), new ScanSpot(2, -3), new ScanSpot(5, -3) };
             Assert.Equal(0, FloorNav.ScanStep(spots, 1, true, 4, -3, -1));
             Assert.Equal(2, FloorNav.ScanStep(spots, 1, true, 4, -3, 1));
             // Past the ends.
             Assert.Equal(-1, FloorNav.ScanStep(spots, 0, true, 4, -3, -1));
             Assert.Equal(3, FloorNav.ScanStep(spots, 2, true, 4, -3, 1));
-            // Moved by hand to x 4 instead: nothing is to the left of the cursor any more.
-            Assert.Equal(-1, FloorNav.ScanStep(spots, 1, false, 4, -3, -1));
+        }
+
+        [Fact]
+        public void ACustomerWhoWalkedOnDoesNotMakeTheScannerSkipAnything()
+        {
+            // Everything, in reading order: shelves at x 3 and 6, then customer C, who the scanner took the
+            // cursor to at x 4 and who has walked on to x 8, then a shelf at x 10.
+            var spots = new List<ScanSpot> { new ScanSpot(3, -3), new ScanSpot(6, -3), new ScanSpot(8, -3), new ScanSpot(10, -3) };
+            // From the cursor, not from C: the shelf at 6 comes next, the shelf at 3 before.
+            Assert.Equal(1, FloorNav.ScanStep(spots, 2, false, 4, -3, 1));
+            Assert.Equal(0, FloorNav.ScanStep(spots, 2, false, 4, -3, -1));
+            // With nothing between, C (just said) is not said again: on to the shelf at 10.
+            var after = new List<ScanSpot> { new ScanSpot(3, -3), new ScanSpot(8, -3), new ScanSpot(10, -3) };
+            Assert.Equal(2, FloorNav.ScanStep(after, -1, false, 4, -3, 1, skip: 1));
+            Assert.Equal(1, FloorNav.ScanStep(after, -1, false, 4, -3, 1));
+            // Nothing left that way at all: past the end.
+            Assert.Equal(2, FloorNav.ScanStep(new List<ScanSpot> { new ScanSpot(3, -3), new ScanSpot(8, -3) }, -1, false, 4, -3, 1, skip: 1));
+        }
+
+        [Fact]
+        public void AfterACustomerLeftTheScannerGoesOnWithWhoeverCameInAfterThem()
+        {
+            var before = new List<string> { "A", "B", "C", "D" };
+            // C, the last one the scanner went to, has left: Down goes to D, Up to B.
+            Assert.Equal(2, FloorNav.ResumeInOrder(before, "C", new List<string> { "A", "B", "D" }, 1));
+            Assert.Equal(1, FloorNav.ResumeInOrder(before, "C", new List<string> { "A", "B", "D" }, -1));
+            // A newcomer comes after everyone who was there.
+            Assert.Equal(2, FloorNav.ResumeInOrder(new List<string> { "A", "B", "C" }, "C", new List<string> { "A", "B", "E" }, 1));
+            // Nobody after (or before) them: past the end.
+            Assert.Equal(2, FloorNav.ResumeInOrder(new List<string> { "A", "B", "C" }, "C", new List<string> { "A", "B" }, 1));
+            Assert.Equal(-1, FloorNav.ResumeInOrder(new List<string> { "A", "B", "C" }, "A", new List<string> { "B", "C" }, -1));
+            // Those before them left too.
+            Assert.Equal(0, FloorNav.ResumeInOrder(new List<string> { "A", "B", "C" }, "B", new List<string> { "C" }, 1));
+            // No last one known, or nobody from then still there (a new day): the caller starts again.
+            Assert.Null(FloorNav.ResumeInOrder(before, "X", new List<string> { "A" }, 1));
+            Assert.Null(FloorNav.ResumeInOrder(before, null, new List<string> { "A" }, 1));
+            Assert.Null(FloorNav.ResumeInOrder(before, "C", new List<string> { "X", "Y" }, -1));
         }
 
         /// <summary>The level 1 shop: 6 shop-floor cells, a wall, 4 back-room cells (x = -4 .. 6).</summary>

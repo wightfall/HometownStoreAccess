@@ -481,7 +481,9 @@ current category and say "name, n of m". In a shop with two floors they go as th
 upper row from left to right, then the lower row, and the cursor moves to the thing's row, saying
 the row first ("Shop floor") when it changes (with a controller, this is also the way to the other
 row). Customers walk about, so in the Customers category they go in the order they came into the
-shop, wherever they are now. Ctrl+Up and Ctrl+Down change the category:
+shop, wherever they are now; when the one you were on has left, Down goes on with whoever came in
+after them. In the other categories, a customer you went to who walks on does not make you skip
+anything: the next step goes on from the cursor. Ctrl+Up and Ctrl+Down change the category:
 
 - **Everything**
 - **Shelves**
@@ -700,6 +702,9 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | --- | --- |
 | `cash <n>` | Adds money; a minus sign takes it away. |
 | `item <name> [n]` | Puts goods into the storage. |
+| `truck <name> [n]` | Puts goods onto the delivery truck (in the morning, opening the shop then asks first, as the game does). |
+| `spawn <customer> [n]` | That many customers of that kind come into the shop now (open the shop first). |
+| `leave <n>`, `leave cust:<id>` | The n-th customer in the shop (in the order they came in), or the customer with that id (as the scanner's detailed log names them), walks out. |
 | `stock <item> [n]` | Puts goods straight onto the first placed shelf that can hold them. When no placed shelf can, the log names the shelves that can. Events that ask for goods on shelves count these. |
 | `blueprint <name> [n]` | Adds buildings to your blueprints, to place in build mode. |
 | `buildings` | Lists every building with its kind and category. |

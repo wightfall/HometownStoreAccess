@@ -285,13 +285,13 @@ namespace HometownStoreAccess.Game
         {
             if (__instance.CurrentGamePhase == __state) return;
             EventAnnouncer.FlushGroups(true);
-            // A new morning and the evening come with a screen of their own right after (the shop floor
-            // after the day's summary, the map): it is read after the message instead of cutting it off.
-            if (newGamePhase == GamePhase.Morning || newGamePhase == GamePhase.Evening)
-            {
-                UI.ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
-                if (cm != null) cm.GentleNextEntry = true;
-            }
+            // A screen comes right after the message: the shop floor after the day's summary, the screen a
+            // confirmation popup covered (opening the shop with goods on the truck, skipping to the map),
+            // and the map after a short transition in the evening. They are read after the message instead
+            // of cutting it off; in the evening every screen until the map is.
+            UI.ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
+            if (cm != null && newGamePhase == GamePhase.Evening) cm.QueueNextScreens("map");
+            else if (cm != null && (newGamePhase == GamePhase.Morning || newGamePhase == GamePhase.Noon)) cm.QueueNextScreens();
             switch (newGamePhase)
             {
                 case GamePhase.Morning:
@@ -413,8 +413,12 @@ namespace HometownStoreAccess.Game
             int id = customer.GetInstanceID();
             float now = Time.unscaledTime;
             if (Said.TryGetValue(id, out float at) && now - at < 10f) return;
-            // Emptied before adding, so the customer just said stays in it for the calls that follow.
-            if (Said.Count >= 64) Said.Clear();
+            // Only customers said more than 10 seconds ago are let go, so one whose face is still being set
+            // up is never said again.
+            if (Said.Count >= 64)
+            {
+                foreach (int old in Said.Where(kv => now - kv.Value >= 10f).Select(kv => kv.Key).ToList()) Said.Remove(old);
+            }
             Said[id] = now;
             EventAnnouncer.Customer(Loc.Get("customer_upset", GameText.Name(customer.customerProfile.customerID)), Cue.CustomerAngry, EventAnnouncer.PanOfWorld(customer.transform.position));
         }
