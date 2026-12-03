@@ -334,6 +334,86 @@ namespace HometownStoreAccess.Tests
         {
             Assert.Equal(isMod, ModInstaller.IsModEntry(path));
         }
+
+        [Theory]
+        [InlineData("1.5.3", "1.5.3")]
+        [InlineData("1.5.3+abc123", "1.5.3")]
+        [InlineData("1.5.3-beta.1", "1.5.3")]
+        [InlineData("1.5.3.0", "1.5.3")]
+        [InlineData("0.0.0.0", null)]
+        [InlineData("", null)]
+        public void CleanVersionHandlesMetadataAndPrerelease(string raw, string expected)
+        {
+            Assert.Equal(expected, ModInstaller.CleanVersion(raw));
+        }
+
+        [Fact]
+        public void GetStatusClearsInstalledVersionWhenDllMissing()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.2"));
+                File.Delete(Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess", "HometownStoreAccess.dll"));
+                InstallStatus s = ModInstaller.GetStatus(game);
+                Assert.Equal(InstallState.BepInExOnly, s.State);
+                Assert.Null(s.InstalledVersion);
+            }
+        }
+
+        [Fact]
+        public void UpdateRemovesStaleFilesAndEmptySubfoldersWhileKeepingUserTranslations()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.2"));
+                string plugin = Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess");
+                Directory.CreateDirectory(Path.Combine(plugin, "old-dir"));
+                File.WriteAllText(Path.Combine(plugin, "old-dir", "stale.txt"), "old");
+                Directory.CreateDirectory(Path.Combine(plugin, "lang"));
+                File.WriteAllText(Path.Combine(plugin, "lang", "es.mod.txt"), "state_on = si");
+
+                InstallResult r = ModInstaller.Install(game, ReleaseZip("1.5.3"));
+                Assert.True(r.Success);
+                Assert.False(Directory.Exists(Path.Combine(plugin, "old-dir")));
+                Assert.True(File.Exists(Path.Combine(plugin, "lang", "es.mod.txt")));
+            }
+        }
+
+        [Fact]
+        public void RepairBepInExOverwritesBepInExFiles()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.2"));
+                File.WriteAllText(Path.Combine(game, "winhttp.dll"), "corrupted");
+                InstallResult r = ModInstaller.Install(game, ReleaseZip("1.5.3"), repairBepInEx: true);
+                Assert.True(r.Success);
+                Assert.True(r.InstalledBepInEx);
+                Assert.Equal("proxy", File.ReadAllText(Path.Combine(game, "winhttp.dll")));
+            }
+        }
+
+        [Fact]
+        public void MissingDllMarksInstallIncomplete()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                var ms = new MemoryStream();
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    Add(zip, "winhttp.dll", "proxy");
+                    Add(zip, "BepInEx/plugins/HometownStoreAccess/version.txt", "1.5.3");
+                }
+                ms.Position = 0;
+                InstallResult r = ModInstaller.Install(game, ms);
+                Assert.False(r.Success);
+                Assert.Contains("install_incomplete", r.Messages);
+            }
+        }
     }
 
     internal static class FakeGame

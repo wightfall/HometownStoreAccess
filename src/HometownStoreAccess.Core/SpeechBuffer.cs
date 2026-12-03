@@ -33,7 +33,7 @@ namespace HometownStoreAccess.Core
 
         public SpeechBuffer(int historyLimit = 100, double repeatWindowSeconds = 0.25)
         {
-            HistoryLimit = Math.Max(1, historyLimit);
+            HistoryLimit = Math.Max(0, historyLimit);
             RepeatWindowSeconds = repeatWindowSeconds;
         }
 
@@ -46,17 +46,21 @@ namespace HometownStoreAccess.Core
         public IReadOnlyCollection<string> History => _history;
 
         /// <summary>
-        /// Queues text. Everything queued in one frame is spoken together, in order; the interrupt
-        /// flag only decides whether the screen reader drops what it was already saying.
+        /// Queues already-cleaned text without cleaning it a second time.
         /// </summary>
-        public void Add(string text, bool interrupt)
+        public void AddCleaned(string clean, bool interrupt)
         {
-            string clean = TextCleaner.Clean(text);
-            if (clean.Length == 0) return;
+            if (string.IsNullOrEmpty(clean)) return;
             if (_pending.Count > 0 && string.Equals(_pending[_pending.Count - 1], clean, StringComparison.Ordinal)) return;
             _pending.Add(clean);
             if (interrupt) _pendingInterrupt = true;
         }
+
+        /// <summary>
+        /// Queues text. Everything queued in one frame is spoken together, in order; the interrupt
+        /// flag only decides whether the screen reader drops what it was already saying.
+        /// </summary>
+        public void Add(string text, bool interrupt) => AddCleaned(TextCleaner.Clean(text), interrupt);
 
         /// <summary>Drops the queued text (used when a newer, more relevant message supersedes it).</summary>
         public void ClearPending()
@@ -77,8 +81,7 @@ namespace HometownStoreAccess.Core
             {
                 if (sb.Length > 0)
                 {
-                    char last = sb[sb.Length - 1];
-                    if (!TextCleaner.EndsWithPunctuation(sb.ToString())) sb.Append('.');
+                    if (!TextCleaner.EndsWithPunctuation(sb)) sb.Append('.');
                     sb.Append(' ');
                 }
                 sb.Append(p);
@@ -95,8 +98,11 @@ namespace HometownStoreAccess.Core
             _lastFlushed = text;
             _lastFlushTime = now;
             LastSpoken = text;
-            _history.AddFirst(text);
-            while (_history.Count > HistoryLimit) _history.RemoveLast();
+            if (HistoryLimit > 0)
+            {
+                _history.AddFirst(text);
+                while (_history.Count > HistoryLimit) _history.RemoveLast();
+            }
             return new Utterance(text, interrupt);
         }
 

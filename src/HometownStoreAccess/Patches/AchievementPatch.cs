@@ -33,12 +33,24 @@ namespace HometownStoreAccess.Patches
     [HarmonyPatch(typeof(SteamIntegration), nameof(SteamIntegration.UnlockAchievement))]
     internal static class AchievementPatch
     {
+        // The game's money check calls UnlockAchievement every frame once reached: avoid hitting Steamworks every frame.
+        private static readonly System.Collections.Generic.HashSet<E_Achievement> KnownUnlocked = new System.Collections.Generic.HashSet<E_Achievement>();
+
         private static void Prefix(SteamIntegration __instance, E_Achievement achievement, out bool __state)
         {
+            if (KnownUnlocked.Contains(achievement))
+            {
+                __state = true;
+                return;
+            }
             __state = true;
             try
             {
-                if (__instance != null && __instance.connectedToSteam) __state = __instance.IsAchievementUnlocked(achievement);
+                if (__instance != null && __instance.connectedToSteam)
+                {
+                    __state = __instance.IsAchievementUnlocked(achievement);
+                    if (__state) KnownUnlocked.Add(achievement);
+                }
             }
             catch
             {
@@ -52,6 +64,7 @@ namespace HometownStoreAccess.Patches
             try
             {
                 if (!__instance.IsAchievementUnlocked(achievement)) return;
+                KnownUnlocked.Add(achievement);
                 if (Plugin.Settings != null && !Plugin.Settings.AnnounceAchievements.Value) return;
                 SpeechService.Say(Describe(achievement), false, MsgCategory.Events);
             }

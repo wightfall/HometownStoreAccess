@@ -140,8 +140,31 @@ namespace HometownStoreAccess.Core
         /// Section names with their numbers left out ("Storage, 1 of 5 slots used" is the same section as
         /// "Storage, 0 of 5 slots used" after a move): the key of a heading, and the test for "same section".
         /// </summary>
-        public static string SectionKey(string name) =>
-            System.Text.RegularExpressions.Regex.Replace(name ?? string.Empty, @"\d+", "#");
+        public static string SectionKey(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            bool hasDigit = false;
+            for (int i = 0; i < name.Length; i++)
+            {
+                if (char.IsDigit(name[i])) { hasDigit = true; break; }
+            }
+            if (!hasDigit) return name;
+            var sb = new System.Text.StringBuilder(name.Length);
+            bool inDigits = false;
+            for (int i = 0; i < name.Length; i++)
+            {
+                if (char.IsDigit(name[i]))
+                {
+                    if (!inDigits) { sb.Append('#'); inDigits = true; }
+                }
+                else
+                {
+                    inDigits = false;
+                    sb.Append(name[i]);
+                }
+            }
+            return sb.ToString();
+        }
 
         /// <summary>
         /// Where the focus goes when the focused item has gone from a rebuilt list (goods moved away, a

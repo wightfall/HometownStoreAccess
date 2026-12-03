@@ -37,12 +37,16 @@ namespace HometownStoreAccess.Game
                 }
             }
 
+            int width = bounds.xMax - bounds.xMin;
+            TileBase[] rowTiles = width > 0 ? new TileBase[width] : System.Array.Empty<TileBase>();
             for (int y = bounds.yMax - 1; y >= bounds.yMin; y--)
             {
                 int minX = int.MaxValue, maxX = int.MinValue;
                 for (int x = bounds.xMin; x < bounds.xMax; x++)
                 {
-                    if (area.GetTile(new Vector3Int(x, y, 0)) != null)
+                    TileBase t = area.GetTile(new Vector3Int(x, y, 0));
+                    rowTiles[x - bounds.xMin] = t;
+                    if (t != null)
                     {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
@@ -52,7 +56,7 @@ namespace HometownStoreAccess.Game
                 var row = new FloorRow(y);
                 for (int x = minX; x <= maxX; x++)
                 {
-                    TileBase tile = area.GetTile(new Vector3Int(x, y, 0));
+                    TileBase tile = rowTiles[x - bounds.xMin];
                     CellKind kind = KindOf(tile);
                     occupancy.TryGetValue(new Vector2Int(x, y), out string occ);
                     row.Cells.Add(new FloorCell(x, kind, occ) { Stairs = kind == CellKind.None && IsStairs(tile) });
@@ -82,14 +86,17 @@ namespace HometownStoreAccess.Game
         public static CellKind KindOf(TileBase tile)
         {
             if (tile == null) return CellKind.None;
-            foreach (KeyValuePair<TileType, TileBase> kv in BuildingSystem.tileBases)
+            if (BuildingSystem.tileBases != null)
             {
-                if (kv.Value != tile) continue;
-                switch (kv.Key)
+                foreach (KeyValuePair<TileType, TileBase> kv in BuildingSystem.tileBases)
                 {
-                    case TileType.White: return CellKind.ShopFloor;
-                    case TileType.Yellow: return CellKind.BackRoom;
-                    default: return CellKind.None;
+                    if (kv.Value != tile) continue;
+                    switch (kv.Key)
+                    {
+                        case TileType.White: return CellKind.ShopFloor;
+                        case TileType.Yellow: return CellKind.BackRoom;
+                        default: return CellKind.None;
+                    }
                 }
             }
             string n = tile.name.ToLowerInvariant();
@@ -133,12 +140,14 @@ namespace HometownStoreAccess.Game
         public static Vector3 CellCenter(int x, int y)
         {
             BuildingSystem bs = BuildingSystem.Instance;
+            if (bs == null || bs.AreaTilemap == null) return Vector3.zero;
             return bs.AreaTilemap.GetCellCenterWorld(new Vector3Int(x, y, 0));
         }
 
         public static int CellXOf(Vector3 world)
         {
             BuildingSystem bs = BuildingSystem.Instance;
+            if (bs == null || bs.AreaTilemap == null) return 0;
             return bs.AreaTilemap.WorldToCell(world).x;
         }
 
@@ -169,6 +178,33 @@ namespace HometownStoreAccess.Game
             foreach (CustomerObject c in css.customerOnScreen)
             {
                 if (c != null && CellXOf(c.transform.position) == x && RowOfWorld(c.transform.position) == row) list.Add(c);
+            }
+            return list;
+        }
+
+        /// <summary>All active employees currently on the shop floor.</summary>
+        public static List<EmployeeObject> EmployeesOnScreen()
+        {
+            var list = new List<EmployeeObject>();
+            EmployeeManager em = EmployeeManager.Instance;
+            if (em == null || em.employeeProfilesList == null) return list;
+            foreach (EmployeeProfile profile in em.employeeProfilesList)
+            {
+                if (profile == null) continue;
+                EmployeeObject emp = em.GetEmployeeObject(profile);
+                if (emp != null && emp.gameObject.activeInHierarchy) list.Add(emp);
+            }
+            return list;
+        }
+
+        /// <summary>Employees currently standing in the given cell of the given row.</summary>
+        public List<EmployeeObject> EmployeesAt(FloorRow row, int x)
+        {
+            var list = new List<EmployeeObject>();
+            if (row == null) return list;
+            foreach (EmployeeObject e in EmployeesOnScreen())
+            {
+                if (e != null && CellXOf(e.transform.position) == x && RowOfWorld(e.transform.position) == row) list.Add(e);
             }
             return list;
         }

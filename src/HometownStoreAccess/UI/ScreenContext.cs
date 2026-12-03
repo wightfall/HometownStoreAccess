@@ -53,6 +53,12 @@ namespace HometownStoreAccess.UI
         public virtual bool UsesListNavigation => true;
 
         /// <summary>
+        /// When false, the list is rebuilt only on entry and user actions rather than every 0.25 s
+        /// (used by static mod screens such as the key list and mod settings).
+        /// </summary>
+        public virtual bool NeedsPeriodicRebuild => true;
+
+        /// <summary>
         /// When true (the default), each named section starts with a heading item of its own when the
         /// list has two sections or more: Page Up / Page Down land on the heading alone, and items are
         /// read without the section name in front of them. Off for screens where the first item must
@@ -92,8 +98,5 @@ namespace HometownStoreAccess.UI
 
         /// <summary>Everything readable on this screen, for "read all".</summary>
         public virtual string ReadAll() => null;
-
-        /// <summary>Root object used for visual focus checks and read-all fallback.</summary>
-        public virtual GameObject Root => null;
     }
 }

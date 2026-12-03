@@ -22,7 +22,7 @@ namespace HometownStoreAccess.Input
 
             if (ModInput.Down(KeyCode.C))
             {
-                SpeechService.Say(GameText.Money(ResourceManager.Instance.cash), true);
+                if (ResourceManager.Instance != null) SpeechService.Say(GameText.Money(ResourceManager.Instance.cash), true);
                 return true;
             }
             if (ModInput.Down(KeyCode.T))
@@ -110,20 +110,23 @@ namespace HometownStoreAccess.Input
                 return;
             }
             PhaseMaininterface hud = UIPanelManager.Instance.phaseMaininterface;
-            if (Time.timeScale == 0f) TimeControl.Instance.SetTimeScaleX1();
-            else TimeControl.Instance.SetTimeScalePause();
+            TimeControl tc = TimeControl.Instance;
+            if (tc == null) return;
+            if (Time.timeScale == 0f) tc.SetTimeScaleX1();
+            else tc.SetTimeScalePause();
             if (hud == null) SpeechService.Say(StatusText.SpeedText(), true);
         }
 
         public static string StorageReport()
         {
             ResourceManager rm = ResourceManager.Instance;
+            if (rm == null || rm.storage == null) return Loc.Get("state_empty");
             var parts = new List<string>
             {
                 Loc.Get("storage_long", rm.storage.ItemList.Count, rm.storage.slotLimit),
                 GameText.Contents(rm.storage),
             };
-            if (rm.delivery.ItemList.Count > 0) parts.Add(Loc.Get("delivery_has_items", GameText.Contents(rm.delivery)));
+            if (rm.delivery != null && rm.delivery.ItemList.Count > 0) parts.Add(Loc.Get("delivery_has_items", GameText.Contents(rm.delivery)));
             return TextCleaner.Join(". ", parts.ToArray());
         }
 
@@ -155,7 +158,7 @@ namespace HometownStoreAccess.Input
     {
         public static IEnumerable<GameObject> Notes()
         {
-            TutorialManager t = TutorialManager.Instance;
+            TutorialManager t = SceneCache.Get<TutorialManager>();
             if (t == null) yield break;
             if (t.Tutorial0MoveCameraObject != null)
             {

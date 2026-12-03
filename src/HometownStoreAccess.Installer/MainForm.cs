@@ -45,6 +45,8 @@ namespace HometownStoreAccess.Installer
         private InstallAction _action = InstallAction.Install;
         private readonly List<string> _languageCodes = new List<string>(Loc.SupportedLanguages);
         private bool _loading = true;
+        private bool _checkingUpdates;
+        private bool _busy;
 
         public MainForm(string detectedFolder)
         {
@@ -52,6 +54,7 @@ namespace HometownStoreAccess.Installer
             _notes = Program.WhatsNew();
             bool notes = UpdateInfo.NoteLines(_notes).Count > 0;
             Font = new Font("Segoe UI", 10f);
+            AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -62,14 +65,14 @@ namespace HometownStoreAccess.Installer
             Place(_languageLabel, 16, 14, 200, 24, 0);
             Place(_language, 220, 10, 424, 28, 1);
             _language.DropDownStyle = ComboBoxStyle.DropDownList;
-            foreach (string code in _languageCodes) _language.Items.Add(NativeName(code));
+            foreach (string code in _languageCodes) _language.Items.Add(LanguageNames.Spoken(code) ?? code);
             _language.SelectedIndex = Math.Max(0, _languageCodes.IndexOf(InstallerPrefs.Language ?? Loc.Language));
             _language.SelectedIndexChanged += (s, e) =>
             {
                 if (_loading) return;
                 InstallerPrefs.Language = _languageCodes[_language.SelectedIndex];
                 Loc.SetLanguage(InstallerPrefs.Language);
-                ApplyTexts();
+                ApplyTexts(preserveRemoveCheck: true);
             };
             Loc.SetLanguage(_languageCodes[_language.SelectedIndex]);
 
@@ -77,7 +80,7 @@ namespace HometownStoreAccess.Installer
             Place(_folderLabel, 16, 114, 628, 22, 3);
             Place(_folder, 16, 138, 516, 28, 4);
             _folder.Text = detectedFolder ?? string.Empty;
-            _folder.TextChanged += (s, e) => RefreshStatus();
+            _folder.TextChanged += (s, e) => RefreshStatus(preserveRemoveCheck: false);
             Place(_browse, 540, 136, 104, 32, 5);
             _browse.Click += (s, e) => Browse();
             Place(_statusLabel, 16, 176, 628, 22, 6);
@@ -94,9 +97,9 @@ namespace HometownStoreAccess.Installer
                 _whatsNew.ScrollBars = ScrollBars.Vertical;
                 _whatsNew.Text = string.Join(Environment.NewLine, UpdateInfo.NoteLines(_notes));
             }
-            Place(_install, 16, 320, 210, 36, 10);
+            Place(_install, 16, 320, 260, 36, 10);
             _install.Click += (s, e) => DoInstall();
-            Place(_uninstall, 234, 320, 210, 36, 11);
+            Place(_uninstall, 284, 320, 220, 36, 11);
             _uninstall.Click += (s, e) => DoUninstall();
             Place(_launchAfter, 16, 364, 628, 28, 12);
             _launchAfter.Checked = InstallerPrefs.LaunchAfter;
@@ -105,16 +108,16 @@ namespace HometownStoreAccess.Installer
             _setGameLanguage.Checked = InstallerPrefs.SetGameLanguage;
             _setGameLanguage.CheckedChanged += (s, e) => InstallerPrefs.SetGameLanguage = _setGameLanguage.Checked;
             Place(_removeBepInEx, 16, 424, 628, 28, 14);
-            Place(_checkUpdates, 16, 462, 210, 36, 15);
+            Place(_checkUpdates, 16, 462, 260, 36, 15);
             _checkUpdates.Click += async (s, e) => await CheckForUpdates(manual: true);
-            Place(_openFolder, 234, 462, 210, 36, 16);
+            Place(_openFolder, 284, 462, 220, 36, 16);
             _openFolder.Click += (s, e) => OpenGameFolder();
             Place(_close, 452, 510, 192, 36, 17);
             _close.Click += (s, e) => Close();
 
             AcceptButton = _install;
             CancelButton = _close;
-            ApplyTexts();
+            ApplyTexts(preserveRemoveCheck: false);
             _loading = false;
             Shown += async (s, e) =>
             {
@@ -134,31 +137,21 @@ namespace HometownStoreAccess.Installer
             Controls.Add(c);
         }
 
-        private static string NativeName(string code)
-        {
-            switch (code)
-            {
-                case "th": return "ไทย";
-                case "ja": return "日本語";
-                case "id": return "Bahasa Indonesia";
-                case "zh": return "繁體中文";
-                default: return "English";
-            }
-        }
-
         /// <summary>Sets every visible and accessible text in the chosen language.</summary>
-        private void ApplyTexts()
+        private void ApplyTexts(bool preserveRemoveCheck)
         {
             Text = Loc.Get("inst_title") + (_payloadVersion != null ? " " + _payloadVersion : string.Empty);
             AccessibleName = Text;
+            _intro.Text = Loc.Get("inst_intro");
+            AccessibleDescription = _intro.Text;
             _languageLabel.Text = Loc.Get("inst_language");
             _language.AccessibleName = Loc.Get("inst_language");
-            _intro.Text = Loc.Get("inst_intro");
             _folderLabel.Text = Loc.Get("inst_game_folder");
             _folder.AccessibleName = Loc.Get("inst_game_folder");
             _browse.Text = Loc.Get("inst_browse");
             _statusLabel.Text = Loc.Get("inst_status");
             _status.AccessibleName = Loc.Get("inst_status");
+            _status.AccessibleDescription = _intro.Text;
             _whatsNewLabel.Text = Loc.Get("inst_whats_new_in", _payloadVersion ?? "?");
             _whatsNew.AccessibleName = _whatsNewLabel.Text;
             _uninstall.Text = Loc.Get("inst_uninstall");
@@ -168,13 +161,38 @@ namespace HometownStoreAccess.Installer
             _checkUpdates.Text = Loc.Get("inst_check_updates");
             _openFolder.Text = Loc.Get("inst_open_folder");
             _close.Text = Loc.Get("inst_close");
-            RefreshStatus();
+            RefreshStatus(preserveRemoveCheck);
+        }
+
+        private void SetBusy(bool busy)
+        {
+            _busy = busy;
+            UseWaitCursor = busy;
+            _language.Enabled = !busy;
+            _folder.Enabled = !busy;
+            _browse.Enabled = !busy;
+            _launchAfter.Enabled = !busy;
+            _setGameLanguage.Enabled = !busy;
+            _checkUpdates.Enabled = !busy;
+            if (busy)
+            {
+                _install.Enabled = false;
+                _uninstall.Enabled = false;
+                _removeBepInEx.Enabled = false;
+                _openFolder.Enabled = false;
+            }
+            else
+            {
+                RefreshStatus(preserveRemoveCheck: true);
+            }
         }
 
         private string GameFolder => _folder.Text.Trim().Trim('"');
 
-        private void RefreshStatus()
+        private void RefreshStatus(bool preserveRemoveCheck = false)
         {
+            if (_busy) return;
+            bool hadRemoveCheck = _removeBepInEx.Checked;
             string folder = GameFolder;
             // (Nothing from a folder typed before this one.)
             _installedVersion = null;
@@ -232,8 +250,15 @@ namespace HometownStoreAccess.Installer
             _status.Text = text;
             _install.Enabled = true;
             _uninstall.Enabled = st.State == InstallState.Installed;
-            _removeBepInEx.Enabled = st.State != InstallState.NotInstalled && !st.OtherPluginsPresent;
-            _removeBepInEx.Checked = st.BepInExInstalledByMod && !st.OtherPluginsPresent;
+            _removeBepInEx.Enabled = _uninstall.Enabled && !st.OtherPluginsPresent;
+            if (!preserveRemoveCheck || !_removeBepInEx.Enabled)
+            {
+                _removeBepInEx.Checked = st.BepInExInstalledByMod && !st.OtherPluginsPresent;
+            }
+            else
+            {
+                _removeBepInEx.Checked = hadRemoveCheck;
+            }
             _openFolder.Enabled = true;
         }
 
@@ -324,7 +349,23 @@ namespace HometownStoreAccess.Installer
                 Process p = Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args)) { UseShellExecute = true, Verb = "runas" });
                 if (p == null) return;
                 p.EnableRaisingEvents = true;
-                p.Exited += (s, e) => BeginInvoke(new Action(RefreshStatus));
+                p.Exited += (s, e) =>
+                {
+                    try
+                    {
+                        if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() => RefreshStatus(preserveRemoveCheck: false)));
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                    catch (InvalidOperationException)
+                    {
+                    }
+                    finally
+                    {
+                        p.Dispose();
+                    }
+                };
             }
             catch (System.ComponentModel.Win32Exception)
             {
@@ -360,7 +401,14 @@ namespace HometownStoreAccess.Installer
             {
                 // Steam is not available: start the exe instead.
             }
-            Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Path.Combine(gameDir, SteamLocator.GameExe) + "\"") { UseShellExecute = true });
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Path.Combine(gameDir, SteamLocator.GameExe) + "\"") { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+                // Failing to auto-launch should not turn a completed install into an error.
+            }
         }
 
         private void DoUninstall()
@@ -388,7 +436,7 @@ namespace HometownStoreAccess.Installer
         {
             try
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + GameFolder + "\"") { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo("explorer.exe", Quote(GameFolder)) { UseShellExecute = true });
             }
             catch (Exception e)
             {
@@ -402,27 +450,39 @@ namespace HometownStoreAccess.Installer
         /// </summary>
         private async Task CheckForUpdates(bool manual)
         {
-            ReleaseInfo latest;
+            if (_checkingUpdates || _busy) return;
+            _checkingUpdates = true;
+            if (manual) _checkUpdates.Enabled = false;
             try
             {
-                latest = await Task.Run(() => FetchLatest());
+                ReleaseInfo latest;
+                try
+                {
+                    latest = await Task.Run(() => FetchLatest());
+                }
+                catch (Exception e)
+                {
+                    if (manual && !IsDisposed && IsHandleCreated) MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (IsDisposed || !IsHandleCreated) return;
+                string current = HaveVersion();
+                if (latest == null || !UpdateInfo.ShouldOffer(latest.Version, _installedVersion, _payloadVersion))
+                {
+                    if (manual) MessageBox.Show(this, Loc.Get("inst_up_to_date", current ?? "?"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                using (var dlg = new UpdateForm(latest, current))
+                {
+                    if (dlg.ShowDialog(this) != DialogResult.Yes) return;
+                }
+                await DownloadAndRun(latest);
             }
-            catch (Exception e)
+            finally
             {
-                if (manual) MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                _checkingUpdates = false;
+                if (!IsDisposed && !_busy) _checkUpdates.Enabled = true;
             }
-            string current = HaveVersion();
-            if (latest == null || !UpdateInfo.ShouldOffer(latest.Version, _installedVersion, _payloadVersion))
-            {
-                if (manual) MessageBox.Show(this, Loc.Get("inst_up_to_date", current ?? "?"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            using (var dlg = new UpdateForm(latest, current))
-            {
-                if (dlg.ShowDialog(this) != DialogResult.Yes) return;
-            }
-            await DownloadAndRun(latest);
         }
 
         /// <summary>The newer of the installed mod's version and this installer's (either may be missing).</summary>
@@ -447,16 +507,19 @@ namespace HometownStoreAccess.Installer
 
         private async Task DownloadAndRun(ReleaseInfo latest)
         {
-            if (string.IsNullOrEmpty(latest.InstallerUrl))
+            if (string.IsNullOrEmpty(latest.InstallerUrl) || !UpdateInfo.IsTrustedDownloadUrl(latest.InstallerUrl))
             {
                 if (!string.IsNullOrEmpty(latest.PageUrl)) Process.Start(new ProcessStartInfo(latest.PageUrl) { UseShellExecute = true });
                 return;
             }
             try
             {
-                UseWaitCursor = true;
+                SetBusy(true);
                 _status.Text = Loc.Get("inst_downloading", latest.Version);
-                string target = Path.Combine(Path.GetTempPath(), "HometownStoreAccessInstaller-" + latest.Version + ".exe");
+                _status.Focus();
+                string safeVer = SanitizeFileToken(latest.Version);
+                string target = Path.Combine(Path.GetTempPath(), "HometownStoreAccessInstaller-" + safeVer + ".exe");
+                string partial = target + ".part";
                 await Task.Run(() =>
                 {
                     ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -464,19 +527,35 @@ namespace HometownStoreAccess.Installer
                     {
                         http.DefaultRequestHeaders.UserAgent.ParseAdd("HometownStoreAccessInstaller");
                         byte[] data = http.GetByteArrayAsync(latest.InstallerUrl).GetAwaiter().GetResult();
-                        File.WriteAllBytes(target, data);
+                        File.WriteAllBytes(partial, data);
+                        if (File.Exists(target)) File.Delete(target);
+                        File.Move(partial, target);
                     }
                 });
-                UseWaitCursor = false;
+                SetBusy(false);
+                if (IsDisposed || !IsHandleCreated) return;
                 Process.Start(new ProcessStartInfo(target, Quote(GameFolder)) { UseShellExecute = true });
                 Close();
             }
             catch (Exception e)
             {
-                UseWaitCursor = false;
-                RefreshStatus();
-                MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SetBusy(false);
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
+        }
+
+        private static string SanitizeFileToken(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return "latest";
+            var chars = new List<char>(s.Length);
+            foreach (char c in s)
+            {
+                if (char.IsLetterOrDigit(c) || c == '.' || c == '-' || c == '_') chars.Add(c);
+            }
+            return chars.Count > 0 ? new string(chars.ToArray()) : "latest";
         }
 
         public static string Describe(InstallResult r, bool install)
@@ -502,6 +581,7 @@ namespace HometownStoreAccess.Installer
         {
             Text = Loc.Get("inst_update_title");
             Font = new Font("Segoe UI", 10f);
+            AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -509,7 +589,9 @@ namespace HometownStoreAccess.Installer
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(600, 420);
 
-            var question = new Label { Text = Loc.Get("inst_update_question", latest.Version, current ?? "?"), Location = new Point(16, 12), Size = new Size(568, 48), TabIndex = 0 };
+            string questionText = Loc.Get("inst_update_question", latest.Version, current ?? "?");
+            AccessibleDescription = questionText;
+            var question = new Label { Text = questionText, Location = new Point(16, 12), Size = new Size(568, 48), TabIndex = 0 };
             var notesLabel = new Label { Text = Loc.Get("inst_whats_new"), Location = new Point(16, 64), Size = new Size(568, 22), TabIndex = 1 };
             var notes = new TextBox
             {
@@ -520,6 +602,7 @@ namespace HometownStoreAccess.Installer
                 ScrollBars = ScrollBars.Vertical,
                 TabIndex = 2,
                 AccessibleName = Loc.Get("inst_whats_new"),
+                AccessibleDescription = questionText,
                 Text = string.Join(Environment.NewLine, UpdateInfo.NoteLines(latest.Notes).DefaultIfEmpty(Loc.Get("inst_no_notes"))),
             };
             var yes = new Button { Text = Loc.Get("inst_yes"), Location = new Point(296, 364), Size = new Size(140, 36), TabIndex = 3, DialogResult = DialogResult.Yes };

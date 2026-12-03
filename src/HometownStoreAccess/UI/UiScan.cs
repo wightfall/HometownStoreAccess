@@ -18,10 +18,10 @@ namespace HometownStoreAccess.UI
         public static void Add(List<NavItem> items, GameObject root, string group = "", bool includeTexts = false, Func<GameObject, bool> skip = null)
         {
             if (root == null) return;
-            Walk(items, root.transform, group, includeTexts, skip, insideSelectable: false);
+            Walk(items, root.transform, group, includeTexts, skip);
         }
 
-        private static void Walk(List<NavItem> items, Transform t, string group, bool includeTexts, Func<GameObject, bool> skip, bool insideSelectable)
+        private static void Walk(List<NavItem> items, Transform t, string group, bool includeTexts, Func<GameObject, bool> skip)
         {
             GameObject go = t.gameObject;
             if (!go.activeInHierarchy) return;
@@ -42,13 +42,13 @@ namespace HometownStoreAccess.UI
                 else if (sel is TMP_InputField input) item = new InputItem(input);
                 else item = new ButtonItem(sel);
             }
-            else if (includeTexts && !insideSelectable)
+            else if (includeTexts)
             {
                 var tmp = go.GetComponent<TMP_Text>();
                 if (tmp != null && tmp.enabled && go.GetComponentInParent<TMP_InputField>() == null)
                 {
                     string s = TextCleaner.Clean(tmp.text);
-                    if (!TextCleaner.IsBlank(s))
+                    if (!TextCleaner.IsBlankCleaned(s))
                     {
                         TMP_Text captured = tmp;
                         item = new TextItem(() => TextCleaner.Clean(captured.text), "txt:" + tmp.GetInstanceID());
@@ -61,9 +61,8 @@ namespace HometownStoreAccess.UI
                 items.Add(item);
             }
             // Children of a selectable are its label/graphics; do not add them separately.
-            if (isSelectable && !(sel is TMP_InputField)) return;
-            if (sel is TMP_InputField) return;
-            for (int i = 0; i < t.childCount; i++) Walk(items, t.GetChild(i), group, includeTexts, skip, insideSelectable || isSelectable);
+            if (isSelectable) return;
+            for (int i = 0; i < t.childCount; i++) Walk(items, t.GetChild(i), group, includeTexts, skip);
         }
 
         /// <summary>Adds a single control if it is shown.</summary>
@@ -86,7 +85,7 @@ namespace HometownStoreAccess.UI
         {
             if (text == null || !UiUtil.IsShown(text.gameObject)) return null;
             string s = TextCleaner.Clean(text.text);
-            if (TextCleaner.IsBlank(s)) return null;
+            if (TextCleaner.IsBlankCleaned(s)) return null;
             TMP_Text captured = text;
             var item = new TextItem(() =>
             {

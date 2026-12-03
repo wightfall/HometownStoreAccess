@@ -44,8 +44,6 @@ namespace HometownStoreAccess.UI
         /// <summary>More than one option: worth offering.</summary>
         public bool Active => Cycle.Count > 1;
 
-        public string Current => Cycle.Current;
-
         public bool Matches(string category) => Cycle.Matches(category);
 
         public string Label(string option) => _label(option) ?? Loc.Get("cat_All");

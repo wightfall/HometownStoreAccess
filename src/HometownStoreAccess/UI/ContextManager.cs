@@ -23,6 +23,10 @@ namespace HometownStoreAccess.UI
         private readonly List<string> _groups = new List<string>();
         private readonly List<string> _prevKeys = new List<string>();
         private readonly List<string> _prevGroups = new List<string>();
+        private readonly Dictionary<string, int> _seenKeys = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static readonly List<string> HeadingGroups = new List<string>();
+        private static readonly Dictionary<int, int> HeadingStarts = new Dictionary<int, int>();
+        private static readonly List<NavItem> HeadingResult = new List<NavItem>();
         private readonly NavCursor _cursor = new NavCursor();
         private readonly Dictionary<string, string> _rememberedFocus = new Dictionary<string, string>();
         // Contexts whose screen closed (not just covered by another one) since they were left.
@@ -77,15 +81,7 @@ namespace HometownStoreAccess.UI
         public bool HasHeadings => _hasHeadings;
 
         /// <summary>How many groups (Page Up / Page Down stops) the current list has.</summary>
-        public int GroupCount
-        {
-            get
-            {
-                var groups = new List<string>(_items.Count);
-                foreach (NavItem i in _items) groups.Add(i.Group);
-                return ChoiceStep.GroupCount(groups);
-            }
-        }
+        public int GroupCount => ChoiceStep.GroupCount(_groups);
 
         private static bool WrapSetting => NavSettings.Wrap;
 
@@ -98,9 +94,19 @@ namespace HometownStoreAccess.UI
             _contexts.Clear();
             _items.Clear();
             _keys.Clear();
+            _groups.Clear();
+            _prevKeys.Clear();
+            _prevGroups.Clear();
             _cursor.Reset(_keys);
             _rememberedFocus.Clear();
             _closedSinceLeft.Clear();
+            _later = null;
+            _lastAnnouncedGroup = null;
+            _announceFocusAfterRebuild = false;
+            _enterGuardUntil = 0f;
+            _gentle.Close();
+            _gentleUntil = null;
+            _hasHeadings = false;
         }
 
         public void Update()
@@ -118,7 +124,7 @@ namespace HometownStoreAccess.UI
             RunLater();
 
             // (The names for the perf command are only built while it measures: no garbage every frame.)
-            if (Time.unscaledTime >= _nextRebuild)
+            if (Current.UsesListNavigation && Current.NeedsPeriodicRebuild && Time.unscaledTime >= _nextRebuild)
             {
                 long t1 = Diagnostics.Perf.Start();
                 Rebuild(false);
@@ -350,19 +356,19 @@ namespace HometownStoreAccess.UI
                 if (item is HeadingItem) { _hasHeadings = true; break; }
             }
             // Keys must be unique for focus tracking: suffix duplicates.
-            var seen = new Dictionary<string, int>();
+            _seenKeys.Clear();
             foreach (NavItem item in _items)
             {
                 string k;
                 try { k = item.Key ?? string.Empty; } catch { k = "?"; }
-                if (seen.TryGetValue(k, out int n))
+                if (_seenKeys.TryGetValue(k, out int n))
                 {
-                    seen[k] = n + 1;
+                    _seenKeys[k] = n + 1;
                     k = k + "#" + (n + 1);
                 }
                 else
                 {
-                    seen[k] = 0;
+                    _seenKeys[k] = 0;
                 }
                 _keys.Add(k);
                 _groups.Add(item.Group ?? string.Empty);
@@ -372,11 +378,11 @@ namespace HometownStoreAccess.UI
         /// <summary>Puts a heading item in front of each section (lists with HeadingItems).</summary>
         internal static void InsertHeadings(List<NavItem> items)
         {
-            var groups = new List<string>(items.Count);
-            foreach (NavItem i in items) groups.Add(i.Group);
-            if (!ChoiceStep.WantsHeadings(groups)) return;
-            var starts = new Dictionary<int, int>();
-            foreach (KeyValuePair<int, int> s in ChoiceStep.SectionStarts(groups))
+            HeadingGroups.Clear();
+            for (int i = 0; i < items.Count; i++) HeadingGroups.Add(items[i].Group);
+            if (!ChoiceStep.WantsHeadings(HeadingGroups)) return;
+            HeadingStarts.Clear();
+            foreach (KeyValuePair<int, int> s in ChoiceStep.SectionStarts(HeadingGroups))
             {
                 // (A shelf slot's lock check box is part of its slot, not an entry of its own.)
                 int counted = 0;
@@ -384,16 +390,17 @@ namespace HometownStoreAccess.UI
                 {
                     if (items[k].CountsInSection) counted++;
                 }
-                starts[s.Key] = counted;
+                HeadingStarts[s.Key] = counted;
             }
-            var result = new List<NavItem>(items.Count + starts.Count);
+            HeadingResult.Clear();
             for (int i = 0; i < items.Count; i++)
             {
-                if (starts.TryGetValue(i, out int n)) result.Add(new HeadingItem(items[i].Group, n));
-                result.Add(items[i]);
+                if (HeadingStarts.TryGetValue(i, out int n)) HeadingResult.Add(new HeadingItem(items[i].Group, n));
+                HeadingResult.Add(items[i]);
             }
             items.Clear();
-            items.AddRange(result);
+            items.AddRange(HeadingResult);
+            HeadingResult.Clear();
         }
 
         private void HandleListInput()
@@ -482,10 +489,8 @@ namespace HometownStoreAccess.UI
         private void MoveGroup(int direction)
         {
             Rebuild(false);
-            var groups = new List<string>(_items.Count);
-            foreach (NavItem i in _items) groups.Add(i.Group);
             _cursor.Wrap = WrapSetting;
-            MoveResult r = _cursor.MoveGroup(direction, groups, _keys);
+            MoveResult r = _cursor.MoveGroup(direction, _groups, _keys);
             _lastAnnouncedGroup = null;
             Feedback(r);
         }
@@ -522,6 +527,7 @@ namespace HometownStoreAccess.UI
                 return;
             }
             bool handled;
+            int mark = AudioCues.GameSoundMark;
             try
             {
                 if (ctrl) handled = f.ActivateThird() || (!ModInput.NoFallback && f.Activate());
@@ -539,9 +545,15 @@ namespace HometownStoreAccess.UI
                 AudioCues.Play(Cue.Edge);
                 return;
             }
-            if (!handled) SpeechService.Say(f.Speak(), true);
+            if (!handled)
+            {
+                // A read-only item (such as a TextItem) does nothing: re-read it without the activate click.
+                SpeechService.Say(f.Speak(), true);
+                return;
+            }
             // A sound cue item plays only its own cue, as Left and Right do on a volume.
-            if (!(handled && f.PlaysOwnSound)) AudioCues.Play(Cue.Activate);
+            // A game button with its own click or close sound: that sound is the only one heard.
+            if (!f.PlaysOwnSound) AudioCues.PlayUnlessGame(Cue.Activate, mark);
             AnnounceFocusIfChanged();
         }
 

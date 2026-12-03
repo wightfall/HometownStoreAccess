@@ -22,10 +22,14 @@ namespace HometownStoreAccess.Patches
         private static bool Prefix() => !InputGuard.BlockGame;
     }
 
+    /// <summary>
+    /// CongratulationPanel.Update dismisses the reward popup on raw Space, bypassing CongratulationContext's
+    /// unread-reward guard. CongratulationContext handles both Enter and Space through Continue() instead.
+    /// </summary>
     [HarmonyPatch(typeof(CongratulationPanel), "Update")]
     internal static class CongratulationUpdateGuard
     {
-        private static bool Prefix() => !InputGuard.BlockGame;
+        private static bool Prefix() => false;
     }
 
     /// <summary>

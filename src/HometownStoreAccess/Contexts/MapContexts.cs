@@ -274,18 +274,26 @@ namespace HometownStoreAccess.Contexts
             if (cashText != null) items.Add(new TextItem(() => Loc.Get("map_money", UiUtil.Text(cashText)), "money") { Group = map });
             items.Add(new TextItem(PurchasedToday, "basket") { Group = map });
             // What customers asked for and did not find today, for the shopping (setting UnmetWishes).
-            if (UnmetWishes.Line() != null) items.Add(new TextItem(() => UnmetWishes.Line() ?? Loc.Get("state_empty"), "wishes") { Group = map });
+            if (UnmetWishes.Any) items.Add(new TextItem(() => UnmetWishes.Line() ?? Loc.Get("state_empty"), "wishes") { Group = map });
             UiScan.AddControl(items, p.endOfTheDayButton, map);
             Transform close = p.transform.Find("CloseMap");
-            if (close != null)
+            Button closeButton = close != null ? close.GetComponent<Button>() : null;
+            if (closeButton != null)
             {
-                // The game's close button first closes a place's details that are open, then the map.
-                Button closeButton = close.GetComponent<Button>();
-                items.Add(new ActionItem(() => DetailsOpen(p) ? Loc.Get("label_close_details") : Loc.Get("label_close_map"), () =>
+                // The game's close button skips travel while moving, else closes a place's details, else closes the map.
+                items.Add(new ActionItem(() =>
+                {
+                    MapBoardNavigation board = Board;
+                    if (board != null && board._isMoving) return Loc.Get("map_skip_travel");
+                    return DetailsOpen(p) ? Loc.Get("label_close_details") : Loc.Get("label_close_map");
+                }, () =>
                 {
                     bool details = DetailsOpen(p);
-                    UiUtil.Click(closeButton.gameObject);
-                    if (details) SpeechService.Say(Loc.Get("map_details_closed"), true);
+                    bool moving = Board != null && Board._isMoving;
+                    UiUtil.ClickThen(closeButton.gameObject, () =>
+                    {
+                        if (!moving && details) SpeechService.Say(Loc.Get("map_details_closed"), true);
+                    });
                 }, "close_map")
                 {
                     Group = map,
@@ -427,7 +435,9 @@ namespace HometownStoreAccess.Contexts
                 _lastInfoKey = key;
                 if (key != null)
                 {
-                    string travel = GoInAgain(InfoProfile(p)) ? Loc.Get("map_go_in_again") : UiUtil.Text(p.travelToLocationButton.GetComponentInChildren<TMPro.TMP_Text>());
+                    string travel = GoInAgain(InfoProfile(p))
+                        ? Loc.Get("map_go_in_again")
+                        : (p.travelToLocationButton != null ? UiUtil.Text(p.travelToLocationButton.GetComponentInChildren<TMPro.TMP_Text>()) : string.Empty);
                     SpeechService.Say(TextCleaner.Join(". ", UiUtil.Text(p.titleProfile), UiUtil.Text(p.descriptionProfile), EventsLine(p), travel), true);
                     FocusTravel();
                 }
@@ -445,6 +455,7 @@ namespace HometownStoreAccess.Contexts
             ContextManager cm = AccessibilityRoot.Instance.Contexts;
             cm.Refresh(false);
             SelectLocationPanel p = Panel;
+            if (p == null || p.travelToLocationButton == null) return;
             for (int i = 0; i < cm.Items.Count; i++)
             {
                 if (cm.Items[i].Target == p.travelToLocationButton.gameObject)

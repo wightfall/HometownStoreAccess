@@ -25,6 +25,7 @@ namespace HometownStoreAccess.Input
         /// <summary>Returns true when the key was consumed and the context should not see it.</summary>
         public static bool Handle(AccessibilityRoot root)
         {
+            if (!UnityEngine.Input.anyKeyDown && !ModInput.AnyInjected) return false;
             if (ModInput.Down(KeyCode.F1))
             {
                 if (ModInput.Shift)

@@ -48,7 +48,8 @@ namespace HometownStoreAccess.Contexts
 
         private static GameObject LetterRoot()
         {
-            TutorialManager t = TutorialManager.Instance;
+            if (GameControl.Instance != null && GameControl.Instance.IsPlayedTutorial) return null;
+            TutorialManager t = SceneCache.Get<TutorialManager>();
             return t != null ? t.letterPanel : null;
         }
 

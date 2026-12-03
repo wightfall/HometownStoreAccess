@@ -189,4 +189,38 @@ namespace HometownStoreAccess.Patches
             }
         }
     }
+
+    /// <summary>
+    /// Also covers LocalizationManager.GetString(string table, string key), which returns "" without
+    /// calling the enum overload when that table is missing from the selected locale.
+    /// </summary>
+    [HarmonyPatch(typeof(LocalizationManager), nameof(LocalizationManager.GetString), typeof(string), typeof(string))]
+    internal static class GameManagerStringTableFallbackPatch
+    {
+        private static bool _failed;
+
+        private static void Postfix(string table, string key, ref string __result)
+        {
+            if (_failed || string.IsNullOrEmpty(table) || string.IsNullOrEmpty(key)) return;
+            if (!string.IsNullOrEmpty(__result) && !__result.StartsWith("Key '", StringComparison.Ordinal) && !__result.StartsWith("Table '", StringComparison.Ordinal)) return;
+            try
+            {
+                if (LanguageFiles.TryGetUnplaced(table, key, out string translated))
+                {
+                    __result = translated;
+                    return;
+                }
+                if (!GameTextFallbackPatch.IsEnglishSelected())
+                {
+                    string english = GameTextFallbackPatch.EnglishText(table, key);
+                    if (english != null) __result = english;
+                }
+            }
+            catch (Exception e)
+            {
+                _failed = true;
+                Log.Warn("Game text fallback (LocalizationManager string table) disabled: " + e.GetType().Name + ": " + e.Message);
+            }
+        }
+    }
 }

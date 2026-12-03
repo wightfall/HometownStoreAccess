@@ -92,6 +92,7 @@ namespace HometownStoreAccess.Core
         private readonly KeyRepeater _right = new KeyRepeater();
         private readonly KeyRepeater _older = new KeyRepeater();
         private readonly KeyRepeater _newer = new KeyRepeater();
+        private readonly List<PadAction> _actions = new List<PadAction>(8);
         private PadState _previous;
 
         /// <summary>Holding Back or Start this long (seconds) gives their second action.</summary>
@@ -157,7 +158,8 @@ namespace HometownStoreAccess.Core
 
         public List<PadAction> Update(PadState state, double now)
         {
-            var actions = new List<PadAction>();
+            var actions = _actions;
+            actions.Clear();
             bool up = (state.Buttons & PadButtons.DPadUp) != 0 || state.StickUp;
             bool down = (state.Buttons & PadButtons.DPadDown) != 0 || state.StickDown;
             bool left = (state.Buttons & PadButtons.DPadLeft) != 0 || state.StickLeft;

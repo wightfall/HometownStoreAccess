@@ -114,11 +114,5 @@ namespace HometownStoreAccess.Core
             Current = toLast ? Categories[Categories.Length - 1] : Categories[0];
             return Current;
         }
-
-        public string LastIn(MsgCategory c)
-        {
-            List<string> b = _buffers[c];
-            return b.Count == 0 ? null : b[b.Count - 1];
-        }
     }
 }

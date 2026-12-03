@@ -78,9 +78,12 @@ namespace HometownStoreAccess.Installer
             Dictionary<string, string> record = ReadRecord(pluginDir);
             // The version of the DLL the game loads: the record and version.txt only say what an installer
             // wrote last, and a mod copied in by hand (or a newer build) leaves them behind.
-            status.InstalledVersion = mod ? DllVersion(Path.Combine(pluginDir, "HometownStoreAccess.dll")) : null;
-            if (status.InstalledVersion == null && record.TryGetValue("version", out string v) && v != "unknown") status.InstalledVersion = v;
-            else if (status.InstalledVersion == null && File.Exists(Path.Combine(pluginDir, VersionFile))) status.InstalledVersion = File.ReadAllText(Path.Combine(pluginDir, VersionFile)).Trim();
+            if (mod)
+            {
+                status.InstalledVersion = DllVersion(Path.Combine(pluginDir, "HometownStoreAccess.dll"));
+                if (status.InstalledVersion == null && record.TryGetValue("version", out string v) && v != "unknown") status.InstalledVersion = v;
+                else if (status.InstalledVersion == null && File.Exists(Path.Combine(pluginDir, VersionFile))) status.InstalledVersion = File.ReadAllText(Path.Combine(pluginDir, VersionFile)).Trim();
+            }
             status.BepInExInstalledByMod = record.TryGetValue("bepinex_by_installer", out string b) && b == "true";
             status.OtherPluginsPresent = OtherPlugins(gameDir).Any();
             return status;
@@ -101,12 +104,12 @@ namespace HometownStoreAccess.Installer
             }
         }
 
-        /// <summary>"1.5.0+abc123" and "1.5.0.0" become "1.5.0"; an empty or unusable text is null.</summary>
+        /// <summary>"1.5.0+abc123", "1.5.0-beta" and "1.5.0.0" become "1.5.0"; an empty or unusable text is null.</summary>
         public static string CleanVersion(string version)
         {
             string v = (version ?? string.Empty).Trim();
-            int plus = v.IndexOfAny(new[] { '+', ' ' });
-            if (plus >= 0) v = v.Substring(0, plus);
+            int cut = v.IndexOfAny(new[] { '-', '+', ' ' });
+            if (cut >= 0) v = v.Substring(0, cut);
             string[] parts = v.Split('.');
             if (parts.Length == 0 || parts.Any(p => p.Length == 0 || !p.All(char.IsDigit))) return null;
             if (parts.Length == 4 && parts[3] == "0") v = string.Join(".", parts, 0, 3);
@@ -142,16 +145,18 @@ namespace HometownStoreAccess.Installer
             var modFiles = new List<string>();
             string version = null;
 
+            string fullGameDir = Path.GetFullPath(gameDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             using (var zip = new ZipArchive(releaseZip, ZipArchiveMode.Read, leaveOpen: true))
             {
                 foreach (ZipArchiveEntry entry in zip.Entries)
                 {
                     string rel = Normalize(entry.FullName);
                     if (rel.Length == 0 || rel.EndsWith("/", StringComparison.Ordinal)) continue;
-                    if (rel.Contains("../") || Path.IsPathRooted(rel)) throw new InvalidDataException("Unsafe path in release archive: " + rel);
+                    if (rel == ".." || rel.Contains("../") || Path.IsPathRooted(rel)) throw new InvalidDataException("Unsafe path in release archive: " + rel);
+                    string target = Path.GetFullPath(Path.Combine(gameDir, rel.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!target.StartsWith(fullGameDir, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Unsafe path in release archive: " + rel);
                     bool isMod = IsModEntry(rel);
                     if (!isMod && !writeBepInEx) continue;
-                    string target = Path.Combine(gameDir, rel.Replace('/', Path.DirectorySeparatorChar));
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
                     using (Stream src = entry.Open())
                     using (var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -171,7 +176,7 @@ namespace HometownStoreAccess.Installer
                 }
             }
 
-            // Remove files left over from an older version of the mod.
+            // Remove files left over from an older version of the mod (keeping translation files and generated templates in lang/).
             if (Directory.Exists(pluginDir))
             {
                 var keep = new HashSet<string>(modFiles.Select(f => f.Replace('/', Path.DirectorySeparatorChar)), StringComparer.OrdinalIgnoreCase) { RecordFile };
@@ -189,6 +194,7 @@ namespace HometownStoreAccess.Installer
                         // A locked leftover is harmless.
                     }
                 }
+                foreach (string sub in Directory.GetDirectories(pluginDir)) RemoveEmptyFolders(sub);
             }
 
             result.InstalledBepInEx = writeBepInEx;
@@ -303,8 +309,18 @@ namespace HometownStoreAccess.Installer
 
         private static void RemoveEmptyFolders(string dir)
         {
+            if (!Directory.Exists(dir)) return;
             foreach (string sub in Directory.GetDirectories(dir)) RemoveEmptyFolders(sub);
-            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+            try
+            {
+                if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
 
         internal static Dictionary<string, string> ReadRecord(string pluginDir)

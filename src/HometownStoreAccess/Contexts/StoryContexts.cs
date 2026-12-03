@@ -58,7 +58,7 @@ namespace HometownStoreAccess.Contexts
         {
             DialogPanel p = Panel;
             if (p == null || !p.gameObject.activeInHierarchy) return false;
-            DialogueLogManager log = p.GetComponent<DialogueLogManager>();
+            DialogueLogManager log = DialogLogContext.LogManagerFor(p);
             return log == null || !log.IsLogPanelActive();
         }
 
@@ -126,23 +126,31 @@ namespace HometownStoreAccess.Contexts
                 // Back on the line already heard: the same words (the history keeps it once).
                 _announcedLine = _resumeText;
                 SpeechService.Recall.AddLine(_announcedLine);
-                return _announcedLine;
+                return Plugin.Settings.ReadDialogAutomatically.Value ? _announcedLine : null;
             }
             // Only with a line on screen: as a new conversation starts, the panel still holds the last one's
             // data (its text already cleared), and its pictures are not this conversation's.
             string text = CurrentLineText();
             _announcedLine = string.IsNullOrEmpty(TextCleaner.Clean(text)) ? text : TextCleaner.Join(". ", PictureNote(p), text);
             SpeechService.Recall.AddLine(_announcedLine);
-            return _announcedLine;
+            return Plugin.Settings.ReadDialogAutomatically.Value ? _announcedLine : null;
         }
 
         // Who each portrait shows, in the game's language (forgotten when it changes); see PortraitNames. Learned
         // once from every conversation loaded, and from each new one.
         private static readonly PortraitNames Names = new PortraitNames();
-        private static readonly HashSet<DialogEvent> Learned = new HashSet<DialogEvent>();
+        private static readonly HashSet<int> Learned = new HashSet<int>();
         private static readonly Dictionary<string, string> CustomerNames = new Dictionary<string, string>(System.StringComparer.Ordinal);
         private static string _namesLanguage;
         private static bool _learnedAll;
+
+        internal static void ResetCaches()
+        {
+            Learned.Clear();
+            _learnedAll = false;
+            DialogLogContext.Reset();
+            EmployeeRewardPatch.Reset();
+        }
         // The shown conversation's own names (a character can go by another name in it).
         private readonly PortraitNames _local = new PortraitNames();
         private DialogEvent _localDialog;
@@ -283,7 +291,7 @@ namespace HometownStoreAccess.Contexts
 
         private static void LearnDialog(DialogEvent d)
         {
-            if (d == null || d.dialogLines == null || !Learned.Add(d)) return;
+            if (d == null || d.dialogLines == null || !Learned.Add(d.GetInstanceID())) return;
             LearnLines(Names, d);
         }
 
@@ -423,19 +431,21 @@ namespace HometownStoreAccess.Contexts
                 _pendingAdvance = false;
                 p.OnNextPressed();
             }
-            int responses = ResponseCount(p);
             // Reply buttons of the previous conversation can linger while a new one starts: replies
-            // only count from the last line on.
-            // (While a new one is set up, no dialog is shown and the old buttons are not yet destroyed.)
-            if (p._shownDialog == null || p._shownLineIndex < p._shownDialog.dialogLines.Count - 1) responses = 0;
+            // only count from the last line on (and skip walking answerParent before the last line).
+            int responses = (p._shownDialog != null && p._shownDialog.dialogLines != null && p._shownLineIndex >= p._shownDialog.dialogLines.Count - 1)
+                ? ResponseCount(p) : 0;
             if (responses != _lastResponseCount)
             {
                 _lastResponseCount = responses;
                 if (responses > 0)
                 {
                     SpeechService.Say(Loc.Get("dialog_choose", responses), false);
-                    AccessibilityRoot.Instance.Contexts.Refresh(announceFocus: false);
-                    AccessibilityRoot.Instance.Contexts.MoveTo(0);
+                    ContextManager cm = AccessibilityRoot.Instance.Contexts;
+                    cm.Refresh(announceFocus: false);
+                    cm.MoveToSilently(0);
+                    cm.ForgetSection();
+                    cm.AnnounceFocus(includeGroup: true, interrupt: false);
                 }
             }
         }
@@ -555,6 +565,23 @@ namespace HometownStoreAccess.Contexts
         private static DialogPanel _panelOfLog;
         private static DialogueLogManager _log;
 
+        internal static void Reset()
+        {
+            _panelOfLog = null;
+            _log = null;
+        }
+
+        internal static DialogueLogManager LogManagerFor(DialogPanel panel)
+        {
+            if (panel == null) return null;
+            if (panel != _panelOfLog)
+            {
+                _panelOfLog = panel;
+                _log = panel.GetComponent<DialogueLogManager>();
+            }
+            return _log;
+        }
+
         private static DialogueLogManager LogManager
         {
             get
@@ -563,13 +590,8 @@ namespace HometownStoreAccess.Contexts
                 DialogPanel panel = gp != null ? gp.dialogPanel : null;
                 if (panel != null)
                 {
-                    // Asked every frame: look the component up once per dialog panel.
-                    if (panel != _panelOfLog)
-                    {
-                        _panelOfLog = panel;
-                        _log = panel.GetComponent<DialogueLogManager>();
-                    }
-                    if (_log != null) return _log;
+                    DialogueLogManager log = LogManagerFor(panel);
+                    if (log != null) return log;
                 }
                 return SceneCache.Get<DialogueLogManager>();
             }
@@ -614,14 +636,33 @@ namespace HometownStoreAccess.Contexts
         }
     }
 
+    /// <summary>Announces dialog fast-forward toggle and double-click skip to end.</summary>
+    [HarmonyLib.HarmonyPatch(typeof(DialogPanel), nameof(DialogPanel.OnSkipPressed))]
+    internal static class DialogSkipPatch
+    {
+        private static void Prefix(DialogPanel __instance, out (bool ff, bool jump) __state)
+        {
+            __state = __instance != null ? (__instance._fastForward, __instance._jumpToEnd) : (false, false);
+        }
+
+        private static void Postfix(DialogPanel __instance, (bool ff, bool jump) __state)
+        {
+            if (__instance == null) return;
+            if (__instance._jumpToEnd && !__state.jump) SpeechService.Say(Loc.Get("dialog_skipped"), true, MsgCategory.Dialog);
+            else if (__instance._fastForward != __state.ff) SpeechService.Say(Loc.Get(__instance._fastForward ? "dialog_ff_on" : "dialog_ff_off"), true, MsgCategory.Dialog);
+        }
+    }
+
     /// <summary>
     /// A new employee's reward screen shows the employee's one picture where a new customer's shows one
-    /// for each look: marked here, so only a customer's says "Looks".
+    /// for each look: marked here, so only a customer's says "Looks" and the heading says "New employee".
     /// </summary>
     [HarmonyLib.HarmonyPatch(typeof(CongratulationPanel), nameof(CongratulationPanel.Setup), typeof(Employee))]
     internal static class EmployeeRewardPatch
     {
         internal static readonly HashSet<int> Panels = new HashSet<int>();
+
+        public static void Reset() => Panels.Clear();
 
         private static void Postfix(CongratulationPanel __instance, Employee employeeUnlock)
         {
@@ -639,6 +680,7 @@ namespace HometownStoreAccess.Contexts
         private CongratulationPanel _pending;
         private float _pendingSince;
         private float _stableSince;
+        private float _nextCheck;
         private string _lastContent;
 
         public override string Id => "congratulation";
@@ -677,10 +719,12 @@ namespace HometownStoreAccess.Contexts
                 // A new reward (or the next one in the queue): give its texts a moment to appear.
                 _pending = p;
                 _pendingSince = now;
+                _nextCheck = now + 0.15f;
                 _lastContent = null;
                 return;
             }
-            if (now - _pendingSince < 0.15f) return;
+            if (now < _nextCheck) return;
+            _nextCheck = now + 0.1f;
             string content = Content(p);
             if (content != _lastContent)
             {
@@ -748,6 +792,16 @@ namespace HometownStoreAccess.Contexts
                 if (now != null) extra.Add(Loc.Get("reward_level", now.trustLevel));
             }
             List<string> texts = RewardText.Prepare(UiUtil.CollectTexts(p.gameObject, false, 40, skip));
+            // Employee unlock reuses customerPanel whose prefab says "You Unlock" (mapped to "New customer").
+            if (EmployeeRewardPatch.Panels.Contains(p.GetInstanceID()))
+            {
+                string newCust = Loc.Get("reward_new_customer");
+                string newEmp = Loc.Get("reward_new_employee");
+                for (int i = 0; i < texts.Count; i++)
+                {
+                    if (texts[i] == newCust) texts[i] = newEmp;
+                }
+            }
             // The item and building lines read "Candy x3": "Candy: 3" (the "x" is read as a letter).
             string itemLine = p.itemText != null && p.itemText.gameObject.activeInHierarchy ? UiUtil.Text(p.itemText) : null;
             string buildLine = p.buildText != null && p.buildText.gameObject.activeInHierarchy ? UiUtil.Text(p.buildText) : null;
@@ -769,7 +823,7 @@ namespace HometownStoreAccess.Contexts
 
         public override bool HandleInput()
         {
-            if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter))
+            if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || ModInput.Down(KeyCode.Space))
             {
                 Continue();
                 return true;

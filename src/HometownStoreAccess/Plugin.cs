@@ -14,16 +14,14 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.2";
+        public const string Version = "1.5.3";
 
-        internal static Plugin Instance { get; private set; }
         internal static ModSettings Settings { get; private set; }
         internal static string PluginDirectory { get; private set; }
         internal static Harmony Harmony { get; private set; }
 
         private void Awake()
         {
-            Instance = this;
             Log.Init(Logger);
             PluginDirectory = Path.GetDirectoryName(Info.Location);
             Settings = new ModSettings(Config);

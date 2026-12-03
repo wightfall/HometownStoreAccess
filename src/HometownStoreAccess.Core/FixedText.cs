@@ -96,10 +96,8 @@ namespace HometownStoreAccess.Core
             ["Your Game is Being Saved..."] = "fixed_saving",
             ["*Save is enabled after completing the tutorial."] = "fixed_save_after_tutorial",
             ["You don’t have any buildings available."] = "fixed_no_buildings",
-            // A machine's daily-limit warning (ManufacturePanel, game 1.7.12).
+            // A machine's daily-limit warning (ManufacturePanel, game 0.7.12).
             ["*Reach Limit Per Day"] = "fixed_reach_limit",
-            // The main menu's own confirmation default (MainMenuControl.ShowConfirmPanel).
-            ["Are You Sure About That?"] = "fixed_are_you_sure",
             // The button of the game's notice popup (NotiflyPanel), English in every language.
             ["Ok"] = "fixed_ok",
             // Credits.
@@ -113,22 +111,27 @@ namespace HometownStoreAccess.Core
         }
 
         // Amounts may have thousands separators ("1,000 baht"): the whole number is one amount.
-        private static readonly Regex Baht = new Regex(@"^(-?\d{1,3}(?:,\d{3})+|-?\d+) baht$", RegexOptions.IgnoreCase);
-        private static readonly Regex InnerBaht = new Regex(@"(?<![\w.,])(-?\d{1,3}(?:,\d{3})+|-?\d+) baht\b", RegexOptions.IgnoreCase);
+        private static readonly Regex Baht = new Regex(@"^(-?\d{1,3}(?:,\d{3})+|-?\d+) baht$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex InnerBaht = new Regex(@"(?<![\w.,])(-?\d{1,3}(?:,\d{3})+|-?\d+) baht\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // A number too long for an amount (typed into a save name, say) stays as it is written.
         private static object Amount(string digits) =>
             long.TryParse(digits.Replace(",", string.Empty), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long n) ? (object)n : digits;
 
         // "+18฿", "-11฿", "236 ฿": the baht sign, which some voices skip or spell out.
-        private static readonly Regex BahtSign = new Regex(@"([+-]?)(\d{1,3}(?:,\d{3})+|\d+) ?\u0E3F");
+        private static readonly Regex BahtSign = new Regex(@"([+-]?)(\d{1,3}(?:,\d{3})+|\d+) ?\u0E3F", RegexOptions.Compiled);
 
         // TradePanel: $"Not Enough Storage Space for {item}", where the item prints as "Candy (Item)".
-        private static readonly Regex NoSpace = new Regex(@"^Not Enough Storage Space for (.+?)(?: \((?:Item|Building|Shelf)\))?$");
+        private static readonly Regex NoSpace = new Regex(@"^Not Enough Storage Space for (.+?)(?: \((?:Item|Building|Shelf)\))?$", RegexOptions.Compiled);
         private const string NoSpaceKey = "fixed_no_storage_space";
 
+        // ContentEmployeeGroup.statsText (after TextCleaner collapses whitespace):
+        // "{role} Walk 3 • Run 5 • Work 2 tick • Hands 4"
+        private static readonly Regex EmployeeStats = new Regex(@"^(.+?)\s+Walk\s+(\S+)\s+\u2022\s+Run\s+(\S+)\s+\u2022\s+Work\s+(\d+)\s+tick\s+\u2022\s+Hands\s+(\d+)$", RegexOptions.Compiled);
+        private const string EmployeeStatsKey = "emp_stats";
+
         // Credits: "Yotsaphat Lapharotkit [Director, Game Designer, Programmer]".
-        private static readonly Regex CreditRoles = new Regex(@"^(.+?) \[([A-Za-z ,\-]+)\]$");
+        private static readonly Regex CreditRoles = new Regex(@"^(.+?) \[([A-Za-z ,\-]+)\]$", RegexOptions.Compiled);
         private static readonly Dictionary<string, string> Roles = new Dictionary<string, string>
         {
             ["Director"] = "credit_director",
@@ -160,11 +163,11 @@ namespace HometownStoreAccess.Core
         private static readonly Pattern[] Patterns =
         {
             new Pattern { Regex = Baht, Key = "money_baht" },
-            new Pattern { Regex = new Regex(@"^Level (\d+)$"), Key = "reward_level" },
-            new Pattern { Regex = new Regex(@"^Day (\d+)$"), Key = "fixed_day" },
-            new Pattern { Regex = new Regex(@"^Size ?: ?(\d+)$"), Key = "fixed_size" },
-            new Pattern { Regex = new Regex(@"^Hometown Store Version: ?(.+)$"), Key = "fixed_game_version" },
-            new Pattern { Regex = new Regex(@"^Version: ?(.+)$"), Key = "fixed_version" },
+            new Pattern { Regex = new Regex(@"^Level (\d+)$", RegexOptions.Compiled), Key = "reward_level" },
+            new Pattern { Regex = new Regex(@"^Day (\d+)$", RegexOptions.Compiled), Key = "fixed_day" },
+            new Pattern { Regex = new Regex(@"^Size ?: ?(\d+)$", RegexOptions.Compiled), Key = "fixed_size" },
+            new Pattern { Regex = new Regex(@"^Hometown Store Version: ?(.+)$", RegexOptions.Compiled), Key = "fixed_game_version" },
+            new Pattern { Regex = new Regex(@"^Version: ?(.+)$", RegexOptions.Compiled), Key = "fixed_version" },
         };
 
         // The day summary names an upkeep bill "<building name>Upkeep" (SummaryPanel.AddUpkeepBill).
@@ -180,6 +183,7 @@ namespace HometownStoreAccess.Core
                 foreach (Pattern p in Patterns) yield return p.Key;
                 yield return UpkeepKey;
                 yield return NoSpaceKey;
+                yield return EmployeeStatsKey;
                 foreach (string k in Roles.Values) yield return k;
             }
         }
@@ -198,6 +202,14 @@ namespace HometownStoreAccess.Core
                 string credit = Credit(text);
                 if (credit != null) return credit;
             }
+            if (text.IndexOf('\u2022') >= 0)
+            {
+                Match emp = EmployeeStats.Match(text);
+                if (emp.Success)
+                {
+                    return emp.Groups[1].Value + ", " + Loc.Get(EmployeeStatsKey, emp.Groups[2].Value, emp.Groups[3].Value, emp.Groups[4].Value, emp.Groups[5].Value);
+                }
+            }
             Match noSpace = text[0] == 'N' ? NoSpace.Match(text) : Match.Empty;
             if (noSpace.Success) return Loc.Get(NoSpaceKey, AssetName(noSpace.Groups[1].Value));
             if (text.Length > UpkeepSuffix.Length && text.EndsWith(UpkeepSuffix, StringComparison.Ordinal))
@@ -210,18 +222,22 @@ namespace HometownStoreAccess.Core
                 text = InnerBaht.Replace(text, m => Loc.Get("money_baht", Amount(m.Groups[1].Value)));
             }
             char first = text[0];
-            // Cheap filter: every pattern starts with a digit, '-' or one of these letters.
-            if (!(char.IsDigit(first) || first == '-' || first == 'L' || first == 'D' || first == 'S' || first == 'H' || first == 'V')) return text;
-            foreach (Pattern p in Patterns)
-            {
-                Match m = p.Regex.Match(text);
-                if (!m.Success) continue;
-                if (p.Key == "money_baht") return Loc.Get(p.Key, Amount(m.Groups[1].Value));
-                var args = new object[m.Groups.Count - 1];
-                for (int i = 1; i < m.Groups.Count; i++) args[i - 1] = m.Groups[i].Value;
-                return Loc.Get(p.Key, args);
-            }
-            return text;
+            // Direct dispatch by first character instead of trying every pattern.
+            int pIndex;
+            if (char.IsDigit(first) || first == '-') pIndex = 0;
+            else if (first == 'L') pIndex = 1;
+            else if (first == 'D') pIndex = 2;
+            else if (first == 'S') pIndex = 3;
+            else if (first == 'H') pIndex = 4;
+            else if (first == 'V') pIndex = 5;
+            else return text;
+            Pattern p = Patterns[pIndex];
+            Match m2 = p.Regex.Match(text);
+            if (!m2.Success) return text;
+            if (pIndex == 0) return Loc.Get(p.Key, Amount(m2.Groups[1].Value));
+            var args = new object[m2.Groups.Count - 1];
+            for (int i = 1; i < m2.Groups.Count; i++) args[i - 1] = m2.Groups[i].Value;
+            return Loc.Get(p.Key, args);
         }
     }
 }

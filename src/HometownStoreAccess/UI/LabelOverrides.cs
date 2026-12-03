@@ -65,13 +65,31 @@ namespace HometownStoreAccess.UI
             ["Credit"] = "label_credits",
         };
 
+        // Precomputed child names present in ByParentAndName so Find avoids allocating "parent/name" for every other object.
+        private static readonly HashSet<string> ChildNamesWithParentOverride = BuildChildNames();
+
+        private static HashSet<string> BuildChildNames()
+        {
+            var set = new HashSet<string>(System.StringComparer.Ordinal);
+            foreach (string key in ByParentAndName.Keys)
+            {
+                int slash = key.IndexOf('/');
+                if (slash >= 0 && slash + 1 < key.Length) set.Add(key.Substring(slash + 1));
+            }
+            return set;
+        }
+
         /// <summary>Returns the localized override label, or null when the game's own text should be used.</summary>
         public static string Find(GameObject go)
         {
             if (go == null) return null;
-            Transform parent = go.transform.parent;
-            if (parent != null && ByParentAndName.TryGetValue(parent.name + "/" + go.name, out string pk)) return Loc.Get(pk);
-            if (ByName.TryGetValue(go.name, out string key)) return Loc.Get(key);
+            string name = go.name;
+            if (ChildNamesWithParentOverride.Contains(name))
+            {
+                Transform parent = go.transform.parent;
+                if (parent != null && ByParentAndName.TryGetValue(parent.name + "/" + name, out string pk)) return Loc.Get(pk);
+            }
+            if (ByName.TryGetValue(name, out string key)) return Loc.Get(key);
             return null;
         }
     }

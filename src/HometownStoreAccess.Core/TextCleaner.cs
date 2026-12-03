@@ -22,35 +22,48 @@ namespace HometownStoreAccess.Core
         // LocalizationManager fallbacks. The key itself is the English text, which is the best we can say.
         private static readonly Regex MissingTranslation = new Regex(@"No translation found for '([^']*)' in \S+", RegexOptions.Compiled);
         private static readonly Regex MissingKey = new Regex(@"Key '([^']*)' not found in table '[^']*'", RegexOptions.Compiled);
-        private static readonly Regex RepeatedPunctuation = new Regex(@"([.!?])\s*\1+", RegexOptions.Compiled);
+
+        private static readonly Regex ParensNum = new Regex(@"\(\d+\)", RegexOptions.Compiled);
+        private static readonly Regex NoiseWords1 = new Regex(@"(?i)\b(btn|button|bt|txt|text|img|image|obj|go|ui|panel|prefab|clone)\b", RegexOptions.Compiled);
+        private static readonly Regex CamelSplit1 = new Regex(@"(?<=[a-z])(?=[A-Z])", RegexOptions.Compiled);
+        private static readonly Regex CamelSplit2 = new Regex(@"(?<=[A-Z])(?=[A-Z][a-z])", RegexOptions.Compiled);
+        private static readonly Regex LetterDigitSplit = new Regex(@"(?<=[A-Za-z])(?=\d)", RegexOptions.Compiled);
+        private static readonly Regex NoiseWords2 = new Regex(@"(?i)\b(btn|button|bt|txt|text|img|image|obj|go|ui|clone)\b", RegexOptions.Compiled);
 
         /// <summary>Removes rich-text markup and normalises whitespace. Returns "" for null.</summary>
         public static string Clean(string raw)
         {
             if (string.IsNullOrEmpty(raw)) return string.Empty;
+            string s = raw;
             // TextMeshPro renders the two-character escapes "\n" and "\t" found in some localized strings.
-            string s = raw.Replace("\\n", " ").Replace("\\t", " ").Replace("<br>", " ").Replace("<BR>", " ");
-            s = TagRegex.Replace(s, string.Empty);
+            if (s.IndexOf('\\') >= 0) s = s.Replace("\\n", " ").Replace("\\t", " ");
+            if (s.IndexOf('<') >= 0)
+            {
+                s = s.Replace("<br>", " ").Replace("<BR>", " ");
+                s = TagRegex.Replace(s, string.Empty);
+            }
             if (s.IndexOf("No translation found", StringComparison.Ordinal) >= 0) s = MissingTranslation.Replace(s, "$1");
             if (s.IndexOf("not found in table", StringComparison.Ordinal) >= 0) s = MissingKey.Replace(s, "$1");
             // Zero-width and other invisible characters some fonts use for spacing.
-            s = s.Replace("​", string.Empty).Replace("‌", string.Empty).Replace("‍", string.Empty).Replace("﻿", string.Empty);
-            s = s.Replace(' ', ' ');
+            s = s.Replace("\u200B", string.Empty).Replace("\u200C", string.Empty).Replace("\u200D", string.Empty).Replace("\uFEFF", string.Empty);
+            s = s.Replace('\u00A0', ' ');
             s = WhitespaceRegex.Replace(s, " ").Trim();
             return FixedText.Translate(s);
         }
 
-        /// <summary>True when the cleaned text carries no speakable information.</summary>
-        public static bool IsBlank(string raw)
+        /// <summary>True when an already-cleaned string carries no speakable information.</summary>
+        public static bool IsBlankCleaned(string cleaned)
         {
-            string s = Clean(raw);
-            if (s.Length == 0) return true;
-            foreach (char c in s)
+            if (string.IsNullOrEmpty(cleaned)) return true;
+            for (int i = 0; i < cleaned.Length; i++)
             {
-                if (char.IsLetterOrDigit(c)) return false;
+                if (char.IsLetterOrDigit(cleaned[i])) return false;
             }
             return true;
         }
+
+        /// <summary>True when the cleaned text carries no speakable information.</summary>
+        public static bool IsBlank(string raw) => IsBlankCleaned(Clean(raw));
 
         /// <summary>
         /// Joins non-blank parts with a separator, skipping duplicates of the previous part
@@ -63,7 +76,7 @@ namespace HometownStoreAccess.Core
             foreach (string p in parts)
             {
                 string c = Clean(p);
-                if (c.Length == 0 || IsBlank(c)) continue;
+                if (IsBlankCleaned(c)) continue;
                 if (last != null && string.Equals(last, c, StringComparison.OrdinalIgnoreCase)) continue;
                 if (sb.Length > 0)
                 {
@@ -85,6 +98,14 @@ namespace HometownStoreAccess.Core
             if (string.IsNullOrEmpty(s)) return false;
             char c = s[s.Length - 1];
             return IsSentencePunctuation(c) || c == '…' || c == '~' || c == ')' && s.Length > 1 && IsSentencePunctuation(s[s.Length - 2]);
+        }
+
+        /// <summary>True when the builder already ends with a sentence or clause mark (avoids ToString).</summary>
+        public static bool EndsWithPunctuation(StringBuilder sb)
+        {
+            if (sb == null || sb.Length == 0) return false;
+            char c = sb[sb.Length - 1];
+            return IsSentencePunctuation(c) || c == '…' || c == '~' || c == ')' && sb.Length > 1 && IsSentencePunctuation(sb[sb.Length - 2]);
         }
 
         private static bool IsSentencePunctuation(char c)
@@ -116,24 +137,17 @@ namespace HometownStoreAccess.Core
         public static string HumanizeName(string name)
         {
             if (string.IsNullOrEmpty(name)) return string.Empty;
-            string s = Regex.Replace(name, @"\(\d+\)", string.Empty);
-            s = Regex.Replace(s, @"(?i)\b(btn|button|bt|txt|text|img|image|obj|go|ui|panel|prefab|clone)\b", " ");
+            string s = ParensNum.Replace(name, string.Empty);
+            s = NoiseWords1.Replace(s, " ");
             s = s.Replace('_', ' ').Replace('-', ' ').Replace('.', ' ');
             // Split camelCase and PascalCase, and letters from digits.
-            s = Regex.Replace(s, @"(?<=[a-z])(?=[A-Z])", " ");
-            s = Regex.Replace(s, @"(?<=[A-Z])(?=[A-Z][a-z])", " ");
-            s = Regex.Replace(s, @"(?<=[A-Za-z])(?=\d)", " ");
-            s = Regex.Replace(s, @"(?i)\b(btn|button|bt|txt|text|img|image|obj|go|ui|clone)\b", " ");
+            s = CamelSplit1.Replace(s, " ");
+            s = CamelSplit2.Replace(s, " ");
+            s = LetterDigitSplit.Replace(s, " ");
+            s = NoiseWords2.Replace(s, " ");
             s = WhitespaceRegex.Replace(s, " ").Trim();
             if (s.Length == 0) return string.Empty;
             return CultureInfo.InvariantCulture.TextInfo.ToLower(s);
-        }
-
-        /// <summary>Collapses "Text. . ." style repetition that comes from joining several labels.</summary>
-        public static string TidyPunctuation(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return string.Empty;
-            return RepeatedPunctuation.Replace(s, "$1");
         }
     }
 }

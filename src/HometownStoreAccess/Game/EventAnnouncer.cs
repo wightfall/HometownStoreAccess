@@ -26,6 +26,7 @@ namespace HometownStoreAccess.Game
         private static GamePhase _lastPhase;
         private static string _lastGuideKey;
         private static bool _rush, _ended, _storageFull;
+        private static bool? _lastAlwaysShowInfo;
         // The time-of-day word the screen shows while the shop is open (its text key), once seen.
         private static string _dayWord;
 
@@ -68,12 +69,23 @@ namespace HometownStoreAccess.Game
             TutorialNotes.Clear();
             _deliveryCount = -1;
             _truckShown = false;
+            _lastPhase = default;
             _rush = _ended = _storageFull = false;
+            _lastAlwaysShowInfo = null;
             _dayWord = null;
             _lastGuideKey = null;
             _weather = null;
             _weatherStrength = -1;
+            _cashQuietFrame = -1;
+            _cashQuietWhich = null;
+            AngryEmojiPatch.Reset();
             UnmetWishes.Clear();
+        }
+
+        public static void ClearBuildingCaches()
+        {
+            ShelfCounts.Clear();
+            MachineDone.Clear();
         }
 
         public static void Update()
@@ -119,9 +131,14 @@ namespace HometownStoreAccess.Game
         {
             ModSettings s = Plugin.Settings;
             bool open = gc.CurrentGamePhase == GamePhase.Noon;
+            bool hasStorage = false;
             foreach (BuildingObject b in BuildingSystem.Instance.allBuildings)
             {
-                if (b is ShelfObject shelf)
+                if (b is StorageObject)
+                {
+                    hasStorage = true;
+                }
+                else if (b is ShelfObject shelf)
                 {
                     int id = shelf.GetInstanceID();
                     // (A slot locked to a kind of goods stays when it sells out: count the filled ones.)
@@ -150,7 +167,7 @@ namespace HometownStoreAccess.Game
             DeliveryObject truck = UI.SceneCache.Get<DeliveryObject>();
             bool shown = truck != null && truck.isVisible && delivery > 0;
             bool newMorning = gc.CurrentGamePhase == GamePhase.Morning && _lastPhase != GamePhase.Morning;
-            if (_deliveryCount >= 0 && shown && !_truckShown && !newMorning)
+            if (_deliveryCount >= 0 && shown && !_truckShown && !newMorning && s.AnnounceStock.Value)
             {
                 SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
             }
@@ -159,9 +176,21 @@ namespace HometownStoreAccess.Game
             _deliveryCount = delivery;
 
             Inventory st = ResourceManager.Instance.storage;
-            bool full = st.ItemList.Count >= st.slotLimit && st.slotLimit > 0 && BuildingSystem.Instance.allBuildings.Any(x => x is StorageObject);
-            if (full && !_storageFull) SpeechService.Say(Loc.Get("storage_full"), false, MsgCategory.Shop);
+            bool full = st.ItemList.Count >= st.slotLimit && st.slotLimit > 0 && hasStorage;
+            if (full && !_storageFull && s.AnnounceStock.Value) SpeechService.Say(Loc.Get("storage_full"), false, MsgCategory.Shop);
             _storageFull = full;
+
+            // Alt double-tap toggles alwaysShowInfo (customer/employee floating labels).
+            GlobeOption opt = GlobeOption.Instance;
+            if (opt != null)
+            {
+                bool info = opt.alwaysShowInfo;
+                if (_lastAlwaysShowInfo.HasValue && info != _lastAlwaysShowInfo.Value)
+                {
+                    SpeechService.Say(Loc.Get(info ? "info_overlay_on" : "info_overlay_off"), true, MsgCategory.Notices);
+                }
+                _lastAlwaysShowInfo = info;
+            }
 
             TimeControl tc = TimeControl.Instance;
             if (tc != null && open)
@@ -201,6 +230,7 @@ namespace HometownStoreAccess.Game
         private static void PollTutorial()
         {
             if (!Plugin.Settings.AnnounceTutorial.Value) return;
+            if (GameControl.Instance != null && GameControl.Instance.IsPlayedTutorial) return;
             // Mod key hints for the tutorial step, spoken once the step's dialog has finished.
             bool dialogOpen = GameProgressionControl.Instance != null && GameProgressionControl.Instance.GetDialogPanelActiveSelf();
             if (!dialogOpen)
@@ -297,7 +327,7 @@ namespace HometownStoreAccess.Game
             {
                 case GamePhase.Morning:
                     SpeechService.Say(Hints.Add(Loc.Get("phase_morning_begin", TimeControl.Instance.DayPlayerPlay), "hint_morning"), false, MsgCategory.Events);
-                    if (ResourceManager.Instance.delivery.ItemList.Count > 0)
+                    if (ResourceManager.Instance.delivery.ItemList.Count > 0 && Plugin.Settings.AnnounceStock.Value)
                     {
                         SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
                     }
@@ -356,6 +386,11 @@ namespace HometownStoreAccess.Game
 
         private static void Prefix(CustomerObject __instance, out CustomerObject __state)
         {
+            if (Plugin.Settings == null || !Plugin.Settings.AnnounceGoodsTaken.Value)
+            {
+                __state = null;
+                return;
+            }
             __state = Current;
             Current = __instance;
         }
@@ -363,7 +398,7 @@ namespace HometownStoreAccess.Game
         // Also when the game's turn throws: the exception goes on as it was.
         private static System.Exception Finalizer(System.Exception __exception, CustomerObject __state)
         {
-            Current = __state;
+            if (Current != null || __state != null) Current = __state;
             return __exception;
         }
     }
@@ -398,6 +433,8 @@ namespace HometownStoreAccess.Game
         // The game sets the angry face up several times as the customer turns to leave: each customer
         // is said once (by its object, for a few seconds).
         private static readonly Dictionary<int, float> Said = new Dictionary<int, float>();
+
+        public static void Reset() => Said.Clear();
 
         private static void Postfix(FloatingEmoji __instance, string customerState)
         {
@@ -447,7 +484,7 @@ namespace HometownStoreAccess.Game
         private static void Prefix(CustomerObject customer, out (int value, string items, string name, bool quiet) __state)
         {
             __state = (0, string.Empty, string.Empty, false);
-            if (customer == null || customer.focusToCashier) return;
+            if (customer == null || customer.focusToCashier || customer.inventoryBasket == null) return;
             int value = Mathf.RoundToInt(customer.inventoryBasket.CalculateAllItemsValue());
             // The sale message says the new money itself. Not when the customer brings an event: its
             // reward, paid out first, might be the same amount, and both changes are then said as usual.
@@ -477,12 +514,15 @@ namespace HometownStoreAccess.Game
             yield return AccessTools.Method(typeof(MessageBoxPanel), nameof(MessageBoxPanel.SentLevelUpMessage));
         }
 
-        private static void Prefix(MessageBoxPanel __instance, out int __state) => __state = __instance.messageParent.childCount;
+        private static void Prefix(MessageBoxPanel __instance, out int __state) =>
+            __state = __instance != null && __instance.messageParent != null ? __instance.messageParent.childCount : int.MaxValue;
 
-        private static void Postfix(MessageBoxPanel __instance, Customer complainCustomer, int __state)
+        private static void Postfix(MessageBoxPanel __instance, Customer complainCustomer, int __state, System.Reflection.MethodBase __originalMethod)
         {
-            if (!Plugin.Settings.AnnounceCustomerMessages.Value) return;
-            if (__instance.messageParent.childCount <= __state) return;
+            // Trust level-ups bypass the game's own message-box toggle so sighted players always see them.
+            bool isLevelUp = __originalMethod != null && __originalMethod.Name == nameof(MessageBoxPanel.SentLevelUpMessage);
+            if (!isLevelUp && !Plugin.Settings.AnnounceCustomerMessages.Value) return;
+            if (__instance == null || __instance.messageParent == null || __instance.messageParent.childCount <= __state) return;
             Transform last = __instance.messageParent.GetChild(__instance.messageParent.childCount - 1);
             var row = last.GetComponent<ContentMessage>();
             // The row shows the customer's name and their line separately; read only the line.
@@ -493,16 +533,11 @@ namespace HometownStoreAccess.Game
         }
     }
 
-    [HarmonyPatch(typeof(UIPanelManager), nameof(UIPanelManager.SavingTextPopup))]
-    internal static class SavingPatch
-    {
-        private static void Postfix() => SpeechService.Say(Loc.Get("saving"), false, MsgCategory.Events);
-    }
-
     [HarmonyPatch(typeof(EventJournalManager), nameof(EventJournalManager.AddJournal), typeof(Journal))]
     internal static class JournalAddedPatch
     {
-        private static void Prefix(EventJournalManager __instance, Journal journal, out bool __state) => __state = journal != null && !__instance.CurrentJournals.Contains(journal);
+        private static void Prefix(EventJournalManager __instance, Journal journal, out bool __state) =>
+            __state = __instance != null && journal != null && !__instance.CurrentJournals.Contains(journal) && !__instance.DoneJournals.Contains(journal);
 
         private static void Postfix(Journal journal, bool __state)
         {
@@ -510,8 +545,83 @@ namespace HometownStoreAccess.Game
         }
     }
 
+    /// <summary>Announces when an active event journal completes its conditions.</summary>
+    [HarmonyPatch(typeof(EventJournalManager), nameof(EventJournalManager.CheckJournalCondition), new System.Type[0])]
+    internal static class JournalCompletedPatch
+    {
+        private static void Prefix(EventJournalManager __instance, out List<Journal> __state)
+        {
+            __state = __instance != null && __instance.CurrentJournals != null && __instance.CurrentJournals.Count > 0
+                ? new List<Journal>(__instance.CurrentJournals)
+                : null;
+        }
+
+        private static void Postfix(EventJournalManager __instance, List<Journal> __state)
+        {
+            if (__state == null || __instance == null || __instance.CurrentJournals == null) return;
+            foreach (Journal j in __state)
+            {
+                if (j != null && j.showToPlayer && !__instance.CurrentJournals.Contains(j))
+                {
+                    SpeechService.Say(Loc.Get("journal_completed", GameText.Name(j)), false, MsgCategory.Events);
+                }
+            }
+        }
+    }
+
+    /// <summary>Employee work activity (restocking shelves, returning leftovers, starting work, going home).</summary>
+    [HarmonyPatch(typeof(EmployeeObject), "ShowFloatingText")]
+    internal static class EmployeeActivityPatch
+    {
+        private static void Postfix(EmployeeObject __instance, Item item, string amountText, Color color)
+        {
+            if (Plugin.Settings == null || !Plugin.Settings.AnnounceEmployees.Value) return;
+            if (__instance == null || __instance.EmployeeID == null || item == null || string.IsNullOrEmpty(amountText)) return;
+            string qty = amountText.TrimStart('+', '-');
+            string emp = GameText.Name(__instance.EmployeeID);
+            string itemName = GameText.Name(item);
+            if (color == Color.green)
+            {
+                SpeechService.Say(Loc.Get("emp_restocked", emp, qty, itemName), false, MsgCategory.Shop);
+            }
+            else if (color == Color.white)
+            {
+                SpeechService.Say(Loc.Get("emp_returned", emp, qty, itemName), false, MsgCategory.Shop);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(EmployeeManager), "Spawn")]
+    internal static class EmployeeSpawnPatch
+    {
+        private static void Postfix(EmployeeProfile profile)
+        {
+            if (Plugin.Settings == null || !Plugin.Settings.AnnounceEmployees.Value) return;
+            if (profile == null || profile.employeeID == null) return;
+            AccessibilityRoot root = AccessibilityRoot.Instance;
+            if (root != null && (!root.InGame || Time.unscaledTime - root.SceneLoadedAt < 2f)) return;
+            SpeechService.Say(Loc.Get("emp_started", GameText.Name(profile.employeeID)), false, MsgCategory.Shop);
+        }
+    }
+
+    [HarmonyPatch(typeof(EmployeeObject), nameof(EmployeeObject.SendHome))]
+    internal static class EmployeeLeavePatch
+    {
+        private static void Prefix(EmployeeObject __instance, out bool __state) =>
+            __state = __instance != null && !__instance.IsGoingHome && __instance.EmployeeID != null;
+
+        private static void Postfix(EmployeeObject __instance, bool __state)
+        {
+            if (!__state || Plugin.Settings == null || !Plugin.Settings.AnnounceEmployees.Value) return;
+            if (__instance == null || !__instance.IsGoingHome) return;
+            AccessibilityRoot root = AccessibilityRoot.Instance;
+            if (root != null && (!root.InGame || Time.unscaledTime - root.SceneLoadedAt < 2f)) return;
+            SpeechService.Say(Loc.Get("emp_going_home", GameText.Name(__instance.EmployeeID)), false, MsgCategory.Shop);
+        }
+    }
+
     /// <summary>
-    /// The shop grows when the game really upgrades it. Since game 1.7.12 StoreLevelUp only queues the
+    /// The shop grows when the game really upgrades it. Since game 0.7.12 StoreLevelUp only queues the
     /// upgrade (when you agree to it); DoStoreLevelUp does it, as the day's summary opens: it raises the
     /// level, puts every building back into the blueprints and plays the upgrade sound.
     /// </summary>
@@ -521,6 +631,7 @@ namespace HometownStoreAccess.Game
         private static void Postfix(StoreManager __instance)
         {
             FloorCursor.Reset();
+            EventAnnouncer.ClearBuildingCaches();
             // The day's summary opens right after: it is read after this message instead of cutting it off.
             UI.ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
             if (cm != null && (cm.Current == null || cm.Current.Id != "summary")) cm.GentleNextEntry = true;
@@ -545,18 +656,32 @@ namespace HometownStoreAccess.Game
     [HarmonyPatch(typeof(TradePanel), nameof(TradePanel.CheckOut))]
     internal static class TradeCheckoutPatch
     {
-        private static void Prefix(out int __state)
+        private static void Prefix(TradePanel __instance, out (int cash, bool empty) __state)
         {
-            __state = ResourceManager.Instance.cash;
+            bool empty = __instance != null
+                && (__instance.basketItem == null || __instance.basketItem.Count == 0)
+                && (__instance.basketShelf == null || __instance.basketShelf.Count == 0);
+            __state = (ResourceManager.Instance.cash, empty);
             // The purchase message says what is left: not the payment again.
-            EventAnnouncer.QuietCash(a => a < 0);
+            if (!empty) EventAnnouncer.QuietCash(a => a < 0);
         }
 
-        private static void Postfix(int __state)
+        private static void Postfix((int cash, bool empty) __state)
         {
             EventAnnouncer.ClearCashQuiet();
-            int spent = __state - ResourceManager.Instance.cash;
-            if (spent > 0) SpeechService.Say(Loc.Get("trade_bought", spent, ResourceManager.Instance.cash), true, MsgCategory.Sales);
+            if (__state.empty)
+            {
+                AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
+                AudioCues.Play(Cue.Edge);
+                SpeechService.Say(Loc.Get("trade_basket_empty"), true, MsgCategory.Notices);
+                return;
+            }
+            int spent = __state.cash - ResourceManager.Instance.cash;
+            if (spent > 0)
+            {
+                AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
+                SpeechService.Say(Loc.Get("trade_bought", spent, ResourceManager.Instance.cash), true, MsgCategory.Sales);
+            }
         }
     }
 }

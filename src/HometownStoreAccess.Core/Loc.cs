@@ -27,8 +27,6 @@ namespace HometownStoreAccess.Core
 
         public static string Language => _language;
 
-        public static event Action LanguageChanged;
-
         /// <summary>Built-in languages plus every language added by a translation file.</summary>
         public static IEnumerable<string> AvailableLanguages => SupportedLanguages.Concat(External.Keys.Where(k => !SupportedLanguages.Contains(k, StringComparer.OrdinalIgnoreCase)));
 
@@ -60,7 +58,6 @@ namespace HometownStoreAccess.Core
             string lang = NormalizeLanguage(localeCode);
             if (lang == _language) return;
             _language = lang;
-            LanguageChanged?.Invoke();
         }
 
         /// <summary>
@@ -90,11 +87,10 @@ namespace HometownStoreAccess.Core
             }
             External[code] = kept;
             if (!string.IsNullOrWhiteSpace(displayName)) ExternalNames[code] = displayName.Trim();
-            LanguageChanged?.Invoke();
             return left;
         }
 
-        private static readonly System.Text.RegularExpressions.Regex Placeholder = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?:[,:][^}]*)?\}");
+        private static readonly System.Text.RegularExpressions.Regex Placeholder = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?:[,:][^}]*)?\}", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         /// <summary>The numbers of a text's placeholders, sorted, each once ("{1} of {0}, {0}" gives "0,1").</summary>
         public static string PlaceholderSet(string text)

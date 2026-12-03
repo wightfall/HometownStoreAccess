@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace HometownStoreAccess.UI
@@ -8,24 +9,23 @@ namespace HometownStoreAccess.UI
     /// <summary>
     /// Caches lookups of scene objects (including inactive ones) until the scene changes. Searching the
     /// whole scene is slow, and screens check whether they are open every frame, so a lookup that finds
-    /// nothing is only repeated after a short wait instead of on every frame.
+    /// nothing backs off exponentially (3s -> 10s -> 30s) instead of stuttering every few seconds.
     /// </summary>
     internal static class SceneCache
     {
-        // How long a lookup that found nothing is trusted before the scene is searched again. A search
-        // of the game scene takes 20-50 ms, so a miss must not be repeated often (it would stutter).
-        private const float NameMissRetry = 3f;
-        private const float TypeMissRetry = 1f;
-        // An empty list (scene not ready yet) is gathered again after this; a full one is kept until the
-        // next scene loads (the panels it is used for are part of the scene, never created later).
-        private const float EmptyListRetry = 2f;
+        private static readonly float[] NameBackoff = { 3f, 10f, 30f };
+        private static readonly float[] TypeBackoff = { 1f, 5f, 20f };
+        private const float EmptyListRetry = 3f;
 
-        private static readonly Dictionary<string, GameObject> ByName = new Dictionary<string, GameObject>();
-        private static readonly Dictionary<string, float> NameMissUntil = new Dictionary<string, float>();
+        private static readonly Dictionary<string, GameObject> ByName = new Dictionary<string, GameObject>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, float> NameMissUntil = new Dictionary<string, float>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, int> NameMissCount = new Dictionary<string, int>(StringComparer.Ordinal);
         private static readonly Dictionary<Type, Object> ByType = new Dictionary<Type, Object>();
         private static readonly Dictionary<Type, float> TypeMissUntil = new Dictionary<Type, float>();
+        private static readonly Dictionary<Type, int> TypeMissCount = new Dictionary<Type, int>();
         private static readonly Dictionary<Type, Array> Lists = new Dictionary<Type, Array>();
         private static readonly Dictionary<Type, float> ListUntil = new Dictionary<Type, float>();
+        private static readonly List<GameObject> RootBuffer = new List<GameObject>(32);
 
         /// <summary>Number of full scene searches since the scene loaded (for the perf command).</summary>
         public static int Searches { get; private set; }
@@ -34,8 +34,10 @@ namespace HometownStoreAccess.UI
         {
             ByName.Clear();
             NameMissUntil.Clear();
+            NameMissCount.Clear();
             ByType.Clear();
             TypeMissUntil.Clear();
+            TypeMissCount.Clear();
             Lists.Clear();
             ListUntil.Clear();
             Searches = 0;
@@ -48,15 +50,51 @@ namespace HometownStoreAccess.UI
             float now = Time.unscaledTime;
             if (NameMissUntil.TryGetValue(name, out float until) && now < until) return null;
             Searches++;
-            GameObject found = null;
-            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (t.name == name && t.gameObject.scene.IsValid()) { found = t.gameObject; break; }
-            }
+            GameObject found = FindInLoadedScenes(name);
             ByName[name] = found;
-            if (found == null) NameMissUntil[name] = now + NameMissRetry;
-            else NameMissUntil.Remove(name);
+            if (found == null)
+            {
+                NameMissCount.TryGetValue(name, out int misses);
+                float wait = NameBackoff[Math.Min(misses, NameBackoff.Length - 1)];
+                NameMissCount[name] = misses + 1;
+                NameMissUntil[name] = now + wait;
+            }
+            else
+            {
+                NameMissUntil.Remove(name);
+                NameMissCount.Remove(name);
+            }
             return found;
+        }
+
+        private static GameObject FindInLoadedScenes(string name)
+        {
+            int count = SceneManager.sceneCount;
+            for (int i = 0; i < count; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (!scene.isLoaded) continue;
+                RootBuffer.Clear();
+                scene.GetRootGameObjects(RootBuffer);
+                for (int r = 0; r < RootBuffer.Count; r++)
+                {
+                    GameObject hit = FindInTree(RootBuffer[r].transform, name);
+                    if (hit != null) return hit;
+                }
+            }
+            return null;
+        }
+
+        private static GameObject FindInTree(Transform t, string name)
+        {
+            if (t.name == name) return t.gameObject;
+            int n = t.childCount;
+            for (int i = 0; i < n; i++)
+            {
+                GameObject hit = FindInTree(t.GetChild(i), name);
+                if (hit != null) return hit;
+            }
+            return null;
         }
 
         /// <summary>The scene's component (or object) of type <typeparamref name="T"/>, active or not.</summary>
@@ -69,8 +107,18 @@ namespace HometownStoreAccess.UI
             Searches++;
             T found = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
             ByType[type] = found;
-            if (found == null) TypeMissUntil[type] = now + TypeMissRetry;
-            else TypeMissUntil.Remove(type);
+            if (found == null)
+            {
+                TypeMissCount.TryGetValue(type, out int misses);
+                float wait = TypeBackoff[Math.Min(misses, TypeBackoff.Length - 1)];
+                TypeMissCount[type] = misses + 1;
+                TypeMissUntil[type] = now + wait;
+            }
+            else
+            {
+                TypeMissUntil.Remove(type);
+                TypeMissCount.Remove(type);
+            }
             return found;
         }
 
@@ -105,18 +153,16 @@ namespace HometownStoreAccess.UI
             Lists.Clear();
             ListUntil.Clear();
             TypeMissUntil.Clear();
+            TypeMissCount.Clear();
             NameMissUntil.Clear();
+            NameMissCount.Clear();
         }
 
-        /// <summary>Finds a direct or nested child by name under a parent (including inactive).</summary>
+        /// <summary>Finds a direct or nested child by name under a parent (including inactive), without allocating arrays.</summary>
         public static GameObject FindChild(GameObject parent, string name)
         {
             if (parent == null) return null;
-            foreach (Transform t in parent.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == name) return t.gameObject;
-            }
-            return null;
+            return FindInTree(parent.transform, name);
         }
     }
 }

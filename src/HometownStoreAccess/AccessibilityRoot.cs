@@ -24,8 +24,6 @@ namespace HometownStoreAccess
         private string _sceneName = string.Empty;
         private float _sceneConfiguredAt;
 
-        public string SceneName => _sceneName;
-
         /// <summary>When the current scene finished loading (unscaled time).</summary>
         public float SceneLoadedAt { get; private set; } = -100f;
         public bool InGame => _sceneName == SceneSetup.GameScene;
@@ -95,6 +93,10 @@ namespace HometownStoreAccess
             global::HometownStoreAccess.Contexts.Overlay.Reset();
             EventAnnouncer.Reset();
             FloorCursor.Reset();
+            FloorScanner.Reset();
+            AudioCues.Reset();
+            Patches.SaveFlow.Reset();
+            DialogContext.ResetCaches();
             FloorContext.ToolbarOpen = false;
             _sceneConfiguredAt = -1f;
             if (scene.name == SceneSetup.GameScene)
@@ -105,7 +107,7 @@ namespace HometownStoreAccess
             else
             {
                 // Back in the menus: the game session's messages and conversation are over.
-                SpeechService.History.Clear();
+                SpeechService.ClearHistory();
                 SpeechService.Recall.Clear();
             }
         }
@@ -122,6 +124,7 @@ namespace HometownStoreAccess
                 Controller.Update();
                 ModInput.BeginFrame();
                 UI.UiUtil.TickPendingClick();
+                Audio.AudioCues.Tick();
                 Perf.Stop("controller", t);
                 if (Plugin.Settings.TestHooks.Value) DebugCommands.Poll();
                 t = Perf.Start();

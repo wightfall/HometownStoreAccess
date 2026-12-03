@@ -15,7 +15,7 @@ namespace HometownStoreAccess.Game
     /// </summary>
     internal static class FloorScanner
     {
-        public enum Category { All, Shelves, ShelvesWithRoom, StorageAndMachines, Cashiers, Decorations, Customers, FreeSpots, Delivery }
+        public enum Category { All, Shelves, ShelvesWithRoom, StorageAndMachines, Cashiers, Decorations, Customers, Employees, FreeSpots, Delivery }
 
         private static readonly Category[] Order = (Category[])System.Enum.GetValues(typeof(Category));
         private static Category _category = Category.All;
@@ -25,7 +25,13 @@ namespace HometownStoreAccess.Game
         // The Customers category's order at the last step (to go on after a customer who has left).
         private static List<string> _lastOrder = new List<string>();
 
-        public static Category Current => _category;
+        public static void Reset()
+        {
+            _category = Category.All;
+            _lastKey = null;
+            _lastX = _lastY = 0;
+            _lastOrder.Clear();
+        }
 
         private struct Target
         {
@@ -39,6 +45,7 @@ namespace HometownStoreAccess.Game
 
         public static void ChangeCategory(int direction)
         {
+            FloorCursor.Refresh();
             int i = System.Array.IndexOf(Order, _category);
             int next = ChoiceStep.Step(i, Order.Length, direction, UI.NavSettings.Wrap, out bool atEdge);
             if (atEdge)
@@ -198,6 +205,17 @@ namespace HometownStoreAccess.Game
                     if (row == null) continue;
                     x = FloorNav.Clamp(row, x);
                     list.Add(new Target { Key = "cust:" + c.GetInstanceID(), X = x, Y = row.Y, Label = Contexts.CustomerInfo.Describe(c, false) });
+                }
+            }
+            if (_category == Category.All || _category == Category.Employees)
+            {
+                foreach (EmployeeObject emp in StoreFloor.EmployeesOnScreen())
+                {
+                    int x = StoreFloor.CellXOf(emp.transform.position);
+                    FloorRow row = FloorCursor.Floor.RowOfWorld(emp.transform.position) ?? FloorCursor.Row;
+                    if (row == null) continue;
+                    x = FloorNav.Clamp(row, x);
+                    list.Add(new Target { Key = "emp:" + emp.GetInstanceID(), X = x, Y = row.Y, Label = GameText.EmployeeSummary(emp) });
                 }
             }
             // Customers alone: in the order they came in (they walk about, see Step).

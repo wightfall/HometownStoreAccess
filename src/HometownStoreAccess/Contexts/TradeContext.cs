@@ -182,14 +182,17 @@ namespace HometownStoreAccess.Contexts
 
         private static (int stock, float price, int inBasket) Data(TradePanel p, Item item, Building shelf)
         {
+            if (p == null || p.locationProfile == null) return (0, 0f, 0);
             if (item != null)
             {
-                TradeItemSet s = p.locationProfile.currentItemList.FirstOrDefault(x => x.item == item);
-                p.basketItem.TryGetValue(item, out int n);
+                TradeItemSet s = p.locationProfile.currentItemList != null ? p.locationProfile.currentItemList.FirstOrDefault(x => x.item == item) : null;
+                int n = 0;
+                if (p.basketItem != null) p.basketItem.TryGetValue(item, out n);
                 return (s != null ? s.amount : 0, s != null ? s.pricePerUnit : 0f, n);
             }
-            TradeShelfSet ss = p.locationProfile.currentShelfList.FirstOrDefault(x => x.shelf == shelf);
-            p.basketShelf.TryGetValue(shelf, out int m);
+            TradeShelfSet ss = p.locationProfile.currentShelfList != null ? p.locationProfile.currentShelfList.FirstOrDefault(x => x.shelf == shelf) : null;
+            int m = 0;
+            if (p.basketShelf != null) p.basketShelf.TryGetValue(shelf, out m);
             return (ss != null ? ss.amount : 0, ss != null ? ss.pricePerUnit : 0f, m);
         }
 

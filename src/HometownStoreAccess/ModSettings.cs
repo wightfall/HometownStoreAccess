@@ -22,6 +22,8 @@ namespace HometownStoreAccess
         public readonly ConfigEntry<bool> AnnounceAchievements;
         public readonly ConfigEntry<bool> AnnounceWeather;
         public readonly ConfigEntry<bool> AnnounceTimeOfDay;
+        public readonly ConfigEntry<bool> AnnounceAutoSave;
+        public readonly ConfigEntry<bool> AnnounceEmployees;
         public readonly ConfigEntry<bool> KeyHints;
         public readonly ConfigEntry<bool> AnnounceCustomersLeaving;
 
@@ -73,7 +75,7 @@ namespace HometownStoreAccess
             AnnounceSales = config.Bind("Announcements", "Sales", true, "Announce money received when a customer pays at the cashier.");
             ShowUnmetWishes = config.Bind("Announcements", "UnmetWishes", true, "Gather the goods customers asked for and did not find during the shop day (the game's \"why don't you have...\" lines): a line on the map and \"asked for\" on a shop's goods, for the evening's shopping.");
             AnnounceGoodsTaken = config.Bind("Announcements", "GoodsTaken", false, "Say the red text the game shows when a customer takes goods from a shelf (\"-2 Candy\"). Can be chatty; the sale at the cashier is said either way.");
-            AnnounceStock = config.Bind("Announcements", "Stock", true, "Announce when a shelf runs empty while the shop is open.");
+            AnnounceStock = config.Bind("Announcements", "Stock", true, "Announce empty shelves, storage full, deliveries arriving and finished machines.");
             AnnounceCustomerMessages = config.Bind("Announcements", "CustomerMessages", true, "Read customer speech bubbles from the message box.");
             AnnounceCashChanges = config.Bind("Announcements", "CashChanges", false, "Announce every change of cash (can be chatty).");
             ReadDialogAutomatically = config.Bind("Announcements", "ReadDialog", true, "Read story dialog lines automatically as they appear.");
@@ -86,6 +88,8 @@ namespace HometownStoreAccess
             KeyHints = config.Bind("Announcements", "KeyHints", true, "Say how to use a screen: the key hints in messages (\"press N to go to the map\"), when a screen opens, and in the Ctrl+I details. F1 and the key list always list every key.");
             AnnounceWeather = config.Bind("Announcements", "Weather", true, "Say when rain or fog starts, changes or stops (the game rolls the weather every morning). The T key says the weather either way.");
             AnnounceTimeOfDay = config.Bind("Announcements", "TimeOfDay", true, "Say the time of day the screen shows while the shop is open when it changes (Daylight, then Evening shortly before closing time). The T key says it either way.");
+            AnnounceAutoSave = config.Bind("Announcements", "AutoSave", true, "Say when the game autosaves (manual saves and save failures are always announced).");
+            AnnounceEmployees = config.Bind("Announcements", "Employees", true, "Announce employees starting work, restocking shelves, returning leftovers and going home.");
 
             AudioCues = config.Bind("Audio", "Cues", true, "Play positional audio cues for the shop floor cursor, placement, customers and menus.");
             MenuSounds = config.Bind("Audio", "MenuSounds", true, "Play short sounds when moving through menus, wrapping around and reaching the edge of a list.");
@@ -133,9 +137,18 @@ namespace HometownStoreAccess
                 string after = entry.GetSerializedValue();
                 // (BepInEx keeps the old value, without an error, when the text does not fit the option.)
                 if (after == before && !string.Equals(before, value, System.StringComparison.OrdinalIgnoreCase)) return null;
+                SyncSideEffects(def.Key);
                 return def.Section + "." + def.Key + " = " + after;
             }
             return null;
+        }
+
+        private void SyncSideEffects(string key)
+        {
+            if (string.Equals(key, "LogSpeech", System.StringComparison.OrdinalIgnoreCase)) Speech.SpeechService.LogSpeech = LogSpeech.Value;
+            else if (string.Equals(key, "Verbose", System.StringComparison.OrdinalIgnoreCase)) Log.DebugEnabled = DebugLogging.Value;
+            else if (string.Equals(key, "Backend", System.StringComparison.OrdinalIgnoreCase)) Speech.SpeechService.SetPreferred(SpeechBackend.Value);
+            else if (string.Equals(key, "ModLanguage", System.StringComparison.OrdinalIgnoreCase)) GameLanguage.SyncModLanguage();
         }
 
         /// <summary>Puts every option (except the developer ones) back to its default value.</summary>
