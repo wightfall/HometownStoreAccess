@@ -48,8 +48,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.3."). Beside
-it, the read-only **What's new in version 1.5.3** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.4."). Beside
+it, the read-only **What's new in version 1.5.4** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead.
 
 The installer works offline, as the mod is built in. It installs BepInEx only when it is missing and

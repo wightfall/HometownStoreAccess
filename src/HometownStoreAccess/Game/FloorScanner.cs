@@ -164,7 +164,7 @@ namespace HometownStoreAccess.Game
                     if (cell.Kind == CellKind.Special)
                     {
                         if (_category == Category.All || _category == Category.Delivery)
-                            list.Add(new Target { Key = "delivery", X = cell.X, Y = row.Y, Label = Loc.Get("delivery_truck") });
+                            list.Add(new Target { Key = "delivery", X = cell.X, Y = row.Y, Label = GameText.DeliverySummary(floor.Delivery) });
                         continue;
                     }
                     if (cell.Occupant != null)

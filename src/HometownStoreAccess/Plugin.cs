@@ -14,7 +14,7 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.3";
+        public const string Version = "1.5.4";
 
         internal static ModSettings Settings { get; private set; }
         internal static string PluginDirectory { get; private set; }

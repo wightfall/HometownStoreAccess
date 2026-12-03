@@ -27,24 +27,33 @@ namespace HometownStoreAccess.Patches
         /// <summary>Loads the English tables used as fallback; nothing to do while English is selected.</summary>
         public static void PreloadEnglish()
         {
-            EnglishTables.Clear();
             Locale en = English;
-            if (en == null || IsEnglishSelected()) return;
+            if (en == null || IsEnglishSelected())
+            {
+                EnglishTables.Clear();
+                return;
+            }
+            int reloaded = 0;
             foreach (LocalizationTable t in Enum.GetValues(typeof(LocalizationTable)))
             {
                 string name = t.GetTableName();
+                if (EnglishTables.TryGetValue(name, out StringTable existing) && existing != null && existing.Count > 0) continue;
                 try
                 {
                     var op = LocalizationSettings.StringDatabase.GetTableAsync(name, en);
                     StringTable table = op.IsDone ? op.Result : op.WaitForCompletion();
-                    if (table != null) EnglishTables[name] = table;
+                    if (table != null)
+                    {
+                        EnglishTables[name] = table;
+                        reloaded++;
+                    }
                 }
                 catch (Exception e)
                 {
                     Log.Debug("English table " + name + " not loaded: " + e.Message);
                 }
             }
-            Log.Debug("Loaded " + EnglishTables.Count + " English tables for the game text fallback");
+            if (reloaded > 0) Log.Debug("Loaded " + reloaded + " English tables (" + EnglishTables.Count + " cached) for the game text fallback");
             // Names read before may have missed their English fallback.
             Game.GameText.ForgetTexts();
         }
@@ -79,7 +88,7 @@ namespace HometownStoreAccess.Patches
                 string key = tableEntryReference.ResolveKeyName(enTable.SharedData);
                 if (string.IsNullOrEmpty(key)) return;
 
-                if (LanguageFiles.TryGetUnplaced(enTable.TableCollectionName, key, out string translated))
+                if (LanguageFiles.TryGetActiveGameText(enTable.TableCollectionName, key, out string translated))
                 {
                     __result = Format(translated, arguments);
                     return;
@@ -163,7 +172,7 @@ namespace HometownStoreAccess.Patches
             try
             {
                 string tableName = tableEnum.GetTableName();
-                if (LanguageFiles.TryGetUnplaced(tableName, key, out string translated))
+                if (LanguageFiles.TryGetActiveGameText(tableName, key, out string translated))
                 {
                     __result = translated;
                     return;
@@ -205,7 +214,7 @@ namespace HometownStoreAccess.Patches
             if (!string.IsNullOrEmpty(__result) && !__result.StartsWith("Key '", StringComparison.Ordinal) && !__result.StartsWith("Table '", StringComparison.Ordinal)) return;
             try
             {
-                if (LanguageFiles.TryGetUnplaced(table, key, out string translated))
+                if (LanguageFiles.TryGetActiveGameText(table, key, out string translated))
                 {
                     __result = translated;
                     return;

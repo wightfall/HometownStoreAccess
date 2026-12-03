@@ -130,6 +130,17 @@ namespace HometownStoreAccess.Game
             return Loc.Get("slots_used", inv.ItemList.Count, inv.slotLimit);
         }
 
+        /// <summary>Short description of the delivery truck and its contents, for cursor walking and scanner jumps.</summary>
+        public static string DeliverySummary(DeliveryObject d)
+        {
+            Inventory delivery = ResourceManager.Instance != null ? ResourceManager.Instance.delivery : null;
+            if (d != null && delivery != null && delivery.ItemList.Count > 0)
+            {
+                return Loc.Get("delivery_has_items", Contents(delivery));
+            }
+            return TextCleaner.Join(", ", Loc.Get("delivery_truck"), Loc.Get("delivery_empty"));
+        }
+
         /// <summary>Short description of a placed building for cursor movement.</summary>
         public static string BuildingSummary(BuildingObject b)
         {
