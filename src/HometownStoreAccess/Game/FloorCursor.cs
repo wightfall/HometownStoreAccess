@@ -153,11 +153,7 @@ namespace HometownStoreAccess.Game
             var parts = new List<string>();
             if (c.Kind == CellKind.Special)
             {
-                DeliveryObject d = Floor.Delivery;
-                parts.Add(Loc.Get("delivery_truck"));
-                parts.Add(d != null && ResourceManager.Instance.delivery.ItemList.Count > 0
-                    ? Loc.Get("delivery_has_items", GameText.Contents(ResourceManager.Instance.delivery))
-                    : Loc.Get("delivery_empty"));
+                parts.Add(GameText.DeliverySummary(Floor.Delivery));
             }
             else
             {

@@ -28,20 +28,21 @@ namespace HometownStoreAccess
         private static readonly Dictionary<string, LangFile> GameFiles = new Dictionary<string, LangFile>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, DateTime> Stamps = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<(StringTable table, string key, string original, bool added)> Applied = new List<(StringTable, string, string, bool)>();
-        // Entries of the active translation whose table the game does not ship for the selected locale
-        // (the demo has no Japanese or Chinese MainMenu table, for example). GameTextFallbackPatch serves them.
-        // Keyed by table name -> entry key so lookups never allocate "table/key".
-        private static readonly Dictionary<string, Dictionary<string, string>> Unplaced = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        // Entries of the active translation keyed by table name -> entry key so fallback lookups never
+        // allocate "table/key". Includes both tables missing from the locale (ja/zh MainMenu) and tables
+        // Unity ships empty or reloads later (e.g. id MainMenu).
+        private static readonly Dictionary<string, Dictionary<string, string>> ActiveEntries = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        private static int _activeEntryCount;
         private static int _unplacedCount;
 
-        public static bool TryGetUnplaced(string tableName, string key, out string text)
+        public static bool TryGetActiveGameText(string tableName, string key, out string text)
         {
-            if (_unplacedCount == 0 || tableName == null || key == null)
+            if (_activeEntryCount == 0 || tableName == null || key == null)
             {
                 text = null;
                 return false;
             }
-            if (Unplaced.TryGetValue(tableName, out Dictionary<string, string> entries))
+            if (ActiveEntries.TryGetValue(tableName, out Dictionary<string, string> entries))
             {
                 return entries.TryGetValue(key, out text);
             }
@@ -427,7 +428,8 @@ namespace HometownStoreAccess
                 else e.Value = original;
             }
             Applied.Clear();
-            Unplaced.Clear();
+            ActiveEntries.Clear();
+            _activeEntryCount = 0;
             _unplacedCount = 0;
             string lang = ActiveGameTextLanguage();
             if (lang != null && GameFiles.TryGetValue(lang, out LangFile file))
@@ -439,6 +441,14 @@ namespace HometownStoreAccess
                     if (slash <= 0 || slash == kv.Key.Length - 1) continue;
                     string tableName = kv.Key.Substring(0, slash);
                     string key = kv.Key.Substring(slash + 1);
+                    if (!ActiveEntries.TryGetValue(tableName, out Dictionary<string, string> activeMap))
+                    {
+                        activeMap = new Dictionary<string, string>(StringComparer.Ordinal);
+                        ActiveEntries[tableName] = activeMap;
+                    }
+                    if (!activeMap.ContainsKey(key)) _activeEntryCount++;
+                    activeMap[key] = kv.Value;
+
                     if (!tables.TryGetValue(tableName, out StringTable table))
                     {
                         try { table = LocalizationSettings.StringDatabase.GetTable(tableName); }
@@ -447,13 +457,7 @@ namespace HometownStoreAccess
                     }
                     if (table == null)
                     {
-                        if (!Unplaced.TryGetValue(tableName, out Dictionary<string, string> map))
-                        {
-                            map = new Dictionary<string, string>(StringComparer.Ordinal);
-                            Unplaced[tableName] = map;
-                        }
-                        if (!map.ContainsKey(key)) _unplacedCount++;
-                        map[key] = kv.Value;
+                        _unplacedCount++;
                         continue;
                     }
                     StringTableEntry entry = table.GetEntry(key);
