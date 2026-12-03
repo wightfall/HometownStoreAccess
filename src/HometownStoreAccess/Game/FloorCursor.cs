@@ -170,6 +170,11 @@ namespace HometownStoreAccess.Game
                 List<CustomerObject> customers = Floor.CustomersAt(Row, c.X);
                 if (customers.Count == 1) parts.Add(Loc.Get("customer_here", GameText.CustomerName(customers[0])));
                 else if (customers.Count > 1) parts.Add(Loc.Get("customers_here", customers.Count));
+                List<EmployeeObject> employees = Floor.EmployeesAt(Row, c.X);
+                foreach (EmployeeObject emp in employees)
+                {
+                    parts.Add(GameText.EmployeeSummary(emp));
+                }
             }
             parts.Add(Loc.Get("cell_position", Row.Cells.IndexOf(c) + 1, Row.Cells.Count));
             return TextCleaner.Join(", ", parts.ToArray());

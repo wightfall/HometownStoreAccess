@@ -30,7 +30,12 @@ namespace HometownStoreAccess.Installer
     {
         public const string Repository = "wightfall/HometownStoreAccess";
         public const string LatestApi = "https://api.github.com/repos/" + Repository + "/releases/latest";
+        public const string TrustedDownloadPrefix = "https://github.com/" + Repository + "/releases/download/";
         public const string InstallerAssetName = "HometownStoreAccessInstaller.exe";
+
+        /// <summary>True when an update download URL points to this repository's GitHub releases.</summary>
+        public static bool IsTrustedDownloadUrl(string url) =>
+            !string.IsNullOrEmpty(url) && url.StartsWith(TrustedDownloadPrefix, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Extracts tag, notes and the installer download link from the API JSON (no JSON library needed).</summary>
         public static ReleaseInfo Parse(string json)
@@ -105,8 +110,12 @@ namespace HometownStoreAccess.Installer
         /// <summary>-1, 0 or 1 as <paramref name="a"/> is lower, the same or higher; null when either is not a version.</summary>
         public static int? Compare(string a, string b)
         {
-            if (!TryParse(a, out Version va) || !TryParse(b, out Version vb)) return null;
-            return Math.Sign(Normalize(va).CompareTo(Normalize(vb)));
+            if (!TryParse(a, out Version va, out bool preA) || !TryParse(b, out Version vb, out bool preB)) return null;
+            int cmp = Normalize(va).CompareTo(Normalize(vb));
+            if (cmp != 0) return Math.Sign(cmp);
+            // Final release (1.5.0) is newer than its pre-release (1.5.0-beta).
+            if (preA != preB) return preA ? -1 : 1;
+            return 0;
         }
 
         // 1.5 and 1.5.0 are the same version.
@@ -131,16 +140,25 @@ namespace HometownStoreAccess.Installer
             return c > 0 ? InstallAction.Update : c == 0 ? InstallAction.Reinstall : InstallAction.InstallOlder;
         }
 
-        private static bool TryParse(string s, out Version v)
+        private static bool TryParse(string s, out Version v) => TryParse(s, out v, out _);
+
+        private static bool TryParse(string s, out Version v, out bool isPrerelease)
         {
             v = null;
+            isPrerelease = false;
             string n = NormalizeVersion(s);
             int dash = n.IndexOfAny(new[] { '-', '+', ' ' });
-            if (dash > 0) n = n.Substring(0, dash);
+            if (dash > 0)
+            {
+                isPrerelease = n[dash] == '-';
+                n = n.Substring(0, dash);
+            }
             if (n.Length == 0) return false;
             if (n.IndexOf('.') < 0) n += ".0";
             return Version.TryParse(n, out v);
         }
+
+        private static readonly Regex MarkdownLink = new Regex(@"\[([^\]]+)\]\([^\)]+\)", RegexOptions.Compiled);
 
         /// <summary>Release notes as separate lines for the line-by-line "what's new" box.</summary>
         public static List<string> NoteLines(string notes)
@@ -156,7 +174,7 @@ namespace HometownStoreAccess.Installer
                     if (string.Equals(l, "Install", StringComparison.OrdinalIgnoreCase)) break;
                 }
                 if (l.StartsWith("- ", StringComparison.Ordinal) || l.StartsWith("* ", StringComparison.Ordinal)) l = l.Substring(2);
-                l = l.Replace("**", string.Empty).Replace("`", string.Empty);
+                l = MarkdownLink.Replace(l, "$1").Replace("**", string.Empty).Replace("`", string.Empty);
                 if (l.Length > 0) lines.Add(l);
             }
             return lines;
@@ -169,6 +187,7 @@ namespace HometownStoreAccess.Installer
         public static void SetValue(string path, string section, string key, string value)
         {
             var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path)) : new List<string>();
+            if (lines.Count > 0 && lines[0].Length > 0 && lines[0][0] == '\uFEFF') lines[0] = lines[0].Substring(1);
             int sectionStart = -1;
             for (int i = 0; i < lines.Count; i++)
             {
@@ -196,9 +215,14 @@ namespace HometownStoreAccess.Installer
                         break;
                     }
                 }
-                if (!done) lines.Insert(insertAt, key + " = " + value);
+                if (!done)
+                {
+                    while (insertAt > sectionStart + 1 && string.IsNullOrWhiteSpace(lines[insertAt - 1])) insertAt--;
+                    lines.Insert(insertAt, key + " = " + value);
+                }
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
         }
 

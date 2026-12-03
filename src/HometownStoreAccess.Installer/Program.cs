@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -107,8 +108,17 @@ namespace HometownStoreAccess.Installer
                 return copy;
             }
             string dir = AppDomain.CurrentDomain.BaseDirectory;
-            string zip = Directory.GetFiles(dir, "HometownStoreAccess-*.zip").OrderByDescending(f => f).FirstOrDefault();
+            string zip = Directory.GetFiles(dir, "HometownStoreAccess-*.zip")
+                .OrderByDescending(f => ExtractZipVersion(f), Comparer<string>.Create((a, b) => UpdateInfo.Compare(a, b) ?? string.CompareOrdinal(a, b)))
+                .FirstOrDefault();
             return zip != null ? File.OpenRead(zip) : null;
+        }
+
+        private static string ExtractZipVersion(string path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path) ?? string.Empty;
+            const string prefix = "HometownStoreAccess-";
+            return name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? name.Substring(prefix.Length) : name;
         }
 
         /// <summary>The release notes of the version this installer carries, or null (a build without them).</summary>
@@ -123,15 +133,22 @@ namespace HometownStoreAccess.Installer
 
         public static string PayloadVersion()
         {
-            using (Stream s = OpenPayload())
+            try
             {
-                if (s == null) return null;
-                using (var zip = new System.IO.Compression.ZipArchive(s))
+                using (Stream s = OpenPayload())
                 {
-                    var entry = zip.GetEntry(ModInstaller.PluginFolder + "/" + ModInstaller.VersionFile);
-                    if (entry == null) return null;
-                    using (var r = new StreamReader(entry.Open())) return r.ReadToEnd().Trim();
+                    if (s == null) return null;
+                    using (var zip = new System.IO.Compression.ZipArchive(s))
+                    {
+                        var entry = zip.GetEntry(ModInstaller.PluginFolder + "/" + ModInstaller.VersionFile);
+                        if (entry == null) return null;
+                        using (var r = new StreamReader(entry.Open())) return r.ReadToEnd().Trim();
+                    }
                 }
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 

@@ -27,9 +27,6 @@ namespace HometownStoreAccess.Input
         // one Ctrl+Enter, and X's Shift+Enter does not turn a D-pad Right into Shift+Right.
         private static readonly List<PendingKey> _pending = new List<PendingKey>();
 
-        /// <summary>True while an input field has keyboard focus: mod hotkeys must stay quiet.</summary>
-        public static bool TextEntryActive { get; set; }
-
         /// <param name="noFallback">An item without that alternative action does nothing (a controller hold:
         /// held a little too long, X must not do what A does).</param>
         public static void Inject(KeyCode key, bool shift = false, bool ctrl = false, bool alt = false, bool noFallback = false)
@@ -89,11 +86,6 @@ namespace HometownStoreAccess.Input
         public static bool Down(KeyCode key)
         {
             return UnityEngine.Input.GetKeyDown(key) || _injectedDown.Contains(key);
-        }
-
-        public static bool Held(KeyCode key)
-        {
-            return UnityEngine.Input.GetKey(key);
         }
 
         /// <summary>The injected key of this frame must not fall back to an item's main action.</summary>

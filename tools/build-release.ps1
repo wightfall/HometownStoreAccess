@@ -87,6 +87,11 @@ Copy-Item (Join-Path $root "README.md") (Join-Path $plugin "README.txt")
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $plugin "LICENSE.txt")
 Copy-Item (Join-Path $root "THIRD-PARTY-NOTICES.md") (Join-Path $plugin "THIRD-PARTY-NOTICES.txt")
 Copy-Item (Join-Path $root "docs\TRANSLATING.md") (Join-Path $plugin "lang\README.txt")
+$docsOut = Join-Path $plugin "docs"
+New-Item -ItemType Directory -Force $docsOut | Out-Null
+foreach ($m in @("manual-en.html", "manual-th.html")) {
+    Copy-Item (Join-Path $root "docs\$m") $docsOut
+}
 New-Item -ItemType Directory -Force (Join-Path $plugin "translations") | Out-Null
 Get-ChildItem (Join-Path $root "translations") -Filter "*.game.txt" | ForEach-Object { Copy-Item $_.FullName (Join-Path $plugin "translations") }
 Copy-Item (Join-Path $root "lib\prism\LICENSE-prism-MPL-2.0.txt") $licenses
@@ -119,7 +124,7 @@ Write-Host "Wrote $zipPath"
 # Installer with the zip embedded, and this version's release notes for its What's new box
 $notes = Join-Path $root "docs\release-notes\$version.md"
 if (-not (Test-Path $notes)) { throw "Release notes missing: $notes" }
-Invoke-Dotnet (@("build", "src\HometownStoreAccess.Installer\HometownStoreAccess.Installer.csproj", "-c", "Release", "-nologo", "-p:ReleaseZip=$zipPath", "-p:WhatsNew=$notes") + $extra)
+Invoke-Dotnet (@("build", "src\HometownStoreAccess.Installer\HometownStoreAccess.Installer.csproj", "-t:Rebuild", "-c", "Release", "-nologo", "-p:ReleaseZip=$zipPath", "-p:WhatsNew=$notes") + $extra)
 $exe = Join-Path $root "src\HometownStoreAccess.Installer\bin\Release\net472\HometownStoreAccessInstaller.exe"
 Copy-Item $exe $dist -Force
 Write-Host "Wrote $(Join-Path $dist 'HometownStoreAccessInstaller.exe')"
@@ -128,5 +133,5 @@ $sums = @(
     "$(Get-Sha256 $zipPath)  HometownStoreAccess-$version.zip",
     "$(Get-Sha256 (Join-Path $dist 'HometownStoreAccessInstaller.exe'))  HometownStoreAccessInstaller.exe"
 )
-[IO.File]::WriteAllLines((Join-Path $dist "SHA256SUMS.txt"), $sums)
+[IO.File]::WriteAllText((Join-Path $dist "SHA256SUMS.txt"), ($sums -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 $sums | ForEach-Object { Write-Host $_ }

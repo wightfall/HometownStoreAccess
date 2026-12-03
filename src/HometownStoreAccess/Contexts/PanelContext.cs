@@ -33,7 +33,7 @@ namespace HometownStoreAccess.Contexts
 
         public override string Id => _id;
         public override int Priority => _priority;
-        public override GameObject Root => SafeRoot();
+        public GameObject Root => SafeRoot();
 
         public override bool IsActive()
         {
@@ -113,6 +113,7 @@ namespace HometownStoreAccess.Contexts
         private readonly Func<TMPro.TMP_Text> _message;
         private readonly Func<UnityEngine.UI.Button[]> _buttons;
         private readonly string _titleKey;
+        private string _lastRawMessage;
         private string _lastMessage;
 
         public PopupContext(string id, int priority, string titleKey, Func<GameObject> root, Func<TMPro.TMP_Text> message, Func<UnityEngine.UI.Button[]> buttons)
@@ -141,13 +142,17 @@ namespace HometownStoreAccess.Contexts
 
         public override string Intro()
         {
-            _lastMessage = MessageText();
+            _lastRawMessage = RawMessage();
+            _lastMessage = TextCleaner.Clean(_lastRawMessage);
             return _lastMessage;
         }
 
         public override void Tick()
         {
-            string m = MessageText();
+            string raw = RawMessage();
+            if (raw == _lastRawMessage) return;
+            _lastRawMessage = raw;
+            string m = TextCleaner.Clean(raw);
             if (m != _lastMessage)
             {
                 _lastMessage = m;
@@ -175,11 +180,13 @@ namespace HometownStoreAccess.Contexts
             yield return Loc.Get("help_popup");
         }
 
-        private string MessageText()
+        private string RawMessage()
         {
             var t = Safe(_message);
-            return t != null ? TextCleaner.Clean(t.text) : string.Empty;
+            return t != null ? (t.text ?? string.Empty) : string.Empty;
         }
+
+        private string MessageText() => TextCleaner.Clean(RawMessage());
 
         private static T Safe<T>(Func<T> f) where T : class
         {

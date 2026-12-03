@@ -14,6 +14,8 @@ namespace HometownStoreAccess.UI
     internal static class TextEntry
     {
         private static TMP_InputField _field;
+        private static UnityEngine.GameObject _lastSelected;
+        private static TMP_InputField _lastSelectedField;
         private static string _lastText = string.Empty;
         private static float _finishedAt = -10f;
 
@@ -37,7 +39,6 @@ namespace HometownStoreAccess.UI
         public static void Update()
         {
             TMP_InputField focused = FindFocused();
-            ModInput.TextEntryActive = focused != null;
             if (focused != _field)
             {
                 if (_field != null && focused == null)
@@ -71,9 +72,19 @@ namespace HometownStoreAccess.UI
         private static TMP_InputField FindFocused()
         {
             EventSystem es = EventSystem.current;
-            if (es == null || es.currentSelectedGameObject == null) return null;
-            var field = es.currentSelectedGameObject.GetComponent<TMP_InputField>();
-            return field != null && field.isFocused ? field : null;
+            UnityEngine.GameObject selected = es != null ? es.currentSelectedGameObject : null;
+            if (selected == null)
+            {
+                _lastSelected = null;
+                _lastSelectedField = null;
+                return null;
+            }
+            if (!ReferenceEquals(selected, _lastSelected))
+            {
+                _lastSelected = selected;
+                _lastSelectedField = selected.GetComponent<TMP_InputField>();
+            }
+            return _lastSelectedField != null && _lastSelectedField.isFocused ? _lastSelectedField : null;
         }
     }
 }

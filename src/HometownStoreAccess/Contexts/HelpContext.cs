@@ -36,6 +36,7 @@ namespace HometownStoreAccess.Contexts
         {
             Open = Kind.None;
             InputGuard.HoldUntilReleased(KeyCode.Escape);
+            AudioCues.Play(Cue.Close);
             SpeechService.Say(Loc.Get("help_closed"), true);
         }
 
@@ -79,6 +80,7 @@ namespace HometownStoreAccess.Contexts
         public override bool HeadingItems => true;
         public override bool StartsOnHeading => true;
         public override bool ResetFocusOnEnter => true;
+        public override bool NeedsPeriodicRebuild => false;
         public override bool IsActive() => Overlay.Open == Overlay.Kind.KeyList;
         public override string Title() => Hints.Add(Loc.Get("ctx_keys"), "hint_key_list");
 
@@ -146,6 +148,7 @@ namespace HometownStoreAccess.Contexts
         public override int Priority => 1001;
         public override bool HeadingItems => true;
         public override bool StartsOnHeading => true;
+        public override bool NeedsPeriodicRebuild => false;
         public override bool IsActive() => Overlay.Open == Overlay.Kind.Settings;
         public override string Title() => Loc.Get("ctx_mod_settings");
         public override string Intro() => Hints.Get("hint_settings");
@@ -179,6 +182,8 @@ namespace HometownStoreAccess.Contexts
             items.Add(Toggle(s.AnnounceAchievements, "set_achievements", ann));
             items.Add(Toggle(s.AnnounceWeather, "set_weather", ann));
             items.Add(Toggle(s.AnnounceTimeOfDay, "set_time_of_day", ann));
+            items.Add(Toggle(s.AnnounceAutoSave, "set_autosave", ann));
+            items.Add(Toggle(s.AnnounceEmployees, "set_employees", ann));
             items.Add(Toggle(s.KeyHints, "set_key_hints", ann));
 
             string audio = Loc.Get("set_group_audio");
@@ -379,6 +384,7 @@ namespace HometownStoreAccess.Contexts
     internal static class InputGuard
     {
         private static readonly System.Collections.Generic.HashSet<UnityEngine.KeyCode> Held = new System.Collections.Generic.HashSet<UnityEngine.KeyCode>();
+        private static readonly System.Collections.Generic.List<UnityEngine.KeyCode> ReleaseBuffer = new System.Collections.Generic.List<UnityEngine.KeyCode>();
 
         public static bool BlockGame => Overlay.IsOpen || Held.Count > 0;
 
@@ -387,12 +393,12 @@ namespace HometownStoreAccess.Contexts
         public static void LateUpdate()
         {
             if (Held.Count == 0) return;
-            var release = new System.Collections.Generic.List<UnityEngine.KeyCode>();
+            ReleaseBuffer.Clear();
             foreach (UnityEngine.KeyCode k in Held)
             {
-                if (!UnityEngine.Input.GetKey(k) && !UnityEngine.Input.GetKeyUp(k) && !UnityEngine.Input.GetKeyDown(k)) release.Add(k);
+                if (!UnityEngine.Input.GetKey(k) && !UnityEngine.Input.GetKeyUp(k) && !UnityEngine.Input.GetKeyDown(k)) ReleaseBuffer.Add(k);
             }
-            foreach (UnityEngine.KeyCode k in release) Held.Remove(k);
+            for (int i = 0; i < ReleaseBuffer.Count; i++) Held.Remove(ReleaseBuffer[i]);
         }
     }
 }

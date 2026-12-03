@@ -98,6 +98,13 @@ namespace HometownStoreAccess.Contexts
                 else if (b != null) text = GameText.BuildingDetails(b);
                 else text = FloorCursor.Describe();
                 text = TextCleaner.Join(". ", text, CustomerInfo.AtCursor());
+                if (FloorCursor.Row != null)
+                {
+                    foreach (EmployeeObject emp in FloorCursor.Floor.EmployeesAt(FloorCursor.Row, FloorCursor.X))
+                    {
+                        text = TextCleaner.Join(". ", text, GameText.EmployeeDetails(emp));
+                    }
+                }
                 SpeechService.Say(text, true);
                 return true;
             }
@@ -264,15 +271,31 @@ namespace HometownStoreAccess.Contexts
         public override int Priority => 40;
         public override bool UsesListNavigation => !_floorMode && !Placement.Active;
 
-        private static BuildingPanel Panel => UIPanelManager.Instance != null && UIPanelManager.Instance.buildingPanelGameObject != null
-            ? UIPanelManager.Instance.buildingPanelGameObject.GetComponent<BuildingPanel>() : null;
+        private GameObject _cachedPanelGo;
+        private BuildingPanel _cachedPanel;
+
+        private BuildingPanel Panel
+        {
+            get
+            {
+                GameObject go = UIPanelManager.Instance != null ? UIPanelManager.Instance.buildingPanelGameObject : null;
+                if (go == null) return null;
+                if (go != _cachedPanelGo || _cachedPanel == null)
+                {
+                    _cachedPanelGo = go;
+                    _cachedPanel = go.GetComponent<BuildingPanel>();
+                }
+                return _cachedPanel;
+            }
+        }
 
         public override bool IsActive()
         {
             GameControl gc = GameControl.Instance;
             if (gc == null) return false;
-            BuildingPanel p = Panel;
-            return gc.CurrentGameplayMode != GameplayMode.Default || (p != null && p.gameObject.activeInHierarchy);
+            if (gc.CurrentGameplayMode != GameplayMode.Default) return true;
+            GameObject go = UIPanelManager.Instance != null ? UIPanelManager.Instance.buildingPanelGameObject : null;
+            return go != null && go.activeInHierarchy;
         }
 
         public override void OnExit()

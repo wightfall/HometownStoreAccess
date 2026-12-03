@@ -23,15 +23,10 @@ namespace HometownStoreAccess.Speech
         private static bool _initialized;
         private static string _preferredBackend = "Auto";
 
-        public static readonly SpeechBuffer Buffer = new SpeechBuffer(historyLimit: 200);
+        public static readonly SpeechBuffer Buffer = new SpeechBuffer(historyLimit: 0);
 
         public static string BackendName { get; private set; } = "none";
-        public static bool Available => _backend != IntPtr.Zero;
         public static bool LogSpeech { get; set; } = true;
-        public static bool Muted { get; set; }
-
-        /// <summary>Raised (main thread) for every utterance actually sent; used by tests and the debug log.</summary>
-        public static event Action<string, bool> Spoken;
 
         public static void Initialize(string pluginDirectory, string preferredBackend)
         {
@@ -99,10 +94,10 @@ namespace HometownStoreAccess.Speech
         }
 
         /// <summary>Picks the configured backend, or the best available one ("Auto").</summary>
-        public static void SelectBackend(bool announce) => SelectBackend(announce, false);
+        public static void SelectBackend(bool announce) => SelectBackend(announce, false, announceFailure: announce);
 
         /// <param name="replace">Use the newly made backend even when it is the same kind as the current one.</param>
-        private static void SelectBackend(bool announce, bool replace)
+        private static void SelectBackend(bool announce, bool replace, bool announceFailure = false)
         {
             if (_ctx == IntPtr.Zero) return;
             IntPtr chosen = IntPtr.Zero;
@@ -138,7 +133,7 @@ namespace HometownStoreAccess.Speech
                 if (same && !replace)
                 {
                     PrismNative.prism_backend_free(chosen);
-                    if (announce && preferredFailed) Say(Loc.Get("speech_backend_unavailable", _preferredBackend, BackendName), true);
+                    if (announceFailure && preferredFailed) Say(Loc.Get("speech_backend_unavailable", _preferredBackend, BackendName), true);
                     return;
                 }
                 PrismNative.prism_backend_free(_backend);
@@ -206,11 +201,15 @@ namespace HometownStoreAccess.Speech
         public static void Say(string text, bool interrupt = true, MsgCategory category = MsgCategory.All)
         {
             if (string.IsNullOrEmpty(text)) return;
-            Buffer.Add(text, interrupt);
             string clean = TextCleaner.Clean(text);
-            if (clean.Length > 0 && clean != _lastLogged && (HistoryEnabled == null || HistoryEnabled()))
+            if (clean.Length == 0) return;
+            Buffer.AddCleaned(clean, interrupt);
+            float now = UnityEngine.Time.unscaledTime;
+            bool isImmediateDuplicate = clean == _lastLogged && now - _lastLoggedAt < 1.0f;
+            if (!isImmediateDuplicate && (HistoryEnabled == null || HistoryEnabled()))
             {
                 _lastLogged = clean;
+                _lastLoggedAt = now;
                 History.Add(clean, category);
             }
         }
@@ -218,19 +217,21 @@ namespace HometownStoreAccess.Speech
         /// <summary>Categorised history of everything spoken (reviewed with , . [ ]).</summary>
         public static readonly MessageLog History = new MessageLog();
 
+        /// <summary>Clears the message history and duplicate-suppression state.</summary>
+        public static void ClearHistory()
+        {
+            History.Clear();
+            _lastLogged = null;
+            _lastLoggedAt = -10f;
+        }
+
         /// <summary>Whether spoken messages are kept in the history now: only while playing.</summary>
         public static Func<bool> HistoryEnabled;
 
         /// <summary>The latest conversation, for Backslash and Shift+Backslash inside it.</summary>
         public static readonly StoryRecall Recall = new StoryRecall();
         private static string _lastLogged;
-
-        /// <summary>Speaks immediately (bypassing the frame buffer). Use sparingly.</summary>
-        public static void SayNow(string text, bool interrupt = true)
-        {
-            Buffer.Add(text, interrupt);
-            Flush(UnityEngine.Time.realtimeSinceStartup);
-        }
+        private static float _lastLoggedAt = -10f;
 
         /// <summary>Speaks text without recording it in the history (used while reviewing the history).</summary>
         public static void SpeakReview(string text)
@@ -239,20 +240,13 @@ namespace HometownStoreAccess.Speech
             Send(TextCleaner.Clean(text), true);
         }
 
-        public static void Stop()
-        {
-            Buffer.ClearPending();
-            if (_backend == IntPtr.Zero) return;
-            try { PrismNative.prism_backend_stop(_backend); } catch { }
-        }
-
         /// <summary>Main-thread pump: handles backend reselection and flushes the frame buffer.</summary>
         public static void Update(double now)
         {
             bool replace = Interlocked.Exchange(ref _replaceRequested, 0) == 1;
             if (Interlocked.Exchange(ref _reselectRequested, 0) == 1 || replace)
             {
-                SelectBackend(true, replace);
+                SelectBackend(true, replace, announceFailure: false);
             }
             Flush(now);
         }
@@ -269,8 +263,7 @@ namespace HometownStoreAccess.Speech
             if (string.IsNullOrEmpty(text)) return;
             if (LogSpeech) Log.Info("[Speech" + (interrupt ? "!" : "") + "] " + text);
             Diagnostics.TestTrace.Speech(text);
-            try { Spoken?.Invoke(text, interrupt); } catch (Exception e) { Log.Warn("Spoken handler failed: " + e.Message); }
-            if (Muted || _backend == IntPtr.Zero) return;
+            if (_backend == IntPtr.Zero) return;
             try
             {
                 int err = PrismNative.prism_backend_output(_backend, PrismNative.Utf8Z(text), interrupt);

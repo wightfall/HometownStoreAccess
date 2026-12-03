@@ -43,6 +43,8 @@ namespace HometownStoreAccess.Game
         public static string Description(Building b) => b == null ? string.Empty : Cached(b, 1, () => Safe(() => b.detailsKey.GetDescription(b.name, LanguageControl.CurrentLanguage), string.Empty));
         public static string Name(Customer c) => c == null ? "?" : Cached(c, 0, () => Safe(() => c.detailsKey.GetName(c.name, LanguageControl.CurrentLanguage), c.name));
         public static string Description(Customer c) => c == null ? string.Empty : Cached(c, 1, () => Safe(() => c.detailsKey.GetDescription(c.name, LanguageControl.CurrentLanguage), string.Empty));
+        public static string Name(Employee e) => e == null ? "?" : Cached(e, 0, () => Safe(() => e.detailsKey.GetName(e.name, LanguageControl.CurrentLanguage), e.name));
+        public static string Description(Employee e) => e == null ? string.Empty : Cached(e, 1, () => Safe(() => e.detailsKey.GetDescription(e.name, LanguageControl.CurrentLanguage), string.Empty));
         public static string Name(LocationTrade l) => l == null ? "?" : Cached(l, 0, () => Safe(() => l.detailsKey.GetName(l.name), l.name));
         public static string Description(LocationTrade l) => l == null ? string.Empty : Cached(l, 1, () => Safe(() => l.detailsKey.GetDescription(l.name), string.Empty));
         public static string Name(CraftingRecipe r)
@@ -102,7 +104,6 @@ namespace HometownStoreAccess.Game
         public static string VehicleName(Vehicle v) => Safe(() => LocalizationManager.GetString(Table("Vehicle_Name"), v.ToString()), v.ToString());
 
         public static string Money(int amount) => Loc.Get("money_baht", amount);
-        public static string Money(float amount) => Loc.Get("money_baht", Mathf.RoundToInt(amount));
 
         public static string Stack(ItemSlotData s) => s == null || s.ID == null ? "?" : Loc.Get("item_stack", Name(s.ID), s.currentAmount);
 
@@ -280,6 +281,57 @@ namespace HometownStoreAccess.Game
         }
 
         public static string CustomerName(CustomerObject c) => c?.customerProfile?.customerID != null ? Name(c.customerProfile.customerID) : "?";
+
+        public static string EmployeeStateText(EmployeeObject e)
+        {
+            if (e == null) return string.Empty;
+            switch (e.CurrentState)
+            {
+                case global::EmployeeState.Idle: return Loc.Get("emp_state_idle");
+                case global::EmployeeState.GoToStorage: return Loc.Get("emp_state_go_storage");
+                case global::EmployeeState.PickUp: return Loc.Get("emp_state_pickup");
+                case global::EmployeeState.GoToShelf: return Loc.Get("emp_state_go_shelf");
+                case global::EmployeeState.DropOnShelf: return Loc.Get("emp_state_drop");
+                case global::EmployeeState.GoReturn: return Loc.Get("emp_state_go_return");
+                case global::EmployeeState.ReturnToStorage: return Loc.Get("emp_state_return");
+                case global::EmployeeState.GoHome: return Loc.Get("emp_state_go_home");
+                default: return e.CurrentState.ToString();
+            }
+        }
+
+        public static string EmployeeSummary(EmployeeObject e)
+        {
+            if (e == null || e.EmployeeID == null) return string.Empty;
+            string name = Name(e.EmployeeID);
+            string state = EmployeeStateText(e);
+            string hand = EmployeeHandText(e);
+            return TextCleaner.Join(", ", name, state, hand);
+        }
+
+        public static string EmployeeDetails(EmployeeObject e)
+        {
+            if (e == null || e.EmployeeID == null) return string.Empty;
+            Employee id = e.EmployeeID;
+            return TextCleaner.Join(". ",
+                Name(id),
+                Description(id),
+                EmployeeStateText(e),
+                EmployeeHandText(e),
+                Loc.Get("emp_stats", id.walkSpeed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), id.runSpeed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), id.rateOfWork, id.power));
+        }
+
+        private static string EmployeeHandText(EmployeeObject e)
+        {
+            List<ItemSlotData> items = e.Profile?.handItems;
+            if (items == null || items.Count == 0) return null;
+            var parts = new List<string>(items.Count);
+            foreach (ItemSlotData slot in items)
+            {
+                if (slot != null && slot.ID != null && slot.currentAmount > 0)
+                    parts.Add(Loc.Get("item_stack", Name(slot.ID), slot.currentAmount));
+            }
+            return parts.Count > 0 ? Loc.Get("emp_carrying", string.Join(", ", parts.ToArray())) : null;
+        }
 
         /// <summary>
         /// The game's TimeControl.ReachedEndOfTime() without its side effect: the first time that returns true

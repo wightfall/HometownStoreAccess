@@ -29,7 +29,7 @@ namespace HometownStoreAccess.Core
             return list;
         }
 
-        private static readonly System.Text.RegularExpressions.Regex NameTimes = new System.Text.RegularExpressions.Regex(@"^(.+?) x(\d+)$");
+        private static readonly System.Text.RegularExpressions.Regex NameTimes = new System.Text.RegularExpressions.Regex(@"^(.+?) x(\d+)$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         /// <summary>"Candy x3" as "Candy: 3" (the "x" is read as a letter). For a reward's item or building line.</summary>
         public static string Quantity(string text)

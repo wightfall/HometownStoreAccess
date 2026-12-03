@@ -12,6 +12,7 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
 - Mod loader: [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6 (installed for you)
 - Languages: English, Thai, Japanese, Indonesian and Traditional Chinese for both the mod and the
   game, and any other language through translation files ([how to translate](docs/TRANSLATING.md))
+- Complete player manuals (offline HTML, screen-reader friendly): [English manual](docs/manual-en.html) | [คู่มือภาษาไทย (Thai manual)](docs/manual-th.html)
 
 ## Contents
 
@@ -47,8 +48,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.0."). Beside
-it, the read-only **What's new in version 1.5.0** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.3."). Beside
+it, the read-only **What's new in version 1.5.3** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead.
 
 The installer works offline, as the mod is built in. It installs BepInEx only when it is missing and
@@ -86,7 +87,7 @@ HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/laun
 
 Start the game from Steam. When the mod has loaded you hear "Hometown Store Access loaded. Press F1
 for help." The mod skips the game's logo intro, so the main menu follows a moment later (turn this
-off with **Skip the logo intro** in the settings).
+off with **Skip the logo intro and shorten the loading fade** in the settings).
 
 - **F1** tells you the keys for the screen you are on.
 - **Shift+F1** opens the key list: every key the mod uses, by section, one line at a time. It also
@@ -177,6 +178,11 @@ save; Cancel keeps it. Changing the name, or opening the name box again, starts 
 always warns before it overwrites a save. (In the game itself the warning stays armed after Cancel,
 and the next Confirm overwrites without one; the mod fixes that.)
 
+Manual saves, autosaves, deletions, and any save/rename/delete/load failures (including invalid file
+names or disk errors) are announced in every language, queued so the refreshed save list never cuts
+them off. Turn off autosave notices with **Autosave notices** in the mod settings; manual saves and
+failures are always announced.
+
 ### Message history keys
 
 | Key | Action |
@@ -226,7 +232,7 @@ time. The mod says the new word when it changes ("Evening"), and T says it at an
 quiet about it, turn off **Time of day while the shop is open** in the mod settings.
 
 When an event upgrades your shop, the game does it as the day's summary opens (since version
-1.7.12; agreeing to it only books it). You hear "Your shop grew to level 2" then, before the summary:
+0.7.12; agreeing to it only books it). You hear "Your shop grew to level 2" then, before the summary:
 every building goes back into your blueprints, to be placed again in the bigger shop.
 
 Many events in the demo have no name in any language (the game's event journal shows an empty
@@ -280,7 +286,7 @@ once).
 | Enter, Escape (while placing) | Place it, or cancel |
 | Tab | Switch between the blueprint list and the floor |
 | Enter (on the floor) | Lift a building to move it |
-| Delete (on the floor) | Put a building back into your blueprints |
+| Delete, Backspace (on the floor) | Put a building back into your blueprints |
 | M (Ctrl+M in the list) | Toggle move mode |
 | B (Ctrl+B in the list) | Close build mode (the Close item in the tools section does the same) |
 
@@ -309,11 +315,14 @@ plain ones in your language (Default, Cat, Frozen), the others by their own name
 I on the shop floor, and Ctrl+I in build mode, describe a building like the game's tooltip: name,
 description, size, value, and what a shelf holds.
 
-The Customers panel lists your regular customers. Since game version 1.7.12 it also has pages: Page
-Down goes to them, Customer groups and Employees, and Enter shows a page. The demo has no employees
-yet, so that page says so. Ctrl+I on a customer also says how many looks the page shows them in, one
-picture each ("Looks: 4"). The page shows the looks a customer starts with: new looks from a reward
-are not added to it.
+The Customers panel lists your regular customers. Since game version 0.7.12 it also has pages: Page
+Down goes to them, Customer groups and Employees, and Enter shows a page. Each employee shows their
+stats and a Working toggle (when no employees are unlocked yet, the page says so). On the shop floor,
+employees appear in the **Employees** and **Everything** scanner categories with their state and
+carried items, and employee activity (starting work, restocking, returning leftovers, going home) is
+announced live (toggle with **Employee activity** in F5). Ctrl+I on a customer also says how many
+looks the page shows them in, one picture each ("Looks: 4"). The page shows the looks a customer
+starts with: new looks from a reward are not added to it.
 
 The character collection says each character's number, so the ones not met yet ("Character 3: not
 met yet") can be told apart. Game bug: in the demo the collection's entries have no pictures, so the
@@ -375,11 +384,11 @@ These two keys work only during a conversation. On a controller, hold the left t
 
 Each place also says when it has an event from the event journal or is new, and a road sign says
 when the area it leads to has such a place, like the game's markers on the map. (An event that asks
-for money is marked only once you have that much, as the game does since version 1.7.12.) A place's details
+for money is marked only once you have that much, as the game does since version 0.7.12.) A place's details
 also name its events ("Events here: Event at Temple").
 
 End of the day finishes the evening. The map section at the end of the list has your travel points,
-the phase and your money (the map shows them since game 1.7.12), what you bought today, End of the day, Close map and
+the phase and your money (the map shows them since game 0.7.12), what you bought today, End of the day, Close map and
 the map's own buttons (customers, event journal, daily summary, settings, all stock). When customers
 told you during the day that they could not find something (their "why don't you have...?" line
 in the message box), a line after what you bought gathers it, the most asked for first
@@ -413,7 +422,7 @@ The screen has these sections, and Page Up and Page Down move between them:
   Category) step through: all products, all goods, each kind of goods, all buildings, and each kind
   of building. The game's own tabs follow, so a sighted helper sees the same list.
 - **Goods** and **Buildings**: everything this place sells today, with price and stock ("sold out" when
-  none is left). Right adds one to the basket, Left removes one, and holding Shift changes ten at
+  none is left). Right or Enter adds one to the basket, Left removes one, and holding Shift changes ten at
   a time. Ctrl+I describes an item: what customers pay and your profit, the shelves that hold it,
   and which of your own shelves (placed or not yet placed) do, as the game's list shows them. For a
   building it gives what the game's tooltip shows: size, value, slots for goods and what it holds.
@@ -490,7 +499,7 @@ scanner category instead.
 ## Shop floor scanner
 
 Up and Down on the shop floor walk the cursor straight to the previous or next thing of the
-current category and say its name, then "n of m" when **Announce list positions** is on in the mod
+current category and say its name, then "n of m" when **Say position in lists** is on in the mod
 settings, as lists do. In a shop with two floors they go as the screen reads: the
 upper row from left to right, then the lower row, and the cursor moves to the thing's row, saying
 the row first ("Shop floor") when it changes (with a controller, this is also the way to the other
@@ -506,6 +515,7 @@ anything: the next step goes on from the cursor. Ctrl+Up and Ctrl+Down change th
 - **Cashiers**
 - **Decorations**
 - **Customers**
+- **Employees**: employees working on the shop floor, with their current activity and carried items
 - **Free spots**: empty stretches of shop floor or back room, with their width, so you know where
   a new building fits
 - **Delivery truck**
@@ -541,6 +551,12 @@ You can listen to each cue in the key list (Shift+F1, then the sound cues sectio
 | Beacon | Reached a place on the map |
 | Open, Close | A panel opened or closed |
 
+Activate, Place OK and Open play only when the game makes no sound of its own for the action. Most
+game buttons click, shelves, storage, machines and the truck open with the game's own sound, and
+placing a building has one too, so you hear that sound instead of the mod's. When the game would
+play the same sound twice at once (closing a shelf or the truck closes both halves of the screen),
+the mod lets it play once.
+
 ## Steam achievements
 
 Steam shows an unlocked achievement only in its overlay, which screen readers cannot read. When the
@@ -554,8 +570,8 @@ setting on or off. Each section starts with a heading of its own: Page Up and Pa
 headings, so you hear the section name alone, and Down goes to its first setting.
 
 - **Speech and language:** game language (every language the game has, plus your translation
-  files), mod language, speech output (Auto, NVDA, JAWS, OneCore, SAPI and others), announce list
-  positions, write speech to the log, a detailed log for bug reports
+  files), language of the mod, speech output (Auto, NVDA, JAWS, OneCore, SAPI and others), say
+  position in lists, write speech to the log file, detailed log for bug reports
 - **Announcements:** customers coming in and getting upset (when the game shows their angry face, as
   they leave without most of what they wanted; their line in the message box says why), customers
   leaving the shop (customers
@@ -563,11 +579,13 @@ headings, so you hear the section name alone, and Down goes to its first setting
   goods from shelves (off by default: the red "-2 Candy" the game shows over the customer, with
   their name; the sale at the cashier is said either way), goods customers asked for and did not
   find (on the map and in shops, see Town map), empty shelves,
-  deliveries and machines, customer speech bubbles, every change of money (a sale, a purchase, a
+  deliveries and machines (also covers storage full), customer speech bubbles (trust level-ups are
+  always announced), every change of money (a sale, a purchase, a
   lottery ticket or a building you sell is said once, with the money you have now), read dialog
   automatically, faces and story pictures in conversations, shaking pictures in conversations,
   tutorial notes and tutorial key hints, Steam achievements, weather (rain and fog), the time of day
-  while the shop is open (Daylight, Evening), and **Key hints
+  while the shop is open (Daylight, Evening), autosave notices (manual saves and save failures are
+  always announced), employee activity, and **Key hints
   (how to use a screen)**: the mod's own instructions, such as "press N to go to the map" after a
   message, "Tab returns to the shop floor" on the toolbar, the settings' introduction and the
   instructions in Ctrl+I details. Turn it off once you know the keys: the messages stay, only the
@@ -575,8 +593,8 @@ headings, so you hear the section name alone, and Down goes to its first setting
   this and the tutorial setting.
 - **Sound cues:** sound cues on or off, menu sounds, the overall sound cue volume
 - **Volume of each sound cue:** a section of its own, so Page Down skips it
-- **Controls:** wrap around at the ends of lists, skip the logo intro and shorten the loading fade,
-  camera follows the shop floor cursor, controller support, controller rumble
+- **Controls:** camera follows the shop cursor, controller support, controller vibration, wrap
+  around at the ends of lists, skip the logo intro and shorten the loading fade
 - **Reset all settings to defaults:** press Enter twice. A game language chosen in the mod goes back
   to the game's own choice as well.
 
@@ -594,7 +612,7 @@ the mod also becomes the game's own choice when it is English or Thai.
 
 The game's Japanese, Indonesian and Chinese text is mostly untranslated in the demo. The mod ships
 complete translations of the game text for these languages (story, items, places, customers and
-menus, including the new lines of game version 1.7.12), in
+menus, including the new lines of game version 0.7.12), in
 `BepInEx\plugins\HometownStoreAccess\translations`. Text the game still lacks falls back
 to English instead of showing an error. Some captions the game leaves in English in every language
 ("Next Day", "Quit To OS", the reward screen and others) are spoken in your language too. A few
@@ -635,7 +653,9 @@ For any other language, you can translate both the mod and the game text with pl
 - **Everything went quiet or empty:** F3 is the game's own key for hiding its on-screen interface
   (for screenshots). The mod says when it is hidden; press F3 again to show it.
 - **Saves:** saving from the pause menu (Save, then New save or an existing save) says "Saved as"
-  with the name. Shift+Enter renames a save and Delete removes it, in the save and load lists.
+  with the name (or reports an error if the name is invalid or the file could not be written).
+  Autosaves announce when complete unless **Autosave notices** is turned off in F5. Shift+Enter
+  renames a save and Delete (or Ctrl+Enter) removes it, in the save and load lists.
 - **The game feels slow:** the mod itself needs well under a millisecond per frame, and it checks
   the lang folder and looks for a controller on a background thread, so neither ever holds up a
   frame. If you turned off Skip the logo intro, the main menu appears only after the intro (about

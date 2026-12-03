@@ -30,17 +30,23 @@ namespace HometownStoreAccess
         private static readonly List<(StringTable table, string key, string original, bool added)> Applied = new List<(StringTable, string, string, bool)>();
         // Entries of the active translation whose table the game does not ship for the selected locale
         // (the demo has no Japanese or Chinese MainMenu table, for example). GameTextFallbackPatch serves them.
-        private static readonly Dictionary<string, string> Unplaced = new Dictionary<string, string>(StringComparer.Ordinal);
+        // Keyed by table name -> entry key so lookups never allocate "table/key".
+        private static readonly Dictionary<string, Dictionary<string, string>> Unplaced = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        private static int _unplacedCount;
 
         public static bool TryGetUnplaced(string tableName, string key, out string text)
         {
-            // Asked for every text the game looks up: no string building while there is nothing to find.
-            if (Unplaced.Count == 0)
+            if (_unplacedCount == 0 || tableName == null || key == null)
             {
                 text = null;
                 return false;
             }
-            return Unplaced.TryGetValue(tableName + "/" + key, out text);
+            if (Unplaced.TryGetValue(tableName, out Dictionary<string, string> entries))
+            {
+                return entries.TryGetValue(key, out text);
+            }
+            text = null;
+            return false;
         }
         private static float _nextPoll;
         // After start-up the folder is read on a worker thread, so the file system never holds up a frame:
@@ -110,7 +116,7 @@ namespace HometownStoreAccess
             bool startup = !_builtInLoaded || !_templatesWritten || _gameTextDirty;
             bool found = !startup && TakeScanResult();
             if (!found && Time.unscaledTime < _nextPoll && !(waiting && LocalizationReady())) return;
-            _nextPoll = Time.unscaledTime + (startup ? 2f : 1f);
+            _nextPoll = Time.unscaledTime + (startup ? 2f : 3f);
             try
             {
                 bool changed;
@@ -132,25 +138,26 @@ namespace HometownStoreAccess
                     }
                     StartBackgroundScan();
                 }
-                var sw = System.Diagnostics.Stopwatch.StartNew();
+                bool debug = Log.DebugEnabled;
+                System.Diagnostics.Stopwatch sw = debug ? System.Diagnostics.Stopwatch.StartNew() : null;
                 if (!_builtInLoaded)
                 {
                     LoadBuiltIn();
                     changed = true;
-                    Log.Debug("Built-in translations loaded in " + sw.ElapsedMilliseconds + " ms");
+                    if (sw != null) Log.Debug("Built-in translations loaded in " + sw.ElapsedMilliseconds + " ms");
                 }
                 if (changed) Reload();
                 if (!_templatesWritten && LocalizationReady() && !deferred)
                 {
-                    sw.Restart();
+                    sw?.Restart();
                     WriteTemplates();
-                    Log.Debug("Translation templates checked in " + sw.ElapsedMilliseconds + " ms");
+                    if (sw != null) Log.Debug("Translation templates checked in " + sw.ElapsedMilliseconds + " ms");
                 }
                 if (_gameTextDirty && LocalizationReady() && !deferred)
                 {
-                    sw.Restart();
+                    sw?.Restart();
                     ApplyGameText();
-                    Log.Debug("Game text applied in " + sw.ElapsedMilliseconds + " ms");
+                    if (sw != null) Log.Debug("Game text applied in " + sw.ElapsedMilliseconds + " ms");
                 }
             }
             catch (Exception e)
@@ -207,17 +214,19 @@ namespace HometownStoreAccess
             return true;
         }
 
+        private static readonly Dictionary<string, DateTime> EmptyStamps = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
         private static void StartBackgroundScan()
         {
             if (_scanRunning) return;
             _scanRunning = true;
             // A copy: the worker never touches the dictionary the main thread uses.
-            var known = new Dictionary<string, DateTime>(Stamps, StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, DateTime> known = Stamps.Count == 0 ? EmptyStamps : new Dictionary<string, DateTime>(Stamps, StringComparer.OrdinalIgnoreCase);
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
-                    Directory.CreateDirectory(Folder);
+                    if (!Directory.Exists(Folder)) return;
                     Dictionary<string, DateTime> now = ReadStamps();
                     if (!SameStamps(now, known))
                     {
@@ -419,6 +428,7 @@ namespace HometownStoreAccess
             }
             Applied.Clear();
             Unplaced.Clear();
+            _unplacedCount = 0;
             string lang = ActiveGameTextLanguage();
             if (lang != null && GameFiles.TryGetValue(lang, out LangFile file))
             {
@@ -426,7 +436,7 @@ namespace HometownStoreAccess
                 foreach (var kv in file.Entries)
                 {
                     int slash = kv.Key.IndexOf('/');
-                    if (slash <= 0) continue;
+                    if (slash <= 0 || slash == kv.Key.Length - 1) continue;
                     string tableName = kv.Key.Substring(0, slash);
                     string key = kv.Key.Substring(slash + 1);
                     if (!tables.TryGetValue(tableName, out StringTable table))
@@ -437,7 +447,13 @@ namespace HometownStoreAccess
                     }
                     if (table == null)
                     {
-                        Unplaced[kv.Key] = kv.Value;
+                        if (!Unplaced.TryGetValue(tableName, out Dictionary<string, string> map))
+                        {
+                            map = new Dictionary<string, string>(StringComparer.Ordinal);
+                            Unplaced[tableName] = map;
+                        }
+                        if (!map.ContainsKey(key)) _unplacedCount++;
+                        map[key] = kv.Value;
                         continue;
                     }
                     StringTableEntry entry = table.GetEntry(key);
@@ -452,7 +468,7 @@ namespace HometownStoreAccess
                         entry.Value = kv.Value;
                     }
                 }
-                Log.Info("Applied " + Applied.Count + " game text entries for " + lang + (Unplaced.Count > 0 ? " (" + Unplaced.Count + " in tables the game lacks for this language)" : string.Empty));
+                Log.Info("Applied " + Applied.Count + " game text entries for " + lang + (_unplacedCount > 0 ? " (" + _unplacedCount + " in tables the game lacks for this language)" : string.Empty));
             }
             RefreshGameText();
         }

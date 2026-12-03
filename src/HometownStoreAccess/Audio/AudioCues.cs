@@ -53,24 +53,24 @@ namespace HometownStoreAccess.Audio
             }
             try
             {
-                Clips[Cue.Move] = Tone("move", 0.028, Note(880), 0.25, Wave.Sine);
-                Clips[Cue.Wrap] = Sequence("wrap", new[] { Note(1175), Note(784) }, 0.045, 0.3);
+                Clips[Cue.Move] = Tone("move", 0.028, 880, 0.25, Wave.Sine);
+                Clips[Cue.Wrap] = Sequence("wrap", new[] { 1175.0, 784.0 }, 0.045, 0.3);
                 // Low cues need overtones above 300 Hz, or small speakers hardly play them: these four
                 // (Edge, Error, PlaceBlocked, CustomerAngry) are as loud as the others (about -25 dB A).
                 Clips[Cue.Edge] = Tone("edge", 0.07, 220, 0.55, Wave.Square);
-                Clips[Cue.Activate] = Sequence("activate", new[] { Note(660), Note(990) }, 0.035, 0.3);
+                Clips[Cue.Activate] = Sequence("activate", new[] { 660.0, 990.0 }, 0.035, 0.3);
                 Clips[Cue.Error] = Tone("error", 0.18, 262, 0.5, Wave.Square);
-                Clips[Cue.PlaceOk] = Sequence("placeok", new[] { Note(523), Note(659), Note(784) }, 0.06, 0.35);
-                Clips[Cue.PlaceBlocked] = Sequence("placeblocked", new[] { Note(494), Note(330) }, 0.08, 0.45);
+                Clips[Cue.PlaceOk] = Sequence("placeok", new[] { 523.0, 659.0, 784.0 }, 0.06, 0.35);
+                Clips[Cue.PlaceBlocked] = Sequence("placeblocked", new[] { 494.0, 330.0 }, 0.08, 0.45);
                 Clips[Cue.CursorTick] = Tone("tick", 0.018, 1200, 0.3, Wave.Sine);
                 Clips[Cue.BuildingHere] = Tone("building", 0.06, 520, 0.45, Wave.Triangle);
-                Clips[Cue.CustomerArrive] = Sequence("arrive_customer", new[] { Note(1319), Note(988) }, 0.12, 0.3);
+                Clips[Cue.CustomerArrive] = Sequence("arrive_customer", new[] { 1319.0, 988.0 }, 0.12, 0.3);
                 Clips[Cue.CustomerAngry] = Tone("angry", 0.22, 196, 0.5, Wave.Square, vibrato: 12);
                 Clips[Cue.Step] = Tone("step", 0.03, 700, 0.25, Wave.Triangle);
-                Clips[Cue.Arrive] = Sequence("arrive", new[] { Note(784), Note(1047), Note(1319) }, 0.07, 0.3);
+                Clips[Cue.Arrive] = Sequence("arrive", new[] { 784.0, 1047.0, 1319.0 }, 0.07, 0.3);
                 Clips[Cue.Beacon] = Tone("beacon", 0.12, 1568, 0.35, Wave.Sine);
-                Clips[Cue.Open] = Sequence("open", new[] { Note(587), Note(880) }, 0.04, 0.25);
-                Clips[Cue.Close] = Sequence("close", new[] { Note(880), Note(587) }, 0.04, 0.25);
+                Clips[Cue.Open] = Sequence("open", new[] { 587.0, 880.0 }, 0.04, 0.25);
+                Clips[Cue.Close] = Sequence("close", new[] { 880.0, 587.0 }, 0.04, 0.25);
             }
             catch (Exception e)
             {
@@ -85,6 +85,48 @@ namespace HometownStoreAccess.Audio
             if (Pool.Count == 0 || Plugin.Settings == null || !Plugin.Settings.AudioCues.Value) return;
             if (IsMenuCue(cue) && !Plugin.Settings.MenuSounds.Value) return;
             PlayClip(cue, pan, pitch, volume);
+        }
+
+        private static readonly Core.SoundGate<Cue> Gate = new Core.SoundGate<Cue>();
+        private static readonly List<KeyValuePair<Cue, float>> Due = new List<KeyValuePair<Cue, float>>();
+
+        /// <summary>How many game sounds have played: take it just before an action, for <see cref="PlayUnlessGame"/>.</summary>
+        public static int GameSoundMark => Gate.Mark;
+
+        /// <summary>
+        /// Plays <paramref name="cue"/> for an action, unless the game plays its own sound for it (since
+        /// <paramref name="mark"/> or in the next two frames): only one of the two sounds is heard.
+        /// </summary>
+        public static void PlayUnlessGame(Cue cue, int mark, float pan = 0f)
+        {
+            if (Pool.Count == 0 || Plugin.Settings == null || !Plugin.Settings.AudioCues.Value) return;
+            if (IsMenuCue(cue) && !Plugin.Settings.MenuSounds.Value) return;
+            Gate.Request(cue, mark, Time.frameCount, pan);
+        }
+
+        /// <summary>The game is about to play a sound; false to skip a copy of one it already played this frame.</summary>
+        public static bool OnGameSound(int sound, SoundType kind, bool sharedSource, bool cancelsPending)
+        {
+            bool play = Gate.GameSound(sound, Time.frameCount, sharedSource, cancelsPending);
+            if (Plugin.Settings != null && Plugin.Settings.TestHooks.Value)
+            {
+                string name = kind.ToString();
+                Log.Info("[gamesound] " + name + (play ? "" : " (again in the same frame, skipped)"));
+                if (play) Diagnostics.TestTrace.Cue("game:" + name);
+            }
+            return play;
+        }
+
+        /// <summary>Drops any pending gated cues (on scene change).</summary>
+        public static void Reset() => Gate.Clear();
+
+        /// <summary>Every frame: plays the waiting cues the game did not answer with a sound of its own.</summary>
+        public static void Tick()
+        {
+            if (!Gate.Pending) return;
+            Due.Clear();
+            Gate.Tick(Time.frameCount, UI.UiUtil.ClickPending, Due);
+            foreach (var d in Due) Play(d.Key, d.Value);
         }
 
         /// <summary>Plays a cue for the key list or the volume settings, even if cues are switched off.</summary>
@@ -139,8 +181,6 @@ namespace HometownStoreAccess.Audio
         private static bool IsMenuCue(Cue c) => c == Cue.Move || c == Cue.Wrap || c == Cue.Edge || c == Cue.Activate || c == Cue.Open || c == Cue.Close;
 
         private enum Wave { Sine, Square, Triangle }
-
-        private static double Note(double hz) => hz;
 
         private static AudioClip Tone(string name, double seconds, double hz, double amp, Wave wave, double vibrato = 0)
         {

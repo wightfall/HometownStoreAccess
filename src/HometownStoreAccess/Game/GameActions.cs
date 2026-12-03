@@ -32,13 +32,15 @@ namespace HometownStoreAccess.Game
                 AudioCues.Play(Cue.Error);
                 return;
             }
-            if (b is BuildingObject && !(b is ShelfObject) && !(b is StorageObject) && !(b is ManufactureObject) && !(b is CashierObject) && !(b is DeliveryObject))
+            if (!(b is ShelfObject) && !(b is StorageObject) && !(b is ManufactureObject) && !(b is CashierObject) && !(b is DeliveryObject))
             {
                 SpeechService.Say(Loc.Get("nothing_to_open"), true);
                 return;
             }
-            AudioCues.Play(Cue.Open);
+            // The game plays its own sound for most panels (not the cashier's): the mod's only when it does not.
+            int mark = AudioCues.GameSoundMark;
             UIPanelManager.Instance.OpenPanel(b);
+            AudioCues.PlayUnlessGame(Cue.Open, mark);
         }
 
         public static void OpenDelivery(DeliveryObject d)
@@ -53,8 +55,9 @@ namespace HometownStoreAccess.Game
                 SpeechService.Say(Loc.Get("cannot_open_in_build_mode"), true);
                 return;
             }
-            AudioCues.Play(Cue.Open);
+            int mark = AudioCues.GameSoundMark;
             UIPanelManager.Instance.OpenPanel(d);
+            AudioCues.PlayUnlessGame(Cue.Open, mark);
         }
 
         /// <summary>Starts placing a blueprint (as clicking it in the build panel does).</summary>
@@ -161,10 +164,15 @@ namespace HometownStoreAccess.Game
                 Contexts.Overlay.Close();
                 return;
             }
-            if (Contexts.StorageSummaryContext.CloseOpen()) return;
+            if (Contexts.StorageSummaryContext.CloseOpen())
+            {
+                AudioCues.Play(Cue.Close);
+                return;
+            }
             // Only in the game scene: outside it the game's getter searches the whole scene, twice.
             AccessibilityRoot root = AccessibilityRoot.Instance;
             UIPanelManager ui = root != null && root.InGame ? UIPanelManager.Instance : null;
+            int mark = AudioCues.GameSoundMark;
             if (ui == null)
             {
                 MainMenuControl mm = UI.SceneCache.Get<MainMenuControl>();
@@ -172,6 +180,7 @@ namespace HometownStoreAccess.Game
                 if (mm.CheckIfConfirmActive()) mm.CancelConfirmation();
                 else if (mm.IsHavePanelToClose()) mm.CloseLastPanel();
                 else GlobeOption.Instance.ToggleOptionPanel();
+                AudioCues.PlayUnlessGame(Cue.Close, mark);
                 return;
             }
             GameControl gc = GameControl.Instance;
@@ -181,15 +190,24 @@ namespace HometownStoreAccess.Game
                 else if (ui.CheckIfConfirmActive()) ui.CancelConfirmation();
                 else if (ui.CheckIfCongratulationActive()) ui.CancelCongratulation();
                 else GlobeOption.Instance.ToggleOptionPanel();
+                AudioCues.PlayUnlessGame(Cue.Close, mark);
                 return;
             }
             if (gc.CurrentGameplayMode == GameplayMode.Default)
             {
-                if (gc.HandleCancelingESC()) return;
+                if (gc.HandleCancelingESC())
+                {
+                    AudioCues.PlayUnlessGame(Cue.Close, mark);
+                    return;
+                }
                 GlobeOption.Instance.ToggleOptionPanel();
                 return;
             }
-            if (gc.HandleCancelingESC()) return;
+            if (gc.HandleCancelingESC())
+            {
+                AudioCues.PlayUnlessGame(Cue.Close, mark);
+                return;
+            }
             BuildingSystem bs = BuildingSystem.Instance;
             switch (gc.CurrentGameplayMode)
             {

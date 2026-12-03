@@ -34,16 +34,23 @@ namespace HometownStoreAccess.Contexts
 
         private static MainMenuControl Control => SceneCache.Get<MainMenuControl>();
 
+        private MainMenuControl _cachedControl;
+        private GameObject _cachedMainRoot;
+
         private GameObject MainRoot
         {
             get
             {
                 MainMenuControl c = Control;
-                return c != null ? MenuHelpers.Ancestor(c.NewGameButton, "Main") : null;
+                if (c == null) return null;
+                if (c != _cachedControl || _cachedMainRoot == null)
+                {
+                    _cachedControl = c;
+                    _cachedMainRoot = MenuHelpers.Ancestor(c.NewGameButton, "Main");
+                }
+                return _cachedMainRoot;
             }
         }
-
-        public override GameObject Root => MainRoot;
 
         public override bool IsActive()
         {
@@ -150,8 +157,6 @@ namespace HometownStoreAccess.Contexts
 
         private static OptionPanel Panel => GlobeOption.Instance != null ? GlobeOption.Instance.optionPanel : null;
 
-        public override GameObject Root => Panel != null ? Panel.gameObject : null;
-
         public override bool IsActive()
         {
             OptionPanel p = Panel;
@@ -241,7 +246,6 @@ namespace HometownStoreAccess.Contexts
             }
         }
 
-        public override GameObject Root => Panel != null ? Panel.gameObject : null;
         public override bool IsActive() => Panel != null;
 
         public override string Title()
@@ -249,6 +253,19 @@ namespace HometownStoreAccess.Contexts
             SaveSlotPanel p = Panel;
             string head = p != null ? UiUtil.Text(p.headerTitle) : string.Empty;
             return head.Length > 0 ? head : Loc.Get("ctx_save_slots");
+        }
+
+        public override string Intro()
+        {
+            SaveSlotPanel p = Panel;
+            if (p == null) return null;
+            if (p.warningBetweenPhase != null && p.warningBetweenPhase.activeInHierarchy)
+            {
+                TMP_Text wt = p.warningBetweenPhase.GetComponentInChildren<TMP_Text>(true);
+                string warn = wt != null ? UiUtil.Text(wt) : string.Empty;
+                if (warn.Length > 0) return warn;
+            }
+            return null;
         }
 
         public override void Build(List<NavItem> items)
@@ -287,8 +304,12 @@ namespace HometownStoreAccess.Contexts
             }
             if (p.warningBetweenPhase != null && p.warningBetweenPhase.activeInHierarchy)
             {
-                var t = p.warningBetweenPhase.GetComponent<TMP_Text>();
+                var t = p.warningBetweenPhase.GetComponentInChildren<TMP_Text>(true);
                 if (t != null) UiScan.AddText(items, t);
+            }
+            if (p.currentVersion != null && p.currentVersion.gameObject.activeInHierarchy)
+            {
+                UiScan.AddText(items, p.currentVersion, Loc.Get("group_options_about"));
             }
             Transform close = p.transform.Find("CloseButton");
             if (close != null) UiScan.AddControl(items, close.GetComponent<Button>());

@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hometown Store Access — คู่มือผู้เล่นฉบับสมบูรณ์ (ภาษาไทย)</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1b1f23;
+      --muted: #57606a;
+      --surface: #f6f8fa;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-bg: #ddf4ff;
+      --kbd-bg: #f3f4f6;
+      --warn-bg: #fff8c5;
+      --warn-border: #d4a72c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #8b949e;
+        --surface: #161b22;
+        --border: #30363d;
+        --accent: #58a6ff;
+        --accent-bg: #12263a;
+        --kbd-bg: #21262d;
+        --warn-bg: #2e2408;
+        --warn-border: #bb8009;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0 1.25rem 3rem;
+      font-family: "Sarabun", "Leelawadee UI", "Tahoma", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 1.06rem;
+      line-height: 1.75;
+      color: var(--fg);
+      background: var(--bg);
+      max-width: 58rem;
+      margin-inline: auto;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.6rem 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 0.75rem; top: 0.75rem; border-radius: 4px; }
+    a { color: var(--accent); }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    header {
+      border-bottom: 2px solid var(--border);
+      padding: 1.5rem 0 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.95rem;
+    }
+    .lang-pill {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .lang-pill[aria-current="page"] {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--fg);
+    }
+    h1 { font-size: 1.95rem; line-height: 1.3; margin: 0.25rem 0 0.5rem; }
+    .subtitle { color: var(--muted); margin: 0; }
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2rem;
+    }
+    nav.toc h2 { margin-top: 0; font-size: 1.25rem; border: none; padding: 0; }
+    nav.toc ol { columns: 2; column-gap: 2rem; padding-left: 1.5rem; margin: 0.5rem 0 0; }
+    @media (max-width: 680px) { nav.toc ol { columns: 1; } }
+    nav.toc li { margin-bottom: 0.35rem; break-inside: avoid; }
+    section { margin-top: 2.25rem; }
+    h2 {
+      font-size: 1.45rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3rem;
+      margin-top: 0;
+    }
+    h3 { font-size: 1.15rem; margin-top: 1.35rem; margin-bottom: 0.4rem; }
+    kbd {
+      display: inline-block;
+      padding: 0.1rem 0.42rem;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--kbd-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    code {
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 0.92em;
+      background: var(--surface);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0 1.2rem;
+      font-size: 0.98rem;
+    }
+    caption {
+      text-align: left;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      color: var(--muted);
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    thead th { background: var(--surface); font-weight: 700; }
+    .note, .tip, .warning {
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 6px 6px 0;
+    }
+    .warning { border-left-color: var(--warn-border); background: var(--warn-bg); }
+    .back-top { font-size: 0.92rem; margin-top: 0.75rem; }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">ข้ามไปยังเนื้อหาหลัก</a>
+
+  <header id="top">
+    <div class="lang-bar" role="region" aria-label="ภาษาของคู่มือ">
+      <span class="lang-pill" aria-current="page">ภาษาไทย</span>
+      <a class="lang-pill" href="manual-en.html" hreflang="en" lang="en">English (คู่มือภาษาอังกฤษ)</a>
+    </div>
+    <h1>Hometown Store Access — คู่มือผู้เล่นฉบับสมบูรณ์</h1>
+    <p class="subtitle">เวอร์ชัน 1.5.3 &middot; สำหรับเกม Hometown Store Demo 0.7.12 (Steam App 4643920) &middot; คู่มือสำหรับผู้พิการทางสายตา (โปรแกรมอ่านหน้าจอ คีย์บอร์ด และจอย)</p>
+  </header>
+
+  <nav class="toc" aria-label="สารบัญ">
+    <h2>สารบัญ</h2>
+    <ol>
+      <li><a href="#intro">แนะนำม็อดและโปรแกรมอ่านหน้าจอที่รองรับ</a></li>
+      <li><a href="#install">การติดตั้ง อัปเดต และถอนการติดตั้ง</a></li>
+      <li><a href="#start">การเริ่มต้นเล่นและวันแรก (บทฝึกสอน)</a></li>
+      <li><a href="#navigation">หลักการเลื่อนเมนูและรายการ</a></li>
+      <li><a href="#keyboard">ตารางปุ่มคีย์บอร์ดทั้งหมด</a></li>
+      <li><a href="#controller">ตารางปุ่มจอยเกมทั้งหมด</a></li>
+      <li><a href="#menus-saves">เมนูหลัก เมนูหยุดเกม และการบันทึก / โหลดเกม</a></li>
+      <li><a href="#daily-loop">วงจรในแต่ละวัน สถานะร้าน และการอัปเกรดร้าน</a></li>
+      <li><a href="#shop-floor">พื้นร้านค้า ร้านสองชั้น และตัวสแกนพื้นร้าน</a></li>
+      <li><a href="#employees">ระบบพนักงาน</a></li>
+      <li><a href="#build-mode">โหมดสร้างและตกแต่งร้าน</a></li>
+      <li><a href="#stocking">ชั้นวาง ที่เก็บของ รถจัดส่ง เครื่องผลิต และชุดแคชเชียร์</a></li>
+      <li><a href="#town-map">แผนที่เมือง โหมดเดิน ร้านค้า หวย และร้านยานพาหนะ</a></li>
+      <li><a href="#dialog-rewards">บทสนทนา บันทึกบทสนทนา และหน้าจอรางวัล</a></li>
+      <li><a href="#info-panels">หน้าต่างข้อมูล (คลังสินค้าทั้งหมด ลูกค้า บันทึกเหตุการณ์ ตัวละคร)</a></li>
+      <li><a href="#history">ประวัติข้อความ</a></li>
+      <li><a href="#cues">ตารางเสียงสัญญาณทั้งหมด</a></li>
+      <li><a href="#achievements">ความสำเร็จของ Steam</a></li>
+      <li><a href="#settings">ตารางการตั้งค่าม็อดทั้งหมด (F5)</a></li>
+      <li><a href="#languages">ภาษาและไฟล์แปลภาษาเพิ่มเติม</a></li>
+      <li><a href="#troubleshooting">การแก้ปัญหาเบื้องต้นและช่องทางแจ้งบั๊ก</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <section id="intro" aria-labelledby="h-intro">
+      <h2 id="h-intro">1. แนะนำม็อดและโปรแกรมอ่านหน้าจอที่รองรับ</h2>
+      <p><strong>Hometown Store Access</strong> เป็นม็อดเพื่อการเข้าถึงสำหรับเกม <em>Hometown Store</em> ที่ช่วยให้ผู้พิการทางสายตาสามารถเล่นเกมได้ครบทุกส่วนด้วยโปรแกรมอ่านหน้าจอ คีย์บอร์ด หรือจอยเกม ตั้งแต่เมนู บทสนทนา คำอธิบายสิ่งของ พื้นร้านค้า การวางของ เติมชั้นวาง ลูกค้า พนักงาน แผนที่เมือง ร้านค้าในเมือง แผงหวย ร้านยานพาหนะ สรุปยอดประจำวัน การเซฟเกม ไปจนถึงความสำเร็จของ Steam พร้อมเสียงสัญญาณสเตอริโอบอกทิศทาง</p>
+      <ul>
+        <li><strong>โปรแกรมอ่านหน้าจอที่รองรับ:</strong> ส่งเสียงผ่าน <strong>Prism</strong> จึงใช้งานร่วมกับ <strong>NVDA</strong>, <strong>JAWS</strong>, <strong>ZDSR</strong> และโปรแกรมอ่านหน้าจออื่น ๆ ได้โดยตรง และจะสลับไปใช้เสียงพูดของ Windows (<strong>OneCore</strong> หรือ <strong>SAPI</strong>) อัตโนมัติหากไม่ได้เปิดโปรแกรมอ่านหน้าจอไว้</li>
+        <li><strong>ภาษาในตัว (ทั้งม็อดและข้อความในเกม):</strong> อังกฤษ (<code>en</code>), ไทย (<code>th</code>), ญี่ปุ่น (<code>ja</code>), อินโดนีเซีย (<code>id</code>), และจีนตัวเต็ม (<code>zh-HK</code>) รวมถึงสามารถเพิ่มภาษาอื่น ๆ เองได้ด้วยไฟล์ข้อความธรรมดา</li>
+        <li><strong>เวอร์ชันเกมที่ทดสอบ:</strong> Hometown Store Demo <strong>0.7.12</strong> (ในบันทึกผู้พัฒนาเรียกว่า 1.7.12; Steam App 4643920) ใช้งานร่วมกับ <strong>BepInEx 5.4.23.6</strong></li>
+      </ul>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="install" aria-labelledby="h-install">
+      <h2 id="h-install">2. การติดตั้ง อัปเดต และถอนการติดตั้ง</h2>
+      <h3>วิธีที่แนะนำ: ใช้โปรแกรมติดตั้ง (Installer)</h3>
+      <ol>
+        <li>ดาวน์โหลดไฟล์ <code>HometownStoreAccessInstaller.exe</code> จากหน้า Releases บน GitHub</li>
+        <li>ปิดเกม <em>Hometown Store</em> ให้เรียบร้อย จากนั้นเปิดโปรแกรมติดตั้ง โปรแกรมจะค้นหาโฟลเดอร์เกมจาก Steam ให้อัตโนมัติ (หากหาไม่พบ สามารถพิมพ์หรือกดเลือกโฟลเดอร์ที่มีไฟล์ <code>HometownStore.exe</code> ได้)</li>
+        <li>เมื่อเปิดโปรแกรม โฟกัสจะอยู่ที่ช่อง <strong>สถานะ</strong> แบบอ่านอย่างเดียว (บอกตำแหน่งเกม เวอร์ชันม็อดที่ติดตั้งอยู่ และปุ่มหลักจะทำอะไร) แต่ถ้าเป็นการอัปเดตจากเวอร์ชันเก่า โฟกัสจะเปิดที่ช่อง <strong>มีอะไรใหม่</strong> แทน</li>
+        <li>เลือกภาษาของโปรแกรมติดตั้งในกล่องแรก และเลือกตัวเลือกเสริมได้ตามต้องการ:
+          <ul>
+            <li><strong>เปิดเกมหลังติดตั้งหรืออัปเดต</strong></li>
+            <li><strong>เปิดเกมและม็อดด้วยภาษาของโปรแกรมติดตั้ง</strong> (ตั้งทั้งภาษาเกมและภาษาม็อดให้ตรงกันทันที)</li>
+          </ul>
+        </li>
+        <li>กดปุ่ม <strong>ติดตั้ง</strong> (หรือ <strong>อัปเดต</strong> / <strong>ติดตั้งซ้ำ</strong> / <strong>ติดตั้งเวอร์ชันเก่ากว่า</strong>) โปรแกรมทำงานแบบออฟไลน์ได้เพราะฝังไฟล์ม็อดไว้ในตัว จะติดตั้ง BepInEx เฉพาะเมื่อยังไม่มี และไม่ยุ่งกับม็อด BepInEx ตัวอื่น</li>
+      </ol>
+      <p><strong>การตรวจสอบอัปเดตอัตโนมัติ:</strong> ทุกครั้งที่เปิดโปรแกรมติดตั้ง โปรแกรมจะตรวจสอบกับ GitHub ว่ามีเวอร์ชันใหม่กว่าหรือไม่ หากมีจะแสดงหน้าต่างรายละเอียดการเปลี่ยนแปลงทีละบรรทัดให้กด <strong>ใช่</strong> เพื่อดาวน์โหลดและเปิดตัวติดตั้งใหม่ทันที หรือกดปุ่ม <strong>ตรวจสอบอัปเดต</strong> ได้ตลอดเวลา</p>
+      <p><strong>การถอนการติดตั้ง:</strong> กดปุ่ม <strong>ถอนการติดตั้ง</strong> ไฟล์ตั้งค่าของคุณ (<code>BepInEx\config\com.wightfall.hometownstoreaccess.cfg</code>) และไฟล์แปลภาษาของคุณใน <code>lang\</code> จะถูกเก็บไว้ หากต้องการลบให้หมดจดให้ติ๊กช่อง <strong>เมื่อถอนการติดตั้ง ให้ลบ BepInEx ด้วย</strong> (เปิดให้ติ๊กเฉพาะเมื่อไม่มีม็อด BepInEx อื่นติดตั้งอยู่ — ข้อควรระวัง: การลบ BepInEx จะลบไฟล์ตั้งค่าและโฟลเดอร์ <code>lang\</code> ไปด้วย)</p>
+
+      <h3>ตัวเลือกบรรทัดคำสั่งของโปรแกรมติดตั้ง (สำหรับสคริปต์)</h3>
+      <pre><code>HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:th] ["โฟลเดอร์เกม"]</code></pre>
+      <p>รหัสออก (Exit code) คือ <code>0</code> เมื่อสำเร็จ</p>
+
+      <h3>การติดตั้งด้วยตนเอง (ไฟล์ ZIP)</h3>
+      <ol>
+        <li>ดาวน์โหลด <code>HometownStoreAccess-1.5.3.zip</code> จากหน้า Releases</li>
+        <li>แตกไฟล์ทั้งหมดลงในโฟลเดอร์เกมโดยตรง ให้ไฟล์ <code>winhttp.dll</code> วางอยู่ข้าง ๆ <code>HometownStore.exe</code></li>
+        <li>เปิดเกมจาก Steam การเปิดครั้งแรกจะใช้เวลานานขึ้นเล็กน้อยระหว่างที่ BepInEx เตรียมระบบ</li>
+      </ol>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="start" aria-labelledby="h-start">
+      <h2 id="h-start">3. การเริ่มต้นเล่นและวันแรก (บทฝึกสอน)</h2>
+      <p>เมื่อเปิดเกม คุณจะได้ยินเสียงว่า <em>"โหลด Hometown Store Access แล้ว กด F1 เพื่อดูวิธีใช้"</em> โดยค่าเริ่มต้นม็อดจะข้ามโลโก้เปิดเกมที่เงียบประมาณ 15 วินาทีและย่อเวลาจอดำ เพื่อให้เข้าสู่เมนูหลักได้ทันที</p>
+      <ul>
+        <li>กด <kbd>F1</kbd> (จอย: <kbd>Back</kbd>) ได้ทุกเมื่อเพื่อฟังปุ่มที่ใช้ได้ในหน้าจอปัจจุบัน</li>
+        <li>กด <kbd>Shift</kbd>+<kbd>F1</kbd> (จอย: กด <kbd>Back</kbd> ค้าง) เพื่อเปิด <strong>รายการปุ่มทั้งหมด</strong> และทดลองฟัง <strong>เสียงสัญญาณ</strong> ทุกเสียง</li>
+        <li>กด <kbd>F5</kbd> (จอย: กด <kbd>Start</kbd> ค้าง) เพื่อเปิด <strong>การตั้งค่าม็อด</strong></li>
+      </ul>
+      <h3>เริ่มเกมใหม่และบทฝึกสอนวันแรก</h3>
+      <ol>
+        <li>เลือก <strong>เริ่มเกมใหม่</strong> ในเมนูหลัก จากนั้นเลือกว่าต้องการเล่นบทฝึกสอนหรือไม่</li>
+        <li>เกมจะเริ่มต้นด้วยจดหมายเปิดเรื่อง กด <kbd>Enter</kbd> ที่ <strong>เปิดจดหมาย</strong> ใช้ลูกศร <kbd>ขึ้น</kbd>/<kbd>ลง</kbd> อ่านข้อความทีละส่วน แล้วกด <kbd>Enter</kbd> บนจดหมายเพื่อไปต่อ</li>
+        <li>ในวันที่ 1 บทฝึกสอนจะแนะนำวิธีเล่นทีละขั้น ม็อดจะอ่านบันทึกบทฝึกสอนและบอกปุ่มคีย์บอร์ดหรือปุ่มจอยที่ต้องกดให้โดยอัตโนมัติ</li>
+        <li>กด <kbd>J</kbd> (หรือ <kbd>Ctrl</kbd>+<kbd>J</kbd> เมื่ออยู่ในรายการ; จอย: กด <kbd>RT</kbd> ค้าง) เพื่อฟังเป้าหมายปัจจุบันหรือขั้นตอนบทฝึกสอนได้ทุกเมื่อ</li>
+        <li>เมื่อบทฝึกสอนให้วางสิ่งปลูกสร้างเริ่มต้น รายการตรวจสอบจะอ่านชื่อสิ่งปลูกสร้างแต่ละชิ้นและบอกว่าชิ้นไหนวางเสร็จแล้ว (เช่น <em>"ที่คิดเงิน, เสร็จแล้ว, ที่เก็บของไม้"</em>)</li>
+        <li>หากบทสนทนาบทฝึกสอนเปิดหน้าต่างลูกค้าไว้ด้านหลัง ม็อดจะนำรายชื่อลูกค้ามาแสดงไว้ท้ายรายการบทสนทนาให้สำรวจได้ด้วย</li>
+      </ol>
+      <div class="note">
+        <strong>หมายเหตุเรื่องการเซฟในวันที่ 1:</strong> ตัวเกมไม่อนุญาตให้บันทึกเกมด้วยตนเองในวันที่ 1 (เมนูหยุดเกมจะแสดงข้อความแจ้งไว้) ตั้งแต่วันที่ 2 เป็นต้นไปทั้งการบันทึกอัตโนมัติและการบันทึกด้วยตนเองจะใช้งานได้ตามปกติ
+      </div>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="navigation" aria-labelledby="h-navigation">
+      <h2 id="h-navigation">4. หลักการเลื่อนเมนูและรายการ</h2>
+      <p>ทุกเมนู หน้าต่าง ร้านค้า ชั้นวาง และการตั้งค่าในม็อดใช้กติกาเดียวกันทั้งหมดเพื่อไม่ให้ผู้เล่นสับสน:</p>
+      <ul>
+        <li><strong>หัวข้อและหมวดหมู่ (Headings):</strong> หน้าจอที่มีหลายส่วน (เช่น เมนูหลัก ตัวเลือก แผนที่ ร้านค้า ชั้นวาง เครดิต รายการปุ่ม และการตั้งค่าม็อด) จะมีบรรทัดหัวข้อนำหน้าแต่ละส่วน เช่น <em>"ตะกร้า, 3 รายการ, หัวข้อ"</em> กด <kbd>Page Down</kbd> / <kbd>Page Up</kbd> (หรือ <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>) เพื่อกระโดดข้ามไปยังแต่ละหัวข้อ การกด <kbd>Enter</kbd> บนหัวข้อจะเป็นการอ่านซ้ำ ส่วนรายการที่มีส่วนเดียวและหน้าจอบทสนทนาจะไม่มีหัวข้อ เพื่อให้กด <kbd>Enter</kbd> เลือกคำตอบแรกได้ทันที</li>
+        <li><strong>การพิมพ์อักษรขึ้นต้นและกฎปุ่ม Ctrl:</strong> เมื่ออยู่ในรายการหรือเมนู การพิมพ์ตัวอักษรจะกระโดดไปยังรายการถัดไปที่ขึ้นต้นด้วยอักษรนั้น (ข้ามหัวข้อ) ดังนั้นคีย์ลัดตัวอักษรของม็อดจะต้องกด <kbd>Ctrl</kbd> ค้างไว้เมื่ออยู่ในรายการ (เช่น <kbd>Ctrl</kbd>+<kbd>I</kbd> ดูรายละเอียด, <kbd>Ctrl</kbd>+<kbd>R</kbd> อ่านซ้ำ, <kbd>Ctrl</kbd>+<kbd>S</kbd> ตรวจชั้นวางว่าง) แต่เมื่ออยู่บนพื้นร้านค้าหรือโหมดเดินบนแผนที่ สามารถกดตัวอักษรเดี่ยว ๆ ได้เลยไม่ต้องกด <kbd>Ctrl</kbd></li>
+        <li><strong>รูปแบบการทำงาน 3 ระดับ:</strong> รายการจำนวนมากรองรับการกระทำสูงสุด 3 แบบ:
+          <ul>
+            <li><kbd>Enter</kbd> — การกระทำหลัก (กดปุ่ม สลับค่า ย้ายทั้งกอง เพิ่ม 1 ชิ้น เปิดสิ่งปลูกสร้าง)</li>
+            <li><kbd>Shift</kbd>+<kbd>Enter</kbd> — การกระทำรอง (ย้ายครึ่งกอง เพิ่มทีละ 10 ชิ้นในร้านค้า ขายพิมพ์เขียว เปลี่ยนชื่อไฟล์เซฟ)</li>
+            <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> — การกระทำที่สาม (ย้ายทีละ 1 ชิ้น ลบไฟล์เซฟ)</li>
+          </ul>
+        </li>
+        <li><strong>การวนกลับเมื่อถึงปลายรายการ:</strong> ค่าเริ่มต้นคือเมื่อเลื่อนเลยรายการสุดท้ายจะวนกลับไปรายการแรกพร้อมเสียง <em>รายการวนกลับ</em> หากต้องการให้หยุดที่ปลายรายการพร้อมเสียง <em>สุดรายการ</em> ให้ปิดตัวเลือก <strong>วนกลับเมื่อถึงปลายรายการ</strong> ใน <kbd>F5</kbd></li>
+        <li><strong>การเปลี่ยนหมวดหมู่ (Categories):</strong> ในหน้าจอที่มีหมวดหมู่ (ร้านค้า โหมดสร้าง คลังสินค้าทั้งหมด ชั้นวาง/ที่เก็บของ/รถจัดส่ง บันทึกเหตุการณ์) กด <kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd> / <kbd>Ctrl</kbd>+<kbd>ลง</kbd> จากที่ใดก็ได้บนหน้าจอ หรือกด <kbd>ซ้าย</kbd>/<kbd>ขวา</kbd> บนกล่อง <strong>หมวดหมู่</strong> ด้านบนสุด</li>
+        <li><strong>ช่องพิมพ์ข้อความ (ช่องค้นหา, ชื่อไฟล์เซฟ):</strong> กด <kbd>Enter</kbd> บนช่องพิมพ์เพื่อเริ่มพิมพ์ พิมพ์เสร็จแล้วกด <kbd>Enter</kbd> เพื่อยืนยัน หรือกด <kbd>Escape</kbd> เพื่อหยุดพิมพ์โดยไม่ปิดหน้าต่างด้านหลัง (กด <kbd>Escape</kbd> ซ้ำอีกครั้งจึงจะปิดหน้าต่าง)</li>
+      </ul>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="keyboard" aria-labelledby="h-keyboard">
+      <h2 id="h-keyboard">5. ตารางปุ่มคีย์บอร์ดทั้งหมด</h2>
+
+      <table>
+        <caption>ปุ่มที่ใช้ได้ทุกหน้าจอ (เมนูและรายการ)</caption>
+        <thead>
+          <tr><th scope="col">ปุ่ม</th><th scope="col">หน้าที่</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><kbd>ขึ้น</kbd>, <kbd>ลง</kbd></th><td>เลื่อนดูรายการ</td></tr>
+          <tr><th scope="row"><kbd>ซ้าย</kbd>, <kbd>ขวา</kbd></th><td>ปรับแถบเลื่อน ตัวเลือก หรือจำนวน (กด <kbd>Shift</kbd> ค้างเพื่อปรับทีละ 10) หรือเลื่อนรายการ</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd></th><td>เลือก / การกระทำหลัก (ย้ายทั้งกอง เพิ่ม 1 ชิ้น)</td></tr>
+          <tr><th scope="row"><kbd>Shift</kbd>+<kbd>Enter</kbd></th><td>การกระทำรอง (ย้ายครึ่งกอง เพิ่ม 10 ชิ้น ขายพิมพ์เขียว เปลี่ยนชื่อเซฟ)</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></th><td>การกระทำที่สาม (ย้ายทีละ 1 ชิ้น ลบไฟล์เซฟ)</td></tr>
+          <tr><th scope="row"><kbd>Page Up</kbd>, <kbd>Page Down</kbd> / <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></th><td>กระโดดไปยังหัวข้อส่วนก่อนหน้าหรือถัดไป</td></tr>
+          <tr><th scope="row"><kbd>Home</kbd>, <kbd>End</kbd></th><td>ไปยังรายการแรกสุดหรือท้ายสุด</td></tr>
+          <tr><th scope="row">ปุ่มตัวอักษร</th><td>กระโดดไปยังรายการถัดไปที่ขึ้นต้นด้วยอักษรนั้น</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd>, <kbd>Ctrl</kbd>+<kbd>ลง</kbd></th><td>เปลี่ยนหมวดหมู่ก่อนหน้าหรือถัดไป (หรือเปลี่ยนหมวดตัวสแกนบนพื้นร้าน)</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>I</kbd></th><td>อ่านรายละเอียดทั้งหมดของรายการที่เลือก (คำอธิบาย ราคา สิ่งที่บรรจุอยู่)</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>R</kbd></th><td>อ่านข้อความล่าสุดซ้ำ</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></th><td>อ่านทั้งหน้าจอปัจจุบัน</td></tr>
+          <tr><th scope="row"><kbd>F1</kbd></th><td>ฟังวิธีใช้และปุ่มสำหรับหน้าจอปัจจุบัน</td></tr>
+          <tr><th scope="row"><kbd>Shift</kbd>+<kbd>F1</kbd></th><td>เปิดรายการปุ่มทั้งหมดและส่วนทดลองฟังเสียงสัญญาณ</td></tr>
+          <tr><th scope="row"><kbd>F5</kbd></th><td>เปิดหน้าต่างตั้งค่าม็อด</td></tr>
+          <tr><th scope="row"><kbd>Escape</kbd></th><td>ย้อนกลับ ปิดหน้าต่าง หรือเปิดเมนูหยุดเกม (ในช่องพิมพ์จะเป็นการหยุดพิมพ์เท่านั้น)</td></tr>
+        </tbody>
+      </table>
+
+      <table>
+        <caption>ปุ่มลัดระหว่างเล่นเกม (กด <kbd>Ctrl</kbd> ค้างไว้เมื่ออยู่ในรายการ)</caption>
+        <thead>
+          <tr><th scope="col">ปุ่ม</th><th scope="col">หน้าที่</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><kbd>C</kbd></th><td>อ่านจำนวนเงินที่มีอยู่</td></tr>
+          <tr><th scope="row"><kbd>T</kbd></th><td>อ่านสถานะทั้งหมด: วันที่ ช่วงเวลา (หรือแต้มเดินทางในช่วงเย็น) เงิน เลเวลร้าน และสภาพอากาศ</td></tr>
+          <tr><th scope="row"><kbd>P</kbd></th><td>หยุดหรือเล่นเวลาต่อระหว่างที่ร้านเปิด</td></tr>
+          <tr><th scope="row"><kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd></th><td>ปรับความเร็วเกม: ปกติ (1x), สองเท่า (2x), เร็ว (3x)</td></tr>
+          <tr><th scope="row"><kbd>N</kbd></th><td>ไปช่วงถัดไป: เปิดร้าน ไปแผนที่ หรือจบวัน</td></tr>
+          <tr><th scope="row"><kbd>B</kbd></th><td>เปิดหรือปิดโหมดสร้าง</td></tr>
+          <tr><th scope="row"><kbd>K</kbd></th><td>สรุปลูกค้าที่อยู่ในร้านตอนนี้และกำลังทำอะไรอยู่</td></tr>
+          <tr><th scope="row"><kbd>J</kbd></th><td>อ่านเป้าหมายปัจจุบัน ขั้นตอนบทฝึกสอน หรือเหตุการณ์ที่กำลังทำอยู่</td></tr>
+          <tr><th scope="row"><kbd>G</kbd></th><td>อ่านสินค้าทั้งหมดที่มีในที่เก็บของ</td></tr>
+          <tr><th scope="row"><kbd>S</kbd></th><td>ตรวจชั้นวางที่มีช่องว่าง สินค้าที่ล็อกไว้แล้วขายหมด และสินค้าที่มีพร้อมเติม (ใช้บนแผนที่และในร้านค้าได้ด้วย <kbd>Ctrl</kbd>+<kbd>S</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>F3</kbd></th><td>ซ่อน/แสดงส่วนติดต่อผู้ใช้ของเกม (ม็อดจะประกาศเตือนเมื่อถูกซ่อน)</td></tr>
+          <tr><th scope="row">กด <kbd>Alt</kbd> สองครั้งติดกัน</th><td>สลับการแสดงข้อมูลซ้อนทับตลอดเวลาของเกม (ประกาศว่าเปิดหรือปิด)</td></tr>
+        </tbody>
+      </table>
+
+      <table>
+        <caption>ปุ่มประวัติข้อความและการทวนบทสนทนา</caption>
+        <thead>
+          <tr><th scope="col">ปุ่ม</th><th scope="col">หน้าที่</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><kbd>,</kbd> / <kbd>.</kbd></th><td>ดูข้อความเก่ากว่า / ใหม่กว่าในหมวดปัจจุบัน</td></tr>
+          <tr><th scope="row"><kbd>Shift</kbd>+<kbd>,</kbd> / <kbd>Shift</kbd>+<kbd>.</kbd></th><td>ไปยังข้อความแรกสุด / ล่าสุดในหมวดปัจจุบัน</td></tr>
+          <tr><th scope="row"><kbd>[</kbd> / <kbd>]</kbd></th><td>เปลี่ยนไปยังหมวดประวัติข้อความก่อนหน้า / ถัดไป</td></tr>
+          <tr><th scope="row"><kbd>Shift</kbd>+<kbd>[</kbd> / <kbd>Shift</kbd>+<kbd>]</kbd></th><td>ไปยังหมวดประวัติข้อความแรกสุด / ท้ายสุด</td></tr>
+          <tr><th scope="row"><kbd>\</kbd> (ระหว่างบทสนทนา)</th><td>อ่านประโยคบทสนทนาปัจจุบันซ้ำ</td></tr>
+          <tr><th scope="row"><kbd>Shift</kbd>+<kbd>\</kbd> (ระหว่างบทสนทนา)</th><td>อ่านบทสนทนาทั้งหมดตั้งแต่ประโยคแรกจนถึงปัจจุบัน</td></tr>
+        </tbody>
+      </table>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="controller" aria-labelledby="h-controller">
+      <h2 id="h-controller">6. ตารางปุ่มจอยเกมทั้งหมด</h2>
+      <p>จอยแบบ Xbox (<strong>XInput</strong>) ใช้งานได้ทันที ส่วนจอย PlayStation, Switch และจอยอื่น ๆ ใช้งานผ่าน <strong>Steam Input</strong> ม็อดจะประกาศเมื่อเสียบหรือถอดจอย และจะเปลี่ยนคำแนะนำปุ่มในบทฝึกสอน วิธีใช้ และรายละเอียดรายการให้เป็นชื่อปุ่มจอยโดยอัตโนมัติ (เมื่อกดปุ่มคีย์บอร์ดจะสลับกลับเป็นชื่อปุ่มคีย์บอร์ด ยกเว้นปุ่มของโปรแกรมอ่านหน้าจออย่าง <kbd>Ctrl</kbd>, <kbd>Shift</kbd>, <kbd>Alt</kbd>, <kbd>Insert</kbd>, <kbd>Caps Lock</kbd> และ Numpad ที่จะไม่รบกวนโหมดจอย)</p>
+      <table>
+        <caption>ปุ่มจอยเกม (กดสั้น เทียบกับ กดค้าง)</caption>
+        <thead>
+          <tr><th scope="col">ปุ่ม</th><th scope="col">กดสั้น (Tap)</th><th scope="col">กดค้าง (Hold)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">D-pad / แกนอนาล็อกซ้าย</th><td>ปุ่มลูกศร (เลื่อนรายการหรือเดินในร้าน/แผนที่)</td><td>เลื่อนต่อเนื่อง</td></tr>
+          <tr><th scope="row"><kbd>A</kbd></th><td>เลือก (<kbd>Enter</kbd>)</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>B</kbd></th><td>ย้อนกลับ / ปิด (<kbd>Escape</kbd>)</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>X</kbd></th><td>การกระทำรอง (<kbd>Shift</kbd>+<kbd>Enter</kbd>)</td><td>การกระทำที่สาม (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>: ย้าย 1 ชิ้น, ลบเซฟ)</td></tr>
+          <tr><th scope="row"><kbd>Y</kbd></th><td>รายละเอียด (<kbd>Ctrl</kbd>+<kbd>I</kbd> / <kbd>I</kbd>)</td><td>อ่านทั้งหน้าจอ (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>LB</kbd> / <kbd>RB</kbd></th><td>หัวข้อก่อนหน้า / ถัดไป (บนพื้นร้าน กด <kbd>RB</kbd> เพื่อเปิดแถบเครื่องมือ)</td><td>รายการแรกสุด / ท้ายสุด (<kbd>Home</kbd> / <kbd>End</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>Start</kbd></th><td>เมนูหยุดเกม</td><td>การตั้งค่าม็อด (<kbd>F5</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>Back</kbd></th><td>วิธีใช้หน้าจอนี้ (<kbd>F1</kbd>)</td><td>รายการปุ่มทั้งหมดและเสียงสัญญาณ (<kbd>Shift</kbd>+<kbd>F1</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>LT</kbd></th><td>อ่านข้อความล่าสุดซ้ำ</td><td>ในบทสนทนา: อ่านประโยคปัจจุบันซ้ำ (<kbd>\</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>RT</kbd></th><td>สถานะ: วันที่ ช่วงเวลา เงิน สภาพอากาศ (<kbd>T</kbd>)</td><td>เป้าหมายปัจจุบัน / บทฝึกสอน (<kbd>J</kbd>)</td></tr>
+          <tr><th scope="row">กดแกนซ้าย (<kbd>LS</kbd>)</th><td>สรุปลูกค้า (<kbd>K</kbd>); บนแผนที่: โหมดเดิน (<kbd>Ctrl</kbd>+<kbd>W</kbd>)</td><td>ตรวจชั้นวางที่มีช่องว่าง (<kbd>S</kbd>)</td></tr>
+          <tr><th scope="row">กดแกนขวา (<kbd>RS</kbd>)</th><td>หยุดหรือเล่นเวลาต่อ (<kbd>P</kbd>)</td><td>หมวดประวัติข้อความถัดไป (<kbd>]</kbd>)</td></tr>
+          <tr><th scope="row">แกนขวา ขึ้น / ลง</th><td>เปลี่ยนหมวดหมู่หรือหมวดตัวสแกน</td><td>—</td></tr>
+          <tr><th scope="row">แกนขวา ซ้าย / ขวา</th><td>ข้อความเก่ากว่า / ใหม่กว่าในประวัติข้อความ</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">
+        <strong>เคล็ดลับการใช้จอย:</strong> ปุ่มที่มีสองหน้าที่ (<kbd>X</kbd>, <kbd>Y</kbd>, <kbd>LB</kbd>, <kbd>RB</kbd>, <kbd>RS</kbd>) จะทำงานแบบกดสั้นเมื่อปล่อยปุ่ม หรือทำงานแบบกดค้างเมื่อครบเวลา หากเผลอกด <kbd>X</kbd> ค้างบนรายการที่ไม่มีการกระทำที่สาม จะมีเสียง <em>สุดรายการ</em> แทนที่จะเผลอกด <kbd>A</kbd> ส่วนบนพื้นร้านให้กด <kbd>RB</kbd> เพื่อเปิดแถบเครื่องมือ (ไปช่วงถัดไป โหมดสร้าง ความเร็ว คลังสินค้า ลูกค้า บันทึกเหตุการณ์ สมุดตัวละคร)
+      </div>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="menus-saves" aria-labelledby="h-menus-saves">
+      <h2 id="h-menus-saves">7. เมนูหลัก เมนูหยุดเกม และการบันทึก / โหลดเกม</h2>
+      <h3>เมนูหลัก</h3>
+      <p>แบ่งออกเป็น 2 ส่วน (กด <kbd>Page Down</kbd> ข้ามไปส่วนที่สองได้):</p>
+      <ul>
+        <li><strong>ปุ่มหลัก:</strong> เล่นเกมต่อ, เริ่มเกมใหม่, โหลดเกม, ออกจากเกม</li>
+        <li><strong>การตั้งค่าและเพิ่มเติม:</strong> ภาษาของเกม (กด <kbd>ซ้าย</kbd>/<kbd>ขวา</kbd> เปลี่ยนได้ทันที), ตัวเลือก, เครดิต (แยกเป็นหัวข้อ พัฒนาโดย ทีมหลัก ผู้ร่วมงาน ผู้ทดสอบ ขอบคุณเป็นพิเศษ), Discord และปุ่มปิดเสียงเพลง</li>
+      </ul>
+      <div class="warning">
+        <strong>คำเตือนปุ่มที่ทำงานทันทีโดยไม่ถามยืนยัน:</strong> ปุ่ม <strong>ออกจากเกม</strong> จะปิดเกมทันที และปุ่ม <strong>เริ่มเกมใหม่</strong> จะเริ่มเกมใหม่ซึ่งการบันทึกอัตโนมัติตั้งแต่วันที่ 2 เป็นต้นไปจะเขียนทับเซฟที่ปุ่ม <strong>เล่นเกมต่อ</strong> ใช้โหลด หากต้องการเก็บเซฟเดิมไว้ ให้บันทึกด้วยชื่อใหม่ในเมนูหยุดเกมก่อนเสมอ
+      </div>
+
+      <h3>เมนูหยุดเกม / ตัวเลือก</h3>
+      <p>กด <kbd>Escape</kbd> (หรือ <kbd>Start</kbd> บนจอย) แบ่งเป็น 4 ส่วน: <strong>ทั่วไป</strong> (เต็มจอ แสดงข้อมูล ภาษาของเกม), <strong>เสียง</strong> (ระดับเสียงหลัก เพลง และเอฟเฟกต์), <strong>เกม</strong> (บันทึก กลับไปเมนูหลัก ออกจากเกม — เฉพาะตอนอยู่ในเกม), และ <strong>เกี่ยวกับ</strong> (แสดงเวอร์ชันเกม เช่น <em>Hometown Store เวอร์ชัน 0.7.12</em>)</p>
+
+      <h3>การบันทึก บันทึกอัตโนมัติ เขียนทับ เปลี่ยนชื่อ และลบไฟล์เซฟ</h3>
+      <ul>
+        <li><strong>คำเตือนเรื่องช่วงเวลาบันทึก:</strong> ตัวเกมจะเก็บข้อมูลสถานะล่าสุดเฉพาะในช่วง <em>เช้า</em> และ <em>เย็น</em> เมื่อเปิดหน้าต่างบันทึกเกม ม็อดจะอ่านคำเตือนของเกมทันที (<em>"ความคืบหน้าจะถูกบันทึกถึงช่วงเวลาล่าสุดที่จบแล้ว"</em>) และแสดงไว้ในรายการพร้อมเวอร์ชันเกม</li>
+        <li><strong>สร้างเซฟใหม่:</strong> เลื่อนไปที่ <strong>เซฟใหม่</strong> แล้วกด <kbd>Enter</kbd> แก้ไขชื่อหากต้องการ (หากเว้นว่างจะใช้ชื่อ <code>Save Game</code>) ออกจากช่องพิมพ์ด้วย <kbd>Enter</kbd> หรือ <kbd>Escape</kbd> แล้วกด <kbd>Enter</kbd> ที่ <strong>ยืนยัน</strong> หากชื่อซ้ำกับเซฟเดิม ม็อดจะอ่านคำเตือนการเขียนทับ ให้กด <strong>ยืนยัน</strong> ซ้ำเพื่อเขียนทับ หรือ <strong>ยกเลิก</strong> เพื่อเก็บไฟล์เดิมไว้</li>
+        <li><strong>เขียนทับเซฟเดิม:</strong> กด <kbd>Enter</kbd> บนช่องเซฟเดิมแล้วกดยืนยันในหน้าต่างป๊อปอัป</li>
+        <li><strong>เปลี่ยนชื่อไฟล์เซฟ:</strong> เลื่อนไปที่ช่องเซฟ (ได้ทั้งหน้าบันทึกและหน้าโหลด) กด <kbd>Shift</kbd>+<kbd>Enter</kbd> (จอย: <kbd>X</kbd>) พิมพ์ชื่อใหม่แล้วกด <kbd>Enter</kbd></li>
+        <li><strong>ลบไฟล์เซฟ:</strong> เลื่อนไปที่ช่องเซฟ กด <kbd>Delete</kbd> หรือ <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (จอย: กด <kbd>X</kbd> ค้าง) แล้วยืนยัน</li>
+        <li><strong>การประกาศผลสำเร็จและความล้มเหลวครบทุกภาษา:</strong>
+          <ul>
+            <li>เมื่อบันทึกด้วยตนเองสำเร็จ จะประกาศ <em>"บันทึกเกมแล้ว ชื่อ [ชื่อเซฟ]"</em> (หรือ <em>"บันทึกเกมแล้ว ชื่อ [ชื่อเซฟ] จนถึงช่วงก่อนหน้านี้ที่จบไปแล้ว"</em> หากบันทึกตอนร้านเปิด) โดยจัดคิวไม่ให้หน้าจอรายการเซฟมาตัดเสียงพูด</li>
+            <li>เมื่อบันทึกอัตโนมัติสำเร็จ จะประกาศ <em>"บันทึกเกมอัตโนมัติแล้ว"</em> (ปิดได้ใน <kbd>F5</kbd> หัวข้อ <strong>แจ้งเตือนการบันทึกอัตโนมัติ</strong>)</li>
+            <li>หากชื่อไฟล์ไม่ถูกต้อง (ว่างเปล่า มีอักขระต้องห้าม เช่น <code>\ / : * ? " &lt; &gt; |</code> ชื่อสงวนของ Windows หรือยาวเกินไป) ดิสก์เต็ม ไม่มีสิทธิ์เขียนไฟล์ ลบไม่สำเร็จ เปลี่ยนชื่อไม่สำเร็จ หรือโหลดไฟล์ที่เสียหาย/หายไป ม็อดจะเล่นเสียง <em>ข้อผิดพลาด</em> และประกาศสาเหตุทันทีเพื่อไม่ให้คุณเสียความคืบหน้าโดยไม่รู้ตัว</li>
+          </ul>
+        </li>
+      </ul>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="daily-loop" aria-labelledby="h-daily-loop">
+      <h2 id="h-daily-loop">8. วงจรในแต่ละวัน สถานะร้าน และการอัปเกรดร้าน</h2>
+      <p>แต่ละวันในเกมแบ่งออกเป็น 3 ช่วง กด <kbd>N</kbd> (หรือเลือกจากแถบเครื่องมือ) เพื่อเข้าสู่ช่วงถัดไป:</p>
+      <ol>
+        <li><strong>ช่วงเช้า (ก่อนเปิดร้าน):</strong> เติมของขึ้นชั้นวางจากที่เก็บของหรือรถจัดส่ง วาง/ย้ายสิ่งปลูกสร้างในโหมดสร้าง (<kbd>B</kbd>) ตั้งค่าเครื่องผลิต ตรวจเป้าหมาย (<kbd>J</kbd>) และตรวจชั้นวางว่าง (<kbd>S</kbd>) พร้อมแล้วกด <kbd>N</kbd> เพื่อเปิดร้าน</li>
+        <li><strong>ช่วงเปิดร้าน:</strong> ลูกค้าเดินเข้าร้าน เลือกหยิบสินค้า พูดข้อความ และจ่ายเงินที่ที่คิดเงิน ใช้ <kbd>P</kbd> หยุด/เล่นเวลา และ <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> ปรับความเร็ว ช่วงเวลาของวันจะเปลี่ยนจาก <em>เช้า</em> &rarr; <em>กลางวัน</em> (15%) &rarr; <em>เย็น</em> (90% ใกล้ปิดร้าน) เมื่อลูกค้าคนสุดท้ายออกจากร้าน ร้านจะปิดอัตโนมัติ</li>
+        <li><strong>ช่วงเย็น (แผนที่เมืองและจบวัน):</strong> กด <kbd>N</kbd> เพื่อเปิดแผนที่เมือง ใช้แต้มเดินทางไปซื้อของตามร้านต่าง ๆ แวะแผงหวย ร้านยานพาหนะ หรือสถานที่ทำเหตุการณ์ เมื่อเสร็จแล้วกด <strong>จบวัน</strong></li>
+      </ol>
+      <h3>สรุปยอดประจำวันและการอัปเกรดร้าน</h3>
+      <p>เมื่อจบวัน หน้าต่าง <strong>สรุปยอดประจำวัน</strong> จะแสดงรายรับ รายจ่าย (ค่าสินค้า ค่าบำรุงรักษา) กำไรสุทธิ และปุ่ม <strong>วันถัดไป</strong> หากคุณตกลงอัปเกรดร้านในเหตุการณ์เนื้อเรื่อง ตัวเกมจะขยายร้านให้ตอนเปิดสรุปยอดประจำวัน โดยม็อดจะประกาศ <em>"ร้านของคุณขยายเป็นเลเวล [N] แล้ว"</em> ก่อนเริ่มอ่านสรุปยอด และเก็บสิ่งปลูกสร้างทั้งหมดกลับเข้าพิมพ์เขียวเพื่อให้คุณจัดร้านใหม่ในเช้าวันรุ่งขึ้น</p>
+      <h3>สภาพอากาศ</h3>
+      <p>ทุกเช้าเกมจะสุ่มสภาพอากาศ ได้แก่ ท้องฟ้าแจ่มใส ฝน หรือหมอก (เบา ปานกลาง หรือหนัก) เนื่องจากในเกมแสดงเป็นภาพอย่างเดียว ม็อดจึงประกาศเมื่อเริ่มมีฝนหรือหมอก เปลี่ยนระดับ หรือหยุด และกด <kbd>T</kbd> ฟังสภาพอากาศได้ตลอดเวลา</p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="shop-floor" aria-labelledby="h-shop-floor">
+      <h2 id="h-shop-floor">9. พื้นร้านค้า ร้านสองชั้น และตัวสแกนพื้นร้าน</h2>
+      <p>พื้นร้านค้าถูกจัดเป็นแถวของช่องหมายเลขจากซ้ายไปขวา <strong>รถจัดส่ง</strong> จะจอดอยู่นอกร้านทางซ้ายสุดเมื่อมีของมาส่ง การเดินด้วย <kbd>ซ้าย</kbd>/<kbd>ขวา</kbd> จะเล่นเสียงสเตอริโอ <em>ก้าวของเคอร์เซอร์</em> (เสียงต่ำลงเมื่ออยู่หลังร้าน) และเสียง <em>มีสิ่งปลูกสร้างตรงเคอร์เซอร์</em> เมื่อเดินทับสิ่งปลูกสร้าง</p>
+      <table>
+        <caption>ปุ่มควบคุมบนพื้นร้านค้า</caption>
+        <thead>
+          <tr><th scope="col">ปุ่ม</th><th scope="col">หน้าที่</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><kbd>ซ้าย</kbd>, <kbd>ขวา</kbd></th><td>เดินทีละช่องไปทางซ้ายหรือขวา</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>ซ้าย</kbd>, <kbd>Ctrl</kbd>+<kbd>ขวา</kbd></th><td>กระโดดไปยังสิ่งปลูกสร้างก่อนหน้าหรือถัดไป</td></tr>
+          <tr><th scope="row"><kbd>ขึ้น</kbd>, <kbd>ลง</kbd></th><td>กระโดดไปยังรายการก่อนหน้าหรือถัดไปในหมวดตัวสแกนที่เลือกอยู่</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd>, <kbd>Ctrl</kbd>+<kbd>ลง</kbd></th><td>เปลี่ยนหมวดตัวสแกนพื้นร้าน</td></tr>
+          <tr><th scope="row"><kbd>Page Up</kbd>, <kbd>Page Down</kbd></th><td>ในร้านสองชั้น (เลเวล 3–5): สลับระหว่างแถวบน (หลังร้าน) และแถวล่าง (หน้าร้าน)</td></tr>
+          <tr><th scope="row"><kbd>Home</kbd>, <kbd>End</kbd></th><td>ไปยังสุดขอบซ้ายหรือสุดขอบขวาของแถวปัจจุบัน</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd></th><td>เปิดชั้นวาง ที่เก็บของ เครื่องผลิต ที่คิดเงิน หรือรถจัดส่งที่เคอร์เซอร์ยืนอยู่</td></tr>
+          <tr><th scope="row"><kbd>I</kbd></th><td>อ่านรายละเอียดทั้งหมดของช่องนั้น (คำอธิบายสิ่งปลูกสร้าง สิ่งของข้างใน ลูกค้า และพนักงานที่อยู่ตรงนั้น)</td></tr>
+          <tr><th scope="row"><kbd>Tab</kbd> (จอย: <kbd>RB</kbd>)</th><td>สลับระหว่างพื้นร้านค้ากับแถบเครื่องมือ</td></tr>
+        </tbody>
+      </table>
+
+      <h3>ร้านสองชั้น (เลเวลร้าน 3 ถึง 5)</h3>
+      <p>ตั้งแต่ร้านเลเวล 3 เป็นต้นไป หลังร้านจะย้ายขึ้นชั้นบนเป็นอีกแถวหนึ่งเหนือหน้าร้าน เชื่อมกันด้วย <strong>บันได</strong> ที่ปลายแถว (สร้างของทับบันไดไม่ได้) ที่เก็บของและเครื่องผลิตจะวางได้ที่แถวหลังร้านชั้นบน — กด <kbd>Page Up</kbd> ระหว่างกำลังวางเพื่อย้ายขึ้นชั้นบน ลูกค้าจะเดินอยู่เฉพาะหน้าร้านชั้นล่าง สำหรับผู้ใช้จอย การสแกนด้วย <kbd>ขึ้น</kbd>/<kbd>ลง</kbd> จะพาข้ามชั้นให้อัตโนมัติพร้อมประกาศชื่อแถวเมื่อเปลี่ยนชั้น</p>
+
+      <h3>หมวดตัวสแกนพื้นร้านทั้ง 10 หมวด</h3>
+      <p>กด <kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd> / <kbd>Ctrl</kbd>+<kbd>ลง</kbd> (หรือแกนขวา ขึ้น/ลง) เพื่อเลือกว่าปุ่ม <kbd>ขึ้น</kbd>/<kbd>ลง</kbd> จะสแกนหาอะไร:</p>
+      <ol>
+        <li><strong>ทั้งหมด</strong> — สิ่งปลูกสร้างทุกชนิด รถจัดส่ง ลูกค้า และพนักงาน</li>
+        <li><strong>ชั้นวาง</strong> — ชั้นวางสินค้าทั้งหมดในร้าน</li>
+        <li><strong>ชั้นวางที่มีช่องว่าง</strong> — เฉพาะชั้นวางที่ยังมีช่องว่างหรือช่องที่ล็อกไว้แล้วขายหมด (ใช้คู่กับปุ่ม <kbd>S</kbd>)</li>
+        <li><strong>ที่เก็บของและเครื่องผลิต</strong> — ตู้เก็บของและเครื่องจักรผลิตสินค้า</li>
+        <li><strong>ที่คิดเงิน</strong> — เคาน์เตอร์คิดเงิน</li>
+        <li><strong>ของตกแต่ง</strong> — ของตกแต่งร้าน</li>
+        <li><strong>ลูกค้า</strong> — ลูกค้าที่อยู่ในร้านเรียงตามลำดับการเข้าร้าน แม้ลูกค้าจะเดินไปมาคุณก็ไม่หลุดตำแหน่ง</li>
+        <li><strong>พนักงาน</strong> — พนักงานที่กำลังทำงานอยู่ในร้าน พร้อมสถานะปัจจุบันและสินค้าที่กำลังถือ</li>
+        <li><strong>ที่ว่าง</strong> — พื้นที่ว่างต่อเนื่องบนหน้าร้านหรือหลังร้านพร้อมบอกความกว้างเป็นจำนวนช่อง เพื่อให้รู้ว่าวางสิ่งปลูกสร้างขนาดไหนได้</li>
+        <li><strong>รถจัดส่ง</strong> — กระโดดตรงไปที่รถจัดส่งเมื่อรถมาจอดหน้าร้าน</li>
+      </ol>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="employees" aria-labelledby="h-employees">
+      <h2 id="h-employees">10. ระบบพนักงาน</h2>
+      <p>เกมเวอร์ชัน 0.7.12 ได้เพิ่มระบบพนักงาน (ปลดล็อกตามความคืบหน้าหรือในอัปเดตตัวเต็ม) ซึ่งม็อดรองรับครบทุกส่วน:</p>
+      <ul>
+        <li><strong>หน้าต่างปลดล็อกพนักงาน:</strong> เมื่อได้พนักงานใหม่ หน้าจอรางวัลจะประกาศ <em>"พนักงานใหม่"</em> พร้อมชื่อ</li>
+        <li><strong>แท็บพนักงาน:</strong> เปิดหน้าต่าง <strong>ลูกค้า</strong> จากแถบเครื่องมือ (หรือแผนที่) กด <kbd>Page Down</kbd> ไปยังหัวข้อ <strong>หน้า</strong> แล้วกด <kbd>Enter</kbd> ที่ <strong>พนักงาน</strong> จะแสดงชื่อพนักงาน ค่าสถานะ (ความจุของที่ถือ ความเร็วเดิน ความเร็วเติมของ) และสวิตช์เปิด-ปิดการทำงาน (<kbd>Enter</kbd> เพื่อสั่งเข้างานหรือพักงาน) หากยังไม่มีพนักงานจะอ่านว่า <em>"ยังไม่มีพนักงาน"</em></li>
+        <li><strong>บนพื้นร้านค้า:</strong> พนักงานจะปรากฏในหมวดตัวสแกน <strong>พนักงาน</strong> และ <strong>ทั้งหมด</strong> เมื่อเดินผ่านช่องนั้น และเมื่อกด <kbd>I</kbd> โดยบอกชื่อ สิ่งที่กำลังทำ (<em>ว่าง, กำลังไปที่เก็บของ, กำลังหยิบของ, กำลังไปชั้นวาง, กำลังเติมของ, กำลังเอาของเหลือกลับไปเก็บ, รอที่เก็บของ, กำลังกลับบ้าน</em>) และสินค้าที่ถืออยู่</li>
+        <li><strong>ประกาศการทำงานแบบเรียลไทม์:</strong> ม็อดจะประกาศเมื่อพนักงานเริ่มเข้างาน เติมของลงชั้นวาง (บอกจำนวนและชื่อสินค้า) นำของเหลือกลับไปเก็บ หรือกลับบ้าน เปิด-ปิดได้ที่ <strong>การทำงานของพนักงาน</strong> ใน <kbd>F5</kbd></li>
+      </ul>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="build-mode" aria-labelledby="h-build-mode">
+      <h2 id="h-build-mode">11. โหมดสร้างและตกแต่งร้าน</h2>
+      <p>กด <kbd>B</kbd> (หรือเลือก <strong>โหมดสร้าง</strong> จากแถบเครื่องมือ) เพื่อวาง ย้าย เก็บกลับ หรือขายสิ่งปลูกสร้าง</p>
+      <table>
+        <caption>ปุ่มควบคุมในโหมดสร้าง</caption>
+        <thead>
+          <tr><th scope="col">ปุ่ม</th><th scope="col">หน้าที่</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><kbd>ขึ้น</kbd>, <kbd>ลง</kbd> (ในรายการ)</th><td>เลือกพิมพ์เขียวสิ่งปลูกสร้างที่มีอยู่</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd>, <kbd>Ctrl</kbd>+<kbd>ลง</kbd></th><td>กรองตามชนิด: ชั้นวาง ที่เก็บของ เครื่องผลิต ที่คิดเงิน ของตกแต่ง</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>I</kbd></th><td>อ่านรายละเอียด: ขนาด มูลค่า ค่าดูแลรายวัน สิ่งที่ใส่ได้ และหมวดหมู่</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd> (บนพิมพ์เขียว)</th><td>เริ่มวางสิ่งปลูกสร้างนั้นบนพื้นร้าน</td></tr>
+          <tr><th scope="row"><kbd>Shift</kbd>+<kbd>Enter</kbd> (บนพิมพ์เขียว)</th><td>ขายพิมพ์เขียว 1 ชิ้น</td></tr>
+          <tr><th scope="row"><kbd>ซ้าย</kbd>, <kbd>ขวา</kbd> (ขณะวาง)</th><td>เลื่อนตำแหน่งที่วาง ม็อดจะบอกว่าวางได้หรือไม่และมีอะไรขวางอยู่</td></tr>
+          <tr><th scope="row"><kbd>Page Up</kbd>, <kbd>Page Down</kbd> (ขณะวาง)</th><td>ย้ายระหว่างแถวหลังร้านชั้นบนกับหน้าร้านชั้นล่าง (ร้านเลเวล 3–5)</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd> / <kbd>Escape</kbd> (ขณะวาง)</th><td>ยืนยันการวาง หรือยกเลิก</td></tr>
+          <tr><th scope="row"><kbd>Tab</kbd></th><td>สลับระหว่างรายการพิมพ์เขียวกับพื้นร้าน</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd> (บนพื้นร้านในโหมดสร้าง)</th><td>ยกสิ่งปลูกสร้างใต้เคอร์เซอร์เพื่อย้ายตำแหน่ง</td></tr>
+          <tr><th scope="row"><kbd>Delete</kbd> หรือ <kbd>Backspace</kbd> (บนพื้นร้าน)</th><td>เก็บสิ่งปลูกสร้างใต้เคอร์เซอร์กลับเข้าพิมพ์เขียว</td></tr>
+          <tr><th scope="row"><kbd>M</kbd> (<kbd>Ctrl</kbd>+<kbd>M</kbd> ในรายการ)</th><td>เปิด/ปิดโหมดย้ายสิ่งปลูกสร้าง</td></tr>
+          <tr><th scope="row"><kbd>B</kbd> (<kbd>Ctrl</kbd>+<kbd>B</kbd> ในรายการ)</th><td>ปิดโหมดสร้าง</td></tr>
+        </tbody>
+      </table>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="stocking" aria-labelledby="h-stocking">
+      <h2 id="h-stocking">12. ชั้นวาง ที่เก็บของ รถจัดส่ง เครื่องผลิต และชุดแคชเชียร์</h2>
+      <h3>ชั้นวาง ที่เก็บของ และรถจัดส่ง</h3>
+      <p>กด <kbd>Enter</kbd> บนชั้นวาง ตู้เก็บของ หรือรถจัดส่งเพื่อเปิด (ตู้เก็บของทุกตู้ใช้คลังเดียวกัน) หน้าจอแบ่งเป็นสองฝั่งบวกส่วนคำสั่ง (สลับด้วย <kbd>Tab</kbd> หรือ <kbd>Page Up</kbd>/<kbd>Page Down</kbd>):</p>
+      <ul>
+        <li><kbd>Enter</kbd> — ย้ายสินค้าทั้งกองไปยังอีกฝั่ง</li>
+        <li><kbd>Shift</kbd>+<kbd>Enter</kbd> (จอย: <kbd>X</kbd>) — ย้ายครึ่งกอง</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> (จอย: กด <kbd>X</kbd> ค้าง) — ย้ายทีละ 1 ชิ้น</li>
+        <li><kbd>Ctrl</kbd>+<kbd>I</kbd> — อ่านราคา จำนวนต่อกอง และชั้นวางที่รองรับ</li>
+        <li><kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd> / <kbd>Ctrl</kbd>+<kbd>ลง</kbd> — กรองสินค้าตามหมวดหมู่เมื่อมีหลายหมวด</li>
+        <li><strong>ส่วนคำสั่ง (Actions):</strong> มีปุ่ม <strong>ย้ายทั้งหมด</strong> (เมื่อกดจะประกาศรายการของที่ย้ายให้ครบ) และปุ่ม <strong>ปิด</strong></li>
+      </ul>
+      <p><strong>การล็อกช่องชั้นวาง:</strong> เมื่อเปิดชั้นวางคู่กับที่เก็บของหรือรถจัดส่ง ใต้แต่ละช่องจะมีกล่อง <strong>ล็อกช่องให้ [ชื่อสินค้า]</strong> กด <kbd>Enter</kbd> เพื่อล็อก แม้สินค้าจะขายหมด (เหลือ <code>0</code>) ช่องนั้นจะยังจำชนิดสินค้าไว้ ทำให้ปุ่ม <strong>ย้ายทั้งหมด</strong> เติมสินค้าชนิดเดิมให้ทันที และปุ่ม <kbd>S</kbd> จะแจ้งเตือนว่า <em>ขายหมด</em> หากปลดล็อกช่องที่ว่างอยู่ ช่องนั้นจะถูกล้างออก</p>
+      <p><strong>การมาถึงของรถจัดส่ง:</strong> ทุกครั้งที่รถจัดส่งมาถึง (ทุกเช้า และทันทีหลังปิดแผนที่ในช่วงเย็นหากคุณซื้อสินค้าไว้) ม็อดจะประกาศว่า <em>"รถจัดส่งมาถึงพร้อม..."</em> (เปิด-ปิดได้ที่ <strong>ชั้นวางว่าง ของมาส่ง และเครื่องผลิต</strong> ใน <kbd>F5</kbd>)</p>
+
+      <h3>เครื่องผลิต (Machines)</h3>
+      <ol>
+        <li>กด <kbd>Enter</kbd> เปิดเครื่องผลิต รายการ <strong>สูตร</strong> จะโฟกัสอยู่ที่สูตรที่ใช้อยู่ปัจจุบัน พร้อมอ่านต้นทุนต่อรอบและต้นทุนเต็มวันเมื่อผลิตเต็มโควตา</li>
+        <li>ปรับ <strong>จำนวนผลิตต่อวัน</strong> ด้วย <kbd>ซ้าย</kbd>/<kbd>ขวา</kbd> (กด <kbd>Shift</kbd> ค้างปรับทีละ 10 หรือใช้ปุ่ม <strong>ลบ 10</strong> / <strong>บวก 10</strong> ด้านล่าง) หากเกินเพดานสูตรจะมีเสียง <em>สุดรายการ</em> และอ่านว่า <em>"ถึงจำนวนสูงสุดต่อวันแล้ว"</em></li>
+        <li>ย้ายวัตถุดิบจากที่เก็บของเข้า <strong>ช่องใส่</strong> และรับสินค้าที่ผลิตเสร็จจาก <strong>ช่องรับผลผลิต</strong> กลับเข้าที่เก็บของด้วย <kbd>Enter</kbd></li>
+        <li>บนพื้นร้าน เครื่องผลิตจะแจ้งว่า <em>"กำลังทำงาน"</em> พร้อมของในช่องใส่และช่องรับ และประกาศเมื่อผลิตเสร็จ</li>
+      </ol>
+
+      <h3>ชุดแคชเชียร์ (Cashier Looks)</h3>
+      <p>กด <kbd>Enter</kbd> บนที่คิดเงินเพื่อเปลี่ยนรูปลักษณ์แคชเชียร์ เนื่องจากในเกมแสดงเป็นรูปภาพอย่างเดียว ม็อดจึงตั้งชื่อชุดให้ทุกแบบ (เช่น <em>ค่าเริ่มต้น</em>, <em>แมว</em>, <em>แช่แข็ง</em> และชื่อชุดพิเศษต่าง ๆ)</p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="town-map" aria-labelledby="h-town-map">
+      <h2 id="h-town-map">13. แผนที่เมือง โหมดเดิน ร้านค้า หวย และร้านยานพาหนะ</h2>
+      <h3>แผนที่เมือง</h3>
+      <p>ในช่วงเย็น กด <kbd>N</kbd> เพื่อเปิดแผนที่เมือง แต่ละสถานที่จะประกาศชื่อ ระยะทางและทิศเข็มทิศจากจุดที่คุณอยู่ บอกว่าคุณอยู่ที่นี่หรือไม่ บอกหากเป็นสถานที่ <strong>ใหม่</strong> และบอกหากมี <strong>เหตุการณ์</strong> จากบันทึกเหตุการณ์ (เหตุการณ์ที่ต้องใช้เงินจะแสดงเครื่องหมายก็ต่อเมื่อคุณมีเงินพอแล้ว)</p>
+      <ul>
+        <li>กด <kbd>Enter</kbd> บนสถานที่เพื่อดูรายละเอียด (รวมถึงชื่อเหตุการณ์ที่มีอยู่) และปุ่ม <strong>เดินทาง</strong> การย้ายไปยังที่อื่นใช้ 1 แต้มเดินทาง แต่หากปิดร้านค้า แผงหวย หรือร้านยานพาหนะแล้วอยากเข้าไปใหม่ ปุ่มจะเปลี่ยนเป็น <strong>เข้าไปอีกครั้ง</strong> ซึ่งเข้าฟรีไม่เสียแต้มเดินทางแม้แต้มจะเหลือ 0</li>
+        <li>ระหว่างที่ตัวละครกำลังเดินทางบนแผนที่ ปุ่มปิดจะเปลี่ยนเป็น <strong>ข้ามการเดินทาง</strong> ให้คุณกดข้ามแอนิเมชันการเดินได้ทันที</li>
+        <li>ป้ายบอกทางจะพาคุณข้ามไปยังโซนแผนที่อื่น พร้อมบอกว่าโซนปลายทางมีสถานที่ใหม่หรือเหตุการณ์รออยู่หรือไม่</li>
+        <li><strong>ส่วนแผนที่ (ท้ายรายการ):</strong> บอกแต้มเดินทางที่เหลือ ช่วงเวลา เงิน สินค้าที่คุณซื้อวันนี้ บรรทัด <strong>สินค้าที่ลูกค้าถามหาแต่ไม่มี</strong> (เรียงจากที่มีคนถามหามากสุดก่อน) ปุ่ม <strong>จบวัน</strong> ปุ่ม <strong>ปิดแผนที่</strong> (หรือ <strong>ปิดรายละเอียดสถานที่</strong>) และปุ่มลัดไปยัง ลูกค้า บันทึกเหตุการณ์ สรุปยอดประจำวัน ตั้งค่า และคลังสินค้าทั้งหมด</li>
+      </ul>
+
+      <h3>โหมดเดินบนแผนที่ (<kbd>Ctrl</kbd>+<kbd>W</kbd> หรือจอย <kbd>LS</kbd>)</h3>
+      <p>เปิดโหมดเดินเพื่อเดินสำรวจถนนบนแผนที่ทีละก้าวด้วยปุ่มลูกศร มีเสียง <em>ก้าวบนแผนที่</em> ทุกก้าว ประกาศทางแยกและสถานที่ใกล้เคียง และเสียง <em>ถึงสถานที่บนแผนที่</em> เมื่อเหยียบจุดหมาย กด <kbd>Enter</kbd> เพื่อเข้าสถานที่ที่ยืนอยู่ กด <kbd>I</kbd> ฟังตำแหน่งปัจจุบันและที่ที่ใกล้ที่สุด และกด <kbd>W</kbd> เพื่อออกจากโหมดเดิน</p>
+
+      <h3>ร้านค้าบนแผนที่</h3>
+      <p>แต่ละร้านค้าแบ่งเป็น 3 ส่วน (<kbd>Page Up</kbd>/<kbd>Page Down</kbd>):</p>
+      <ul>
+        <li><strong>ตัวกรอง:</strong> กล่องหมวดหมู่ (<kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd>/<kbd>ลง</kbd> วนดูสินค้าทั้งหมด สินค้าแยกหมวด สิ่งปลูกสร้างแยกหมวด) และช่องค้นหา</li>
+        <li><strong>สินค้า และ สิ่งปลูกสร้าง:</strong> บอกราคา จำนวนคงเหลือ (หรือ <em>ขายหมด</em>) และจำนวน <em>มีคนถามหา</em> หากลูกค้าหาของชิ้นนี้ไม่เจอวันนี้ กด <kbd>ขวา</kbd> หรือ <kbd>Enter</kbd> หยิบใส่ตะกร้า 1 ชิ้น (<kbd>Shift</kbd>+<kbd>ขวา</kbd> หรือ <kbd>Shift</kbd>+<kbd>Enter</kbd> หยิบทีละ 10 ชิ้น) กด <kbd>ซ้าย</kbd> เอาออก 1 ชิ้น กด <kbd>Ctrl</kbd>+<kbd>I</kbd> ฟังราคาขายปลีก กำไรต่อชิ้น ชั้นวางที่ใส่ได้ และชั้นวางของคุณเองที่รองรับ</li>
+        <li><strong>ตะกร้า:</strong> ตรวจหรือปรับจำนวนสินค้าในตะกร้า อ่านราคารวมและเงินคงเหลือ แล้วกด <strong>ชำระเงิน</strong> หากตะกร้าว่างอยู่ ม็อดจะเล่นเสียง <em>สุดรายการ</em> และประกาศว่า <em>"ตะกร้ายังว่างอยู่"</em> โดยไม่ถูกตัดเสียงพูดตอนปิดร้านค้า สินค้าที่ซื้อจะส่งไปที่รถจัดส่งทันที และสิ่งปลูกสร้างจะเข้าพิมพ์เขียว</li>
+      </ul>
+
+      <h3>แผงหวย (Lottery Stand)</h3>
+      <ol>
+        <li>เลือก <strong>ขูดใบ้เลขมงคล</strong> ก่อนเพื่อเปิดดูเลขเด็ดประจำวัน</li>
+        <li>เลือกเลขที่ต้องการด้วย <kbd>ซ้าย</kbd>/<kbd>ขวา</kbd> (หรือปุ่ม <strong>ลบ 10</strong> / <strong>บวก 10</strong>) หรือกดปุ่ม <strong>สุ่ม / ลูกเต๋า</strong> เพื่อสุ่มเลขที่ตรงกับคำใบ้ (หากซื้อเลขที่ตรงคำใบ้หมดแล้ว ม็อดจะแจ้งให้ทราบ)</li>
+        <li>กด <strong>ซื้อ</strong> เพื่อเพิ่มตั๋วเข้าสู่รายการ แล้วกด <strong>ตรวจรางวัล</strong> ม็อดจะประกาศ <em>"กำลังออกรางวัล..."</em> ระหว่างหมุนเลข แล้วอ่านเลขที่ออกและผลรางวัลทันทีที่เสร็จ</li>
+      </ol>
+
+      <h3>ร้านยานพาหนะ (Vehicle Shop)</h3>
+      <p>แสดงรายการยานพาหนะทั้งหมด (เดินเท้า จักรยาน มอเตอร์ไซค์ รถยนต์ ฯลฯ) พร้อมโบนัสแต้มเดินทาง ราคา สถานะเป็นเจ้าของ/กำลังใช้งาน และปุ่มซื้อหรือเลือกใช้งาน</p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="dialog-rewards" aria-labelledby="h-dialog-rewards">
+      <h2 id="h-dialog-rewards">14. บทสนทนา บันทึกบทสนทนา และหน้าจอรางวัล</h2>
+      <h3>บทสนทนา</h3>
+      <ul>
+        <li>อ่านข้อความเต็มประโยคอัตโนมัติทันทีที่ปรากฏ (ไม่ต้องรอตัวอักษรพิมพ์ทีละตัว) กด <kbd>Enter</kbd> หรือ <kbd>Space</kbd> เพื่อไปต่อ</li>
+        <li>ม็อดบรรยายภาพที่ไม่มีคำพูดก่อนอ่านบทสนทนา ได้แก่ ตัวละครที่ปรากฏตัวหรือเดินออก สีหน้าที่เปลี่ยนไป ภาพตัวละครสั่นเมื่อตกใจหรือโกรธ และภาพประกอบเนื้อเรื่อง (ตั้งค่าเปิด-ปิดได้ใน <kbd>F5</kbd>)</li>
+        <li>เมื่อมีตัวเลือกคำตอบ ม็อดจะจัดคิวอ่านตัวเลือกแรกต่อจากประโยคสุดท้ายของผู้พูดโดยไม่ตัดประโยคทิ้ง ใช้ <kbd>ขึ้น</kbd>/<kbd>ลง</kbd> และ <kbd>Enter</kbd> เลือกคำตอบ พร้อมอ่านผลลัพธ์ที่เกมแสดงไว้</li>
+        <li>ท้ายรายการบทสนทนามีปุ่ม <strong>เร่งบทสนทนา</strong> (กดเพื่อเปิด/ปิดการเร่งความเร็วพร้อมเสียงยืนยัน หรือกดซ้ำสองครั้งเร็ว ๆ เพื่อข้ามไปตอนจบ), <strong>บันทึกบทสนทนา</strong> (เปิดที่ประโยคล่าสุด กด <kbd>ขึ้น</kbd> อ่านย้อนหลัง กด <kbd>Escape</kbd> ปิด) และ <strong>ตัวเลือก</strong></li>
+        <li>กด <kbd>\</kbd> เพื่อฟังประโยคปัจจุบันซ้ำ หรือ <kbd>Shift</kbd>+<kbd>\</kbd> เพื่อฟังบทสนทนาทั้งหมดตั้งแต่ต้น</li>
+      </ul>
+
+      <h3>หน้าจอรางวัล (Congratulations Popup)</h3>
+      <p>เมื่อได้รับเงิน สินค้า พิมพ์เขียว ลูกค้าใหม่ พนักงานใหม่ ความเชื่อใจ/งบประมาณ/ความต้องการ/ชุดใหม่ของลูกค้า สถานที่ใหม่ หรือยานพาหนะ หน้าจอรางวัลจะอ่านรางวัลทุกชิ้นอัตโนมัติ ทั้งปุ่ม <kbd>Enter</kbd> และ <kbd>Space</kbd> มีระบบป้องกันการเผลอปิดก่อนได้ยิน: หากกดเร็วเกินไปจะอ่านรางวัลให้ฟังก่อน แล้วกดอีกครั้งจึงจะปิดหน้าต่าง</p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="info-panels" aria-labelledby="h-info-panels">
+      <h2 id="h-info-panels">15. หน้าต่างข้อมูลต่าง ๆ</h2>
+      <p>เปิดได้จากแถบเครื่องมือ (<kbd>Tab</kbd> บนพื้นร้าน หรือ <kbd>RB</kbd> บนจอย) และจากหน้าแผนที่เมือง:</p>
+      <ul>
+        <li><strong>คลังสินค้าทั้งหมด (Storage Summary):</strong> แสดงยอดรวมสินค้า ช่องเก็บของที่ใช้ไป และสินค้าที่รออยู่บนรถจัดส่ง ตามด้วยสินค้าแต่ละชนิดแยกจำนวนในที่เก็บของ บนชั้นวาง และบนรถจัดส่ง ใช้ <kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd>/<kbd>ลง</kbd> กรองหมวดหมู่ และกด <kbd>Ctrl</kbd>+<kbd>I</kbd> เพื่อฟังว่าสินค้านั้นวางอยู่บนชั้นวางไหนและตำแหน่งใด</li>
+        <li><strong>ลูกค้าและพนักงาน:</strong> แสดงรายชื่อลูกค้าประจำ ระดับชื่อเสียง ช่วงงบประมาณ ระดับความเชื่อใจและคะแนน รวมถึงสินค้าที่ต้องการ กด <kbd>Enter</kbd> เพื่อติดดาว/เอาดาวออก กด <kbd>Ctrl</kbd>+<kbd>I</kbd> ดูรายละเอียดรวมถึงจำนวนชุด หรือกด <kbd>Page Down</kbd> เพื่อสลับระหว่าง <strong>กลุ่มลูกค้า</strong> และ <strong>พนักงาน</strong> เมื่อลูกค้าเลื่อนระดับความเชื่อใจ ม็อดจะประกาศทันทีแม้จะปิดข้อความพูดคุยของลูกค้าไว้ก็ตาม</li>
+        <li><strong>บันทึกเหตุการณ์ (Event Journal):</strong> กด <kbd>Ctrl</kbd>+<kbd>ขึ้น</kbd>/<kbd>ลง</kbd> สลับระหว่างเหตุการณ์ <strong>กำลังดำเนินการ</strong> และ <strong>เสร็จสิ้นแล้ว</strong> เหตุการณ์ที่ตัวเกมไม่ได้ตั้งชื่อจะถูกตั้งชื่อให้อัตโนมัติตามสถานที่ สินค้า หรือเลเวลร้าน งานย่อยที่เสร็จแล้วจะมีคำว่า <em>เสร็จแล้ว</em> และม็อดประกาศทั้งตอนเริ่มเหตุการณ์ใหม่และตอนเหตุการณ์สำเร็จ</li>
+        <li><strong>สมุดสะสมตัวละคร (Character Collection):</strong> แสดงลำดับตัวละครทุกช่อง (แยกช่องที่ยังไม่พบให้ชัดเจน เช่น <em>"ตัวละครที่ 3: ยังไม่พบ"</em>) และแก้ไขบั๊กของตัวเกมเดโมที่ปกติไม่เคยบันทึกว่าผู้เล่นพบตัวละครใดแล้ว</li>
+      </ul>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="history" aria-labelledby="h-history">
+      <h2 id="h-history">16. ประวัติข้อความ</h2>
+      <p>ทุกข้อความที่ม็อดพูดระหว่างเล่นเกมจะถูกบันทึกและแยกออกเป็น <strong>8 หมวดหมู่</strong>:</p>
+      <ol>
+        <li><strong>ข้อความทั้งหมด</strong></li>
+        <li><strong>ลูกค้า</strong></li>
+        <li><strong>การขาย</strong></li>
+        <li><strong>บทสนทนา</strong></li>
+        <li><strong>เหตุการณ์</strong></li>
+        <li><strong>ร้านค้า</strong></li>
+        <li><strong>บทฝึกสอน</strong></li>
+        <li><strong>การแจ้งเตือน</strong></li>
+      </ol>
+      <p>ใช้ปุ่ม <kbd>,</kbd> และ <kbd>.</kbd> (หรือแกนขวา ซ้าย/ขวา) ย้อนดูข้อความเก่า/ใหม่ กด <kbd>Shift</kbd>+<kbd>,</kbd> / <kbd>Shift</kbd>+<kbd>.</kbd> ไปข้อความแรก/ล่าสุด และกด <kbd>[</kbd> / <kbd>]</kbd> (หรือกดแกนขวาค้าง) เพื่อเปลี่ยนหมวด เมนูหลัก เมนูหยุดเกม หน้าเซฟ และหน้าจอของม็อดเองจะไม่ถูกปะปนในประวัติ และประวัติจะเริ่มใหม่เมื่อกลับไปเมนูหลัก</p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="cues" aria-labelledby="h-cues">
+      <h2 id="h-cues">17. ตารางเสียงสัญญาณทั้งหมด</h2>
+      <p>สามารถทดลองฟังเสียงสัญญาณทุกเสียงได้ที่รายการปุ่ม (<kbd>Shift</kbd>+<kbd>F1</kbd> &rarr; ส่วนเสียงสัญญาณ &rarr; <kbd>Enter</kbd>) และปรับระดับเสียงรวมหรือแยกทีละเสียงได้ใน <kbd>F5</kbd></p>
+      <table>
+        <caption>เสียงสัญญาณทั้ง 16 เสียง</caption>
+        <thead>
+          <tr><th scope="col">ชื่อเสียงสัญญาณ</th><th scope="col">ความหมาย</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">เลื่อนในรายการ</th><td>เลื่อนโฟกัสไปยังรายการอื่น</td></tr>
+          <tr><th scope="row">รายการวนกลับ หรือเปลี่ยนหมวด</th><td>วนจากท้ายรายการกลับไปต้นรายการ (หรือกลับกัน) หรือเปลี่ยนหมวดหมู่</td></tr>
+          <tr><th scope="row">สุดรายการ หรือชนกำแพง</th><td>ชนขอบรายการ สุดแถบเลื่อน เกินเพดานสูตร หรือชนขอบร้าน/แผนที่</td></tr>
+          <tr><th scope="row">เลือก</th><td>กดเลือกปุ่มหรือรายการ (เล่นเฉพาะเมื่อเกมไม่มีเสียงคลิกของตัวเอง)</td></tr>
+          <tr><th scope="row">ข้อผิดพลาด</th><td>คำสั่งไม่สำเร็จ (ชื่อเซฟผิดกฎ เซฟ/โหลด/ลบล้มเหลว ฯลฯ)</td></tr>
+          <tr><th scope="row">วางสิ่งปลูกสร้างแล้ว</th><td>วางสิ่งปลูกสร้างสำเร็จ (หลีกทางให้เสียงวางของตัวเกมเอง)</td></tr>
+          <tr><th scope="row">วางตรงนี้ไม่ได้</th><td>ตำแหน่งถูกขวาง ชนบันได หรือผิดชั้น</td></tr>
+          <tr><th scope="row">ก้าวของเคอร์เซอร์ในร้าน</th><td>เดินหนึ่งช่องบนพื้นร้าน (สเตอริโอซ้าย-ขวา; เสียงต่ำลงที่หลังร้าน)</td></tr>
+          <tr><th scope="row">มีสิ่งปลูกสร้างตรงเคอร์เซอร์</th><td>เคอร์เซอร์เดินมาอยู่บนสิ่งปลูกสร้าง</td></tr>
+          <tr><th scope="row">ลูกค้าเข้าร้าน</th><td>มีลูกค้าเดินเข้ามาในร้าน (สเตอริโอตามตำแหน่ง)</td></tr>
+          <tr><th scope="row">ลูกค้าไม่พอใจ</th><td>ลูกค้าหาของที่ต้องการไม่เจอ (สเตอริโอตามตำแหน่ง)</td></tr>
+          <tr><th scope="row">ก้าวบนแผนที่</th><td>เดินหนึ่งก้าวบนถนนในโหมดเดินแผนที่</td></tr>
+          <tr><th scope="row">ถึงที่หมาย หรือร้านปิด</th><td>เดินทางถึงสถานที่บนแผนที่ หรือร้านปิดเรียบร้อยแล้ว</td></tr>
+          <tr><th scope="row">ถึงสถานที่บนแผนที่</th><td>เดินเหยียบถึงสถานที่ในโหมดเดินแผนที่</td></tr>
+          <tr><th scope="row">เปิดหน้าต่าง</th><td>เปิดหน้าต่างใหม่ (หลีกทางให้เสียงเปิดของตัวเกมเอง)</td></tr>
+          <tr><th scope="row">ปิดหน้าต่าง</th><td>ปิดหน้าต่างหรือหน้าต่างของม็อด (หลีกทางให้เสียงปิดของตัวเกมเอง)</td></tr>
+        </tbody>
+      </table>
+      <p><strong>ระบบกันเสียงซ้อนอัจฉริยะ:</strong> เมื่อตัวเกมมีเสียงคลิก เสียงเปิด-ปิดหน้าต่าง หรือเสียงวางของตัวเองอยู่แล้ว ม็อดจะไม่เล่นเสียงทับ และเมื่อตัวเกมพยายามเล่นเสียงปิดซ้ำสองครั้งพร้อมกันในเฟรมเดียว (เช่น ตอนปิดชั้นวางหรือรถจัดส่ง) ม็อดจะให้เล่นเพียงครั้งเดียว ส่วนเสียงบรรยากาศในร้านจะไม่ไปตัดเสียงสัญญาณเมนู</p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="achievements" aria-labelledby="h-achievements">
+      <h2 id="h-achievements">18. ความสำเร็จของ Steam</h2>
+      <p>เนื่องจากแจ้งเตือนความสำเร็จของ Steam แสดงเฉพาะภาพซ้อนทับที่โปรแกรมอ่านหน้าจออ่านไม่ได้ ม็อดจะตรวจจับทันทีที่ปลดล็อกและอ่าน <em>"ปลดล็อกความสำเร็จ: [ชื่อ] — [คำอธิบาย]"</em> จาก Steam ให้โดยตรง ปิดได้ที่ <strong>ความสำเร็จของ Steam</strong> ใน <kbd>F5</kbd></p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="settings" aria-labelledby="h-settings">
+      <h2 id="h-settings">19. ตารางการตั้งค่าม็อดทั้งหมด (<kbd>F5</kbd>)</h2>
+      <p>กด <kbd>F5</kbd> (จอย: กด <kbd>Start</kbd> ค้าง) เพื่อเปิดหน้าตั้งค่า ทุกการเปลี่ยนแปลงจะถูกบันทึกทันทีลงใน <code>BepInEx\config\com.wightfall.hometownstoreaccess.cfg</code> ใช้ <kbd>Page Up</kbd>/<kbd>Page Down</kbd> ข้ามหัวข้อ <kbd>Enter</kbd> สลับเปิด/ปิด และ <kbd>ซ้าย</kbd>/<kbd>ขวา</kbd> ปรับตัวเลือกหรือระดับเสียง</p>
+
+      <table>
+        <caption>หมวดที่ 1: เสียงพูดและภาษา</caption>
+        <thead>
+          <tr><th scope="col">การตั้งค่า</th><th scope="col">ค่าเริ่มต้น</th><th scope="col">คำอธิบาย</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">ภาษาของเกม</th><td>ตามเกม</td><td>เลือกภาษา อังกฤษ ไทย ญี่ปุ่น อินโดนีเซีย จีนตัวเต็ม หรือภาษาจากไฟล์ <code>.game.txt</code></td></tr>
+          <tr><th scope="row">ภาษาของม็อด</th><td>อัตโนมัติ</td><td>ตามภาษาของเกมโดยอัตโนมัติ หรือกำหนดภาษาม็อดแยกต่างหาก (เหมาะเมื่อเสียงอ่านของคุณอ่านภาษาญี่ปุ่น/จีนไม่ได้)</td></tr>
+          <tr><th scope="row">ช่องทางเสียงพูด</th><td>อัตโนมัติ</td><td>เลือกช่องทางผ่าน Prism: อัตโนมัติ, NVDA, JAWS, ZDSR, OneCore, SAPI ฯลฯ</td></tr>
+          <tr><th scope="row">บอกลำดับในรายการ</th><td>เปิด</td><td>พูดตำแหน่ง เช่น <em>"3 จาก 8"</em> ในรายการและตัวสแกนพื้นร้าน</td></tr>
+          <tr><th scope="row">บันทึกเสียงพูดลงไฟล์ล็อก</th><td>เปิด</td><td>เขียนทุกข้อความที่พูดลงใน <code>BepInEx\LogOutput.log</code> เพื่อช่วยตรวจสอบปัญหา</td></tr>
+          <tr><th scope="row">บันทึกละเอียดสำหรับรายงานบั๊ก</th><td>ปิด</td><td>เพิ่มข้อมูลเชิงลึกในไฟล์ <code>LogOutput.log</code></td></tr>
+        </tbody>
+      </table>
+
+      <table>
+        <caption>หมวดที่ 2: การประกาศ</caption>
+        <thead>
+          <tr><th scope="col">การตั้งค่า</th><th scope="col">ค่าเริ่มต้น</th><th scope="col">คำอธิบาย</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">ลูกค้าเข้าร้านและลูกค้าไม่พอใจ</th><td>เปิด</td><td>ประกาศลูกค้าเข้าร้าน (รวมเป็นข้อความเดียวหากเข้าพร้อมกัน) และลูกค้าที่หาของไม่เจอ</td></tr>
+          <tr><th scope="row">ลูกค้าออกจากร้าน</th><td>เปิด</td><td>ประกาศเมื่อลูกค้าเดินออกจากร้าน</td></tr>
+          <tr><th scope="row">การขายที่ที่คิดเงิน</th><td>เปิด</td><td>ประกาศยอดขายเมื่อลูกค้าชำระเงินที่เคาน์เตอร์</td></tr>
+          <tr><th scope="row">ลูกค้าหยิบสินค้าจากชั้นวาง</th><td>ปิด</td><td>อ่านข้อความลอย เช่น <em>"-2 ลูกอม"</em> (อาจพูดบ่อย; ยอดขายที่เคาน์เตอร์ยังคงประกาศตามปกติ)</td></tr>
+          <tr><th scope="row">สินค้าที่ลูกค้าถามหาแต่ไม่มี (บนแผนที่และในร้านค้า)</th><td>เปิด</td><td>รวบรวมสินค้าที่ลูกค้าถามหาไม่เจอในวันนั้นไปแสดงบนแผนที่และในร้านค้า</td></tr>
+          <tr><th scope="row">ชั้นวางว่าง ของมาส่ง และเครื่องผลิต</th><td>เปิด</td><td>ประกาศชั้นวางว่าง ที่เก็บของเต็ม รถจัดส่งมาถึง และเครื่องผลิตทำงานเสร็จ</td></tr>
+          <tr><th scope="row">ข้อความของลูกค้า</th><td>เปิด</td><td>อ่านข้อความพูดคุยของลูกค้าในกล่องข้อความ (การเลื่อนระดับความเชื่อใจจะประกาศเสมอ)</td></tr>
+          <tr><th scope="row">ทุกครั้งที่เงินเปลี่ยน</th><td>ปิด</td><td>ประกาศทุกครั้งที่เงินเพิ่มหรือลด (การขาย การซื้อ หวย และการขายสิ่งปลูกสร้างมีการประกาศยอดของตัวเองอยู่แล้ว)</td></tr>
+          <tr><th scope="row">อ่านบทสนทนาอัตโนมัติ</th><td>เปิด</td><td>อ่านบทสนทนาเนื้อเรื่องอัตโนมัติทันทีที่ขึ้นหน้าจอ</td></tr>
+          <tr><th scope="row">สีหน้าและภาพประกอบในบทสนทนา</th><td>เปิด</td><td>บรรยายตัวละครที่เข้า/ออก สีหน้าที่เปลี่ยน และภาพประกอบเนื้อเรื่อง</td></tr>
+          <tr><th scope="row">ภาพสั่นในบทสนทนา</th><td>เปิด</td><td>ประกาศเมื่อภาพตัวละครสั่นเพื่อแสดงอารมณ์</td></tr>
+          <tr><th scope="row">บันทึกบทฝึกสอนและคำแนะนำปุ่มของบทฝึกสอน</th><td>เปิด</td><td>อ่านบันทึกและคำแนะนำปุ่มในบทฝึกสอนวันแรก</td></tr>
+          <tr><th scope="row">ความสำเร็จของ Steam</th><td>เปิด</td><td>ประกาศความสำเร็จของ Steam เมื่อปลดล็อก</td></tr>
+          <tr><th scope="row">สภาพอากาศ (ฝนและหมอก)</th><td>เปิด</td><td>ประกาศเมื่อสภาพอากาศเปลี่ยน (ปุ่ม <kbd>T</kbd> อ่านสภาพอากาศเสมอ)</td></tr>
+          <tr><th scope="row">ช่วงเวลาของวันระหว่างเปิดร้าน</th><td>เปิด</td><td>ประกาศเมื่อเข้าสู่ช่วงกลางวันและเย็น (ปุ่ม <kbd>T</kbd> อ่านเสมอ)</td></tr>
+          <tr><th scope="row">แจ้งเตือนการบันทึกอัตโนมัติ</th><td>เปิด</td><td>ประกาศเมื่อเกมบันทึกอัตโนมัติ (การบันทึกด้วยตนเองและความล้มเหลวทุกกรณีจะประกาศเสมอ)</td></tr>
+          <tr><th scope="row">การทำงานของพนักงาน</th><td>เปิด</td><td>ประกาศเมื่อพนักงานเริ่มงาน เติมสินค้า เอาของเหลือกลับไปเก็บ และกลับบ้าน</td></tr>
+          <tr><th scope="row">คำแนะนำปุ่ม (วิธีใช้แต่ละหน้าจอ)</th><td>เปิด</td><td>พูดคำแนะนำ เช่น <em>"กด N เพื่อไปแผนที่"</em> เมื่อชินปุ่มแล้วสามารถปิดได้ (<kbd>F1</kbd> และ <kbd>Shift</kbd>+<kbd>F1</kbd> ยังใช้ได้เสมอ)</td></tr>
+        </tbody>
+      </table>
+
+      <table>
+        <caption>หมวดที่ 3–6: เสียงสัญญาณ ระดับเสียงรายเสียง การควบคุม และคืนค่าเริ่มต้น</caption>
+        <thead>
+          <tr><th scope="col">การตั้งค่า</th><th scope="col">ค่าเริ่มต้น</th><th scope="col">คำอธิบาย</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">เสียงสัญญาณ</th><td>เปิด</td><td>สวิตช์หลักเปิด/ปิดเสียงสัญญาณทั้งหมดของม็อด</td></tr>
+          <tr><th scope="row">เสียงเมนู</th><td>เปิด</td><td>เสียงสั้น ๆ เมื่อเลื่อน วนกลับ หรือสุดรายการในเมนู</td></tr>
+          <tr><th scope="row">ระดับเสียงสัญญาณโดยรวม</th><td>60%</td><td>ปรับความดังรวมของเสียงสัญญาณม็อด (0%–100%)</td></tr>
+          <tr><th scope="row">ระดับเสียงของเสียงสัญญาณแต่ละเสียง</th><td>100% ทุกเสียง</td><td>แยกเป็นหมวดเฉพาะเพื่อให้ปรับความดังของเสียงทั้ง 16 เสียงได้อิสระ</td></tr>
+          <tr><th scope="row">กล้องตามเคอร์เซอร์ในร้าน</th><td>เปิด</td><td>ให้กล้องติดตามเคอร์เซอร์พื้นร้าน เพื่อให้ปุ่มลูกศรเดินเคอร์เซอร์แทนการเลื่อนกล้อง</td></tr>
+          <tr><th scope="row">รองรับจอย</th><td>เปิด</td><td>เปิดใช้งานการควบคุมด้วยจอย XInput / Steam Input</td></tr>
+          <tr><th scope="row">จอยสั่น</th><td>เปิด</td><td>สั่นสั้น ๆ เมื่อเกิดข้อผิดพลาดหรือวางสิ่งปลูกสร้างไม่ได้</td></tr>
+          <tr><th scope="row">วนกลับเมื่อถึงปลายรายการ</th><td>เปิด</td><td>เลื่อนเลยขอบจะวนกลับไปอีกฝั่งแทนที่จะหยุดที่ขอบ</td></tr>
+          <tr><th scope="row">ข้ามโลโก้ตอนเปิดเกมและย่อเวลาจอดำก่อนโหลด</th><td>เปิด</td><td>เข้าสู่เมนูหลักทันทีและลดเวลารอจอดำตอนโหลด</td></tr>
+          <tr><th scope="row">คืนค่าเริ่มต้นทั้งหมด</th><td>คำสั่ง</td><td>กด <kbd>Enter</kbd> สองครั้งภายใน 5 วินาทีเพื่อรีเซ็ตการตั้งค่าผู้ใช้ทั้งหมดกลับเป็นค่าเริ่มต้น</td></tr>
+        </tbody>
+      </table>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="languages" aria-labelledby="h-languages">
+      <h2 id="h-languages">20. ภาษาและไฟล์แปลภาษาเพิ่มเติม</h2>
+      <p>ม็อดปลดล็อกภาษาในเกมครบทั้ง 5 ภาษา (อังกฤษ ไทย ญี่ปุ่น อินโดนีเซีย และจีนตัวเต็ม) พร้อมคำแปลเกมฉบับสมบูรณ์สำหรับภาษาญี่ปุ่น อินโดนีเซีย และจีนตัวเต็ม รวมถึงแก้ไขคำสะกดผิดในภาษาไทยของเกม (เช่น <em>ผงซักฟอก</em>, <em>ปฏิเสธ</em>) เพื่อให้โปรแกรมอ่านหน้าจออ่านได้ถูกต้อง ชื่อทุกภาษาจะอ่านคู่กับชื่อภาษาอังกฤษเสมอ (เช่น <em>"ไทย, Thai"</em>) เพื่อไม่ให้หลงภาษา</p>
+      <p>หากต้องการแปลเป็นภาษาอื่นหรือปรับแก้ข้อความเฉพาะจุด ให้แก้ไขไฟล์ข้อความ UTF-8 ในโฟลเดอร์:</p>
+      <pre><code>&lt;โฟลเดอร์เกม&gt;\BepInEx\plugins\HometownStoreAccess\lang\</code></pre>
+      <p>เมื่อเปิดเกมครั้งแรก ม็อดจะสร้างแม่แบบ <code>template.mod.txt</code> (ข้อความม็อดประมาณ 835 รายการ) และ <code>template.game.txt</code> (ข้อความเกมประมาณ 3,300 รายการ) คัดลอกแล้วตั้งชื่อตามรหัสภาษา เช่น <code>th.mod.txt</code> หรือ <code>es.mod.txt</code> บันทึกเป็น UTF-8 แล้วม็อดจะโหลดคำแปลใหม่ให้ทันทีภายใน 2 วินาที (<em>"โหลดไฟล์แปลใหม่แล้ว"</em>) โดยไม่ต้องรีสตาร์ตเกม ดูรายละเอียดเพิ่มเติมได้ที่ <code>docs/TRANSLATING.md</code></p>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+
+    <section id="troubleshooting" aria-labelledby="h-troubleshooting">
+      <h2 id="h-troubleshooting">21. การแก้ปัญหาเบื้องต้นและช่องทางแจ้งบั๊ก</h2>
+      <ul>
+        <li><strong>ไม่มีเสียงพูดเลย:</strong> ตรวจว่าไฟล์ <code>winhttp.dll</code> และโฟลเดอร์ <code>BepInEx</code> อยู่ข้างไฟล์ <code>HometownStore.exe</code> เปิดไฟล์ <code>BepInEx\LogOutput.log</code> ดูว่ามีคำว่า <code>Hometown Store Access</code> หรือไม่ หากไม่ตรวจพบโปรแกรมอ่านหน้าจออัตโนมัติ ให้เลือกชื่อโปรแกรมอ่านหน้าจอโดยตรงที่ <strong>ช่องทางเสียงพูด</strong> ใน <kbd>F5</kbd></li>
+        <li><strong>เสียงพูดเยอะเกินไป:</strong> กด <kbd>F5</kbd> แล้วปิดการประกาศที่ไม่ต้องการ เช่น ข้อความของลูกค้า ลูกค้าออกจากร้าน สภาพอากาศ หรือคำแนะนำปุ่มเมื่อจำปุ่มได้แล้ว</li>
+        <li><strong>จู่ ๆ ทุกอย่างเงียบหรือรายการว่างเปล่า:</strong> คุณอาจเผลอกด <kbd>F3</kbd> (ปุ่มซ่อนหน้าจออินเทอร์เฟซของตัวเกมสำหรับถ่ายภาพหน้าจอ) ให้กด <kbd>F3</kbd> ซ้ำอีกครั้งเพื่อแสดงหน้าจอกลับคืน</li>
+        <li><strong>กด Escape แล้วหน้าต่างไม่ปิด:</strong> หากอยู่ในช่องพิมพ์ (ช่องค้นหา หรือช่องตั้งชื่อเซฟ) การกด <kbd>Escape</kbd> ครั้งแรกจะเป็นการออกจากโหมดพิมพ์เท่านั้น ให้กด <kbd>Escape</kbd> ซ้ำอีกครั้งเพื่อปิดหน้าต่าง</li>
+        <li><strong>ป้องกันปุ่มโกงของนักพัฒนา:</strong> ตัวเกมจะเปิดโหมดโกงลับเมื่อกด <kbd>F1</kbd> สามครั้งภายใน 1 วินาที เนื่องจาก <kbd>F1</kbd> เป็นปุ่มวิธีใช้ของม็อด ม็อดจึงบล็อกการเผลอเปิดและปิดโหมดโกงไว้ทุกครั้งที่เริ่มเกม (หากต้องการใช้งานจริง ให้ตั้ง <code>AllowDevCheats = true</code> ใต้หัวข้อ <code>[Debug]</code> ในไฟล์ <code>.cfg</code>)</li>
+        <li><strong>การแจ้งปัญหาหรือบั๊ก:</strong> เปิด <strong>บันทึกละเอียดสำหรับรายงานบั๊ก</strong> ใน <kbd>F5</kbd> ทำซ้ำให้เกิดปัญหา แล้วแนบไฟล์ <code>BepInEx\LogOutput.log</code> แจ้งได้ที่ GitHub (<a href="https://github.com/wightfall/HometownStoreAccess/issues">github.com/wightfall/HometownStoreAccess/issues</a>)</li>
+      </ul>
+      <p class="back-top"><a href="#top">กลับไปสารบัญ</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>คู่มือ Hometown Store Access v1.5.3 (ภาษาไทย) &middot; <a href="manual-en.html" hreflang="en" lang="en">Read English Manual</a> &middot; <a href="#top">กลับขึ้นด้านบน</a></p>
+  </footer>
+</body>
+</html>

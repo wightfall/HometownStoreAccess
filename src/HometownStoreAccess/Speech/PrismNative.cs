@@ -68,12 +68,6 @@ namespace HometownStoreAccess.Speech
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int prism_backend_output(IntPtr backend, byte[] text, [MarshalAs(UnmanagedType.U1)] bool interrupt);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int prism_backend_speak(IntPtr backend, byte[] text, [MarshalAs(UnmanagedType.U1)] bool interrupt);
-
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int prism_backend_stop(IntPtr backend);
-
         /// <summary>A backend made with prism_registry_create must be initialized before use (the "best" ones come ready).</summary>
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int prism_backend_initialize(IntPtr backend);
@@ -90,12 +84,15 @@ namespace HometownStoreAccess.Speech
         [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
         public static extern IntPtr LoadLibraryW(string path);
 
+        private static byte[] _utf8Buf = new byte[512];
+
         public static byte[] Utf8Z(string s)
         {
             int n = Encoding.UTF8.GetByteCount(s);
-            var bytes = new byte[n + 1];
-            Encoding.UTF8.GetBytes(s, 0, s.Length, bytes, 0);
-            return bytes;
+            if (_utf8Buf.Length < n + 1) _utf8Buf = new byte[Math.Max(n + 1, _utf8Buf.Length * 2)];
+            Encoding.UTF8.GetBytes(s, 0, s.Length, _utf8Buf, 0);
+            _utf8Buf[n] = 0;
+            return _utf8Buf;
         }
 
         public static string FromUtf8(IntPtr p)

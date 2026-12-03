@@ -347,7 +347,7 @@ namespace HometownStoreAccess.Contexts
                         };
                         // (The click waits while the screen is still opening: the value is said after it.
                         // A button that is not there: the value as it is, with the edge sound.)
-                        if (!UiUtil.ClickThen(b.gameObject, said)) said();
+                        if (b == null || !UiUtil.ClickThen(b.gameObject, said)) said();
                         return true;
                     },
                 });

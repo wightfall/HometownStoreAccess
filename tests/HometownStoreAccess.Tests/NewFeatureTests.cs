@@ -204,6 +204,8 @@ namespace HometownStoreAccess.Tests
         [InlineData("v1.0", "1.0.1", false)]
         [InlineData("2", "1.9.9", true)]
         [InlineData("v1.1.0-beta", "1.0.0", true)]
+        [InlineData("1.5.0", "1.5.0-beta", true)]
+        [InlineData("1.5.0-beta", "1.5.0", false)]
         [InlineData("garbage", "1.0.0", false)]
         [InlineData("1.0.1", "unknown", true)]
         public void ComparesVersions(string candidate, string current, bool newer)
@@ -212,10 +214,36 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void TrustedDownloadUrlRequiresOfficialRepository()
+        {
+            Assert.True(UpdateInfo.IsTrustedDownloadUrl("https://github.com/wightfall/HometownStoreAccess/releases/download/v1.5.3/HometownStoreAccessInstaller.exe"));
+            Assert.False(UpdateInfo.IsTrustedDownloadUrl("https://evil.example/HometownStoreAccessInstaller.exe"));
+            Assert.False(UpdateInfo.IsTrustedDownloadUrl(null));
+        }
+
+        [Fact]
+        public void NoteLinesStripMarkdownLinksAndBullets()
+        {
+            List<string> lines = UpdateInfo.NoteLines("* See [the manual](https://example.com) and `code`");
+            Assert.Single(lines);
+            Assert.Equal("See the manual and code", lines[0]);
+        }
+
+        [Fact]
         public void InvalidJsonIsNull()
         {
             Assert.Null(UpdateInfo.Parse("{\"message\":\"Not Found\"}"));
             Assert.Null(UpdateInfo.Parse(""));
+        }
+
+        [Fact]
+        public void HandlesNullBodyAndMissingInstallerAsset()
+        {
+            ReleaseInfo r = UpdateInfo.Parse("{\"tag_name\":\"v1.6.0\",\"body\":null,\"assets\":[]}");
+            Assert.NotNull(r);
+            Assert.Equal("1.6.0", r.Version);
+            Assert.Equal(string.Empty, r.Notes);
+            Assert.Null(r.InstallerUrl);
         }
     }
 
@@ -247,6 +275,40 @@ namespace HometownStoreAccess.Tests
                 Assert.Contains("GameLocale = ja", s);
                 Assert.DoesNotContain("GameLocale = en", s);
                 Assert.Contains("ModLanguage = Auto", s);
+            }
+        }
+
+        [Fact]
+        public void HandlesUtf8BomAndInsertsBeforeBlankLine()
+        {
+            using (var temp = new TempDir())
+            {
+                string p = Path.Combine(temp.Path, "bom.cfg");
+                File.WriteAllText(p, "\uFEFF[Speech]\n# key = commented\nBackend = Auto\n\n[Audio]\nCues = true\n");
+                ConfigEditor.SetValue(p, "Speech", "ModLanguage", "th");
+                string s = File.ReadAllText(p);
+                Assert.Single(Regex.Matches(s, "\\[Speech\\]"));
+                Assert.Contains("Backend = Auto\r\nModLanguage = th\r\n\r\n[Audio]", s);
+            }
+        }
+    }
+
+    public class FixedTextExtraTests
+    {
+        [Fact]
+        public void TranslatesSizeAndEmployeeStats()
+        {
+            try
+            {
+                Loc.SetLanguage("en");
+                Assert.Equal("Size: 3", TextCleaner.Clean("Size : 3"));
+                Assert.Equal("Restocker, Walk 3, Run 5, Work 2 ticks, Hands 4", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
+                Loc.SetLanguage("th");
+                Assert.Equal("Restocker, เดิน 3, วิ่ง 5, ทำงาน 2 จังหวะ, ถือได้ 4 ช่อง", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
             }
         }
     }
@@ -284,8 +346,9 @@ namespace HometownStoreAccess.Tests
                 "cue_move", "cue_wrap", "cue_edge", "cue_activate", "cue_error", "cue_placeok", "cue_placeblocked", "cue_cursortick",
                 "cue_buildinghere", "cue_customerarrive", "cue_customerangry", "cue_step", "cue_arrive", "cue_beacon", "cue_open", "cue_close",
                 "hist_all", "hist_customers", "hist_sales", "hist_dialog", "hist_events", "hist_shop", "hist_tutorial", "hist_notices",
-                "scan_all", "scan_shelves", "scan_storageandmachines", "scan_cashiers", "scan_decorations", "scan_customers", "scan_freespots", "scan_delivery",
+                "scan_all", "scan_shelves", "scan_shelveswithroom", "scan_storageandmachines", "scan_cashiers", "scan_decorations", "scan_customers", "scan_employees", "scan_freespots", "scan_delivery",
                 "dir_n", "dir_ne", "dir_e", "dir_se", "dir_s", "dir_sw", "dir_w", "dir_nw",
+                "weather_clear", "weather_rain_light", "weather_rain_moderate", "weather_rain_heavy", "weather_fog_light", "weather_fog_moderate", "weather_fog_heavy",
             };
             var missing = dynamic.Where(k => !Loc.Has(Loc.English, k)).ToList();
             Assert.True(missing.Count == 0, "Missing: " + string.Join(", ", missing));

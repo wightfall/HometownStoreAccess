@@ -28,8 +28,6 @@ namespace HometownStoreAccess.UI
             return true;
         }
 
-        public static bool IsShown(Component c) => c != null && IsShown(c.gameObject);
-
         /// <summary>The text component directly on this object, cleaned.</summary>
         public static string OwnText(GameObject go)
         {
@@ -52,27 +50,29 @@ namespace HometownStoreAccess.UI
         {
             var result = new List<string>();
             if (root == null) return result;
-            var skip = new HashSet<TMP_Text>();
-            foreach (var input in root.GetComponentsInChildren<TMP_InputField>(includeInactive))
-            {
-                if (input.placeholder is TMP_Text ph) skip.Add(ph);
-            }
-            Collect(root.transform, includeInactive, skip, result, max, skipRoots);
+            HashSet<TMP_Text> skip = null;
+            Collect(root.transform, includeInactive, ref skip, result, max, skipRoots);
             return result;
         }
 
-        private static void Collect(Transform t, bool includeInactive, HashSet<TMP_Text> skip, List<string> result, int max, ICollection<Transform> skipRoots)
+        private static void Collect(Transform t, bool includeInactive, ref HashSet<TMP_Text> skip, List<string> result, int max, ICollection<Transform> skipRoots)
         {
             if (result.Count >= max) return;
             if (skipRoots != null && skipRoots.Contains(t)) return;
             if (!includeInactive && !t.gameObject.activeInHierarchy) return;
             var cg = t.GetComponent<CanvasGroup>();
             if (!includeInactive && cg != null && cg.alpha <= 0.01f) return;
+            var input = t.GetComponent<TMP_InputField>();
+            if (input != null && input.placeholder is TMP_Text ph)
+            {
+                if (skip == null) skip = new HashSet<TMP_Text>();
+                skip.Add(ph);
+            }
             var tmp = t.GetComponent<TMP_Text>();
-            if (tmp != null && !skip.Contains(tmp) && (tmp.enabled || includeInactive))
+            if (tmp != null && (skip == null || !skip.Contains(tmp)) && (tmp.enabled || includeInactive))
             {
                 string s = TextCleaner.Clean(tmp.text);
-                if (!TextCleaner.IsBlank(s)) result.Add(s);
+                if (!TextCleaner.IsBlankCleaned(s)) result.Add(s);
             }
             else
             {
@@ -80,10 +80,10 @@ namespace HometownStoreAccess.UI
                 if (legacy != null && (legacy.enabled || includeInactive))
                 {
                     string s = TextCleaner.Clean(legacy.text);
-                    if (!TextCleaner.IsBlank(s)) result.Add(s);
+                    if (!TextCleaner.IsBlankCleaned(s)) result.Add(s);
                 }
             }
-            for (int i = 0; i < t.childCount; i++) Collect(t.GetChild(i), includeInactive, skip, result, max, skipRoots);
+            for (int i = 0; i < t.childCount; i++) Collect(t.GetChild(i), includeInactive, ref skip, result, max, skipRoots);
         }
 
         public static string JoinTexts(GameObject root, bool includeInactive, string separator = ", ", int max = 50)
@@ -165,8 +165,11 @@ namespace HometownStoreAccess.UI
             data.rawPointerPress = go;
             data.pointerEnter = go;
             ExecuteEvents.Execute(go, data, ExecuteEvents.pointerEnterHandler);
+            if (go == null) return false;
             ExecuteEvents.Execute(go, data, ExecuteEvents.pointerDownHandler);
+            if (go == null) return false;
             ExecuteEvents.Execute(go, data, ExecuteEvents.pointerUpHandler);
+            if (go == null) return false;
             bool handled = ExecuteEvents.Execute(go, data, ExecuteEvents.pointerClickHandler);
             if (go != null && go.activeInHierarchy) ExecuteEvents.Execute(go, data, ExecuteEvents.pointerExitHandler);
             return handled;
@@ -176,6 +179,9 @@ namespace HometownStoreAccess.UI
         // lasts at most 0.5 s of real time).
         private const float PendingClickTimeout = 1f;
         private static GameObject _pendingClick;
+
+        /// <summary>True while a click waits for its popup to finish opening.</summary>
+        public static bool ClickPending => _pendingClick != null;
         private static System.Action _pendingAfter;
         private static float _pendingUntil;
 
@@ -199,9 +205,9 @@ namespace HometownStoreAccess.UI
         /// <summary>Every frame: makes the waiting click once its popup has let go of the button.</summary>
         public static void TickPendingClick()
         {
+            if (ReferenceEquals(_pendingClick, null)) return;
             GameObject go = _pendingClick;
-            if (go == null) return;
-            if (!go.activeInHierarchy || Time.unscaledTime > _pendingUntil)
+            if (go == null || !go.activeInHierarchy || Time.unscaledTime > _pendingUntil)
             {
                 _pendingClick = null;
                 _pendingAfter = null;
@@ -213,14 +219,6 @@ namespace HometownStoreAccess.UI
             _pendingClick = null;
             _pendingAfter = null;
             ClickThen(go, after);
-        }
-
-        /// <summary>Sends only a pointer-click with the given button (used for right-click equivalents).</summary>
-        public static bool ClickWith(GameObject go, PointerEventData.InputButton button)
-        {
-            if (go == null || !go.activeInHierarchy || EventSystem.current == null) return false;
-            var data = new PointerEventData(EventSystem.current) { button = button, clickCount = 1, position = ScreenPositionOf(go) };
-            return ExecuteEvents.Execute(go, data, ExecuteEvents.pointerClickHandler);
         }
 
         public static Vector2 ScreenPositionOf(GameObject go)
@@ -261,17 +259,6 @@ namespace HometownStoreAccess.UI
             if (range <= 0f) return s.value.ToString("0");
             if (s.wholeNumbers && range > 1f) return s.value.ToString("0") + " / " + s.maxValue.ToString("0");
             return Mathf.RoundToInt((s.value - s.minValue) / range * 100f) + "%";
-        }
-
-        public static string Describe(Transform t)
-        {
-            var sb = new StringBuilder();
-            while (t != null)
-            {
-                sb.Insert(0, "/" + t.name);
-                t = t.parent;
-            }
-            return sb.ToString();
         }
     }
 }

@@ -299,10 +299,19 @@ namespace HometownStoreAccess.Input
                 case PadAction.FirstItem: ModInput.Inject(KeyCode.Home); break;
                 case PadAction.LastItem: ModInput.Inject(KeyCode.End); break;
                 case PadAction.HistoryCategory: ModInput.Inject(KeyCode.RightBracket); break;
-                case PadAction.Back: GameActions.Back(); break;
+                case PadAction.Back:
+                    if (UI.TextEntry.Active)
+                    {
+                        UI.TextEntry.Field?.DeactivateInputField();
+                        break;
+                    }
+                    GameActions.Back();
+                    break;
                 case PadAction.Pause:
+                    if (UI.TextEntry.Active) break;
                     if (Contexts.Overlay.IsOpen) Contexts.Overlay.Close();
-                    else if (GlobeOption.Instance != null) GlobeOption.Instance.ToggleOptionPanel();
+                    else if (!GameActions.PopupOpen && !(UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfCongratulationActive()) && GlobeOption.Instance != null)
+                        GlobeOption.Instance.ToggleOptionPanel();
                     break;
             }
         }

@@ -17,7 +17,7 @@ namespace HometownStoreAccess.Contexts
         public override int Priority => 70;
         public override bool ResetFocusOnEnter => true;
 
-        private static SummaryPanel Panel => SummaryPanel.Instance;
+        private static SummaryPanel Panel => SceneCache.Get<SummaryPanel>();
 
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
 
@@ -89,7 +89,7 @@ namespace HometownStoreAccess.Contexts
         private static CustomerPanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance.customerPanel : null;
 
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
-        public override string Title() => Loc.Get("label_customers");
+        public override string Title() => Panel != null && Panel.showEmployeePage ? Loc.Get("ctx_employees") : Loc.Get("label_customers");
 
         public override void Build(List<NavItem> items)
         {
@@ -97,7 +97,7 @@ namespace HometownStoreAccess.Contexts
             if (p == null) return;
             if (p.showEmployeePage) BuildEmployees(items, p);
             else BuildCustomers(items, p);
-            // The panel's pages (game 1.7.12): its tabs, after the list so the screen still opens on it.
+            // The panel's pages (game 0.7.12): its tabs, after the list so the screen still opens on it.
             string pages = Loc.Get("group_pages");
             AddTab(items, p.customerTabButton, !p.showEmployeePage, pages);
             AddTab(items, p.employeeTabButton, p.showEmployeePage, pages);
@@ -110,17 +110,23 @@ namespace HometownStoreAccess.Contexts
             Button b = tab;
             items.Add(new ActionItem(() => UiUtil.LabelFor(b.gameObject), () =>
             {
-                // The choice, then the page's first entry once the game has replaced the old page's rows
+                // The page name, then its first entry once the game has replaced the old page's rows
                 // (and once the click is made: an opening panel locks its buttons for a moment).
                 UiUtil.ClickThen(b.gameObject, () =>
                 {
-                    SpeechService.Say(Loc.Get("state_selected"), true);
+                    string pageTitle = Panel != null && Panel.showEmployeePage ? Loc.Get("ctx_employees") : Loc.Get("label_customers");
+                    SpeechService.Say(TextCleaner.Join(", ", pageTitle, Loc.Get("state_selected")), true);
                     ContextManager cm = AccessibilityRoot.Instance.Contexts;
                     cm.AfterGameUpdate(() =>
                     {
                         cm.Refresh(false);
-                        NavItem first = cm.Items.Count > 0 && cm.Items[0].Group != group ? cm.Items[0] : null;
-                        if (first != null) SpeechService.Say(first.Speak(), false);
+                        int target = cm.Items.Count > 1 && cm.Items[0] is HeadingItem ? 1 : 0;
+                        if (cm.Items.Count > target)
+                        {
+                            cm.MoveToSilently(target);
+                            cm.ForgetSection();
+                            cm.AnnounceFocus(includeGroup: true, interrupt: false);
+                        }
                     });
                 });
             }, "tab:" + b.GetInstanceID())
@@ -247,7 +253,15 @@ namespace HometownStoreAccess.Contexts
         public override int Priority => 62;
         public override bool ResetFocusOnEnter => true;
 
-        private static EventJournalPanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance.GetEventJournalPanel() : null;
+        private static EventJournalPanel Panel
+        {
+            get
+            {
+                UIPanelManager ui = UIPanelManager.Instance;
+                if (ui != null && ui.eventJournalPanel != null) return ui.eventJournalPanel;
+                return SceneCache.Get<EventJournalPanel>();
+            }
+        }
 
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
 
@@ -365,7 +379,15 @@ namespace HometownStoreAccess.Contexts
         public override int Priority => 67;
         public override bool ResetFocusOnEnter => true;
 
-        private static CharacterCollectionPanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance.GetCharacterCollectionPanel() : null;
+        private static CharacterCollectionPanel Panel
+        {
+            get
+            {
+                UIPanelManager ui = UIPanelManager.Instance;
+                if (ui != null && ui.characterCollectionPanel != null) return ui.characterCollectionPanel;
+                return SceneCache.Get<CharacterCollectionPanel>();
+            }
+        }
 
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
         public override string Title() => TextCleaner.Join(", ", Loc.Get("ctx_characters"), UiUtil.Text(Panel.progressCountText));
@@ -538,11 +560,13 @@ namespace HometownStoreAccess.Contexts
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
         public override string Title() => Loc.Get("ctx_cashier_skin");
 
+        private static readonly System.Text.RegularExpressions.Regex TrailingNumber = new System.Text.RegularExpressions.Regex(@"_\d+$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
         private static string SkinName(Sprite s)
         {
             if (s == null) return "?";
             string n = s.name.StartsWith("Cashier_") ? s.name.Substring(8) : s.name;
-            n = System.Text.RegularExpressions.Regex.Replace(n, @"_\d+$", string.Empty);
+            n = TrailingNumber.Replace(n, string.Empty);
             // The game shows only pictures; the mod names a look after its file. Plain words (default,
             // cat, frozen) are translated; names of people stay as they are.
             string name = TextCleaner.HumanizeName(n);
@@ -638,33 +662,74 @@ namespace HometownStoreAccess.Contexts
         }
 
         private bool _resultShown;
+        private bool _checked;
 
         public override void OnEnter()
         {
             LotteryPanel p = Panel;
             _resultShown = p != null && p.messageBubble != null && p.messageBubble.activeInHierarchy;
+            _checked = p != null && p.isChecked;
         }
 
-        /// <summary>"Check the results" reveals the winning number a moment later, then shows the vendor's message.</summary>
+        /// <summary>"Check the results" draws for ~2.3 s, then reveals the winning number and vendor message.</summary>
         public override void Tick()
         {
             LotteryPanel p = Panel;
             if (p == null) return;
             bool shown = p.messageBubble != null && p.messageBubble.activeInHierarchy;
+            if (p.isChecked && !_checked && !shown)
+            {
+                SpeechService.Say(Loc.Get("lottery_drawing"), true, MsgCategory.Events);
+            }
+            _checked = p.isChecked;
             if (shown && !_resultShown)
             {
-                var parts = new List<string> { Loc.Get("lottery_winning", WinningNumber(p)) };
-                TMP_Text bubble = p.messageBubble.GetComponentInChildren<TMP_Text>();
-                if (bubble != null) parts.Add(UiUtil.Text(bubble));
-                foreach (Transform t in p.ticketListContent)
+                // RebuildTicketList calls Destroy() on the old Pending rows in the same frame it activates
+                // messageBubble: wait for Unity to finish destroying them so tickets are not read twice.
+                ContextManager cm = AccessibilityRoot.Instance.Contexts;
+                cm.AfterGameUpdate(() =>
                 {
-                    var row = t.GetComponent<LotteryTicketRow>();
-                    if (row != null && t.gameObject.activeInHierarchy) parts.Add(TextCleaner.Join(", ", UiUtil.Text(row.numberText), UiUtil.Text(row.statusText)));
-                }
-                parts.Add(Loc.Get("lottery_money", UiUtil.Text(p.currentMoney)));
-                SpeechService.Say(TextCleaner.Join(". ", parts.ToArray()), true, MsgCategory.Events);
+                    LotteryPanel lp = Panel;
+                    if (lp == null || !lp.gameObject.activeInHierarchy) return;
+                    var parts = new List<string> { Loc.Get("lottery_winning", WinningNumber(lp)) };
+                    TMP_Text bubble = lp.messageBubble != null ? lp.messageBubble.GetComponentInChildren<TMP_Text>() : null;
+                    if (bubble != null) parts.Add(UiUtil.Text(bubble));
+                    foreach (LotteryTicketRow row in CurrentTicketRows(lp))
+                    {
+                        parts.Add(TextCleaner.Join(", ", UiUtil.Text(row.numberText), UiUtil.Text(row.statusText)));
+                    }
+                    parts.Add(Loc.Get("lottery_money", UiUtil.Text(lp.currentMoney)));
+                    SpeechService.Say(TextCleaner.Join(". ", parts.ToArray()), true, MsgCategory.Events);
+                    cm.Refresh(false);
+                });
             }
             _resultShown = shown;
+        }
+
+        private static List<LotteryTicketRow> CurrentTicketRows(LotteryPanel p)
+        {
+            var rows = new List<LotteryTicketRow>();
+            if (p == null || p.ticketListContent == null) return rows;
+            foreach (Transform t in p.ticketListContent)
+            {
+                var row = t.GetComponent<LotteryTicketRow>();
+                if (row != null && t.gameObject.activeInHierarchy) rows.Add(row);
+            }
+            int expected = p.boughtNumbers != null ? p.boughtNumbers.Count : rows.Count;
+            if (expected >= 0 && rows.Count > expected) rows.RemoveRange(0, rows.Count - expected);
+            return rows;
+        }
+
+        private static bool HasMatchingUnboughtNumber(LotteryPanel p)
+        {
+            if (p == null || p.boughtNumbers == null) return true;
+            int min = p.hintIsMoreThan ? (p.hintBound + 1) : 0;
+            int max = p.hintIsMoreThan ? 99 : (p.hintBound - 1);
+            for (int i = min; i <= max; i++)
+            {
+                if (!p.boughtNumbers.Contains(i)) return true;
+            }
+            return false;
         }
 
         public override void Build(List<NavItem> items)
@@ -718,9 +783,14 @@ namespace HometownStoreAccess.Contexts
                 {
                     items.Add(new ActionItem(() => Loc.Get("lottery_random"), () =>
                     {
-                        UiUtil.Click(p.diceButton.gameObject);
-                        SpeechService.Say(UiUtil.Text(p.selectNumberText), true);
-                    }, "dice") { Group = buy });
+                        if (!HasMatchingUnboughtNumber(p))
+                        {
+                            Audio.AudioCues.Play(Audio.Cue.Edge);
+                            SpeechService.Say(Loc.Get("lottery_dice_none"), true);
+                            return;
+                        }
+                        UiUtil.ClickThen(p.diceButton.gameObject, () => SpeechService.Say(UiUtil.Text(p.selectNumberText), true));
+                    }, "dice") { Group = buy, TargetObject = p.diceButton.gameObject });
                 }
                 if (p.buyButton != null && p.buyButton.gameObject.activeInHierarchy)
                 {
@@ -735,11 +805,14 @@ namespace HometownStoreAccess.Contexts
                         string moneyBefore = UiUtil.Text(p.currentMoney);
                         // The ticket message says the money left.
                         EventAnnouncer.QuietCash(a => a < 0);
-                        UiUtil.Click(p.buyButton.gameObject);
-                        EventAnnouncer.ClearCashQuiet();
-                        // Not enough money or already bought: the game shows a notice, which is read instead.
-                        string moneyAfter = UiUtil.Text(p.currentMoney);
-                        if (moneyAfter != moneyBefore) SpeechService.Say(Loc.Get("lottery_bought", number, moneyAfter), true, MsgCategory.Shop);
+                        bool clicked = UiUtil.ClickThen(p.buyButton.gameObject, () =>
+                        {
+                            EventAnnouncer.ClearCashQuiet();
+                            // Not enough money or already bought: the game shows a notice, which is read instead.
+                            string moneyAfter = UiUtil.Text(p.currentMoney);
+                            if (moneyAfter != moneyBefore) SpeechService.Say(Loc.Get("lottery_bought", number, moneyAfter), true, MsgCategory.Shop);
+                        });
+                        if (!clicked) EventAnnouncer.ClearCashQuiet();
                     }, "buy") { Group = buy, TargetObject = p.buyButton.gameObject });
                 }
                 items.Add(new TextItem(() => Loc.Get("lottery_money", UiUtil.Text(p.currentMoney)), "money") { Group = buy });
@@ -751,10 +824,8 @@ namespace HometownStoreAccess.Contexts
                 UiScan.AddControl(items, p.checkLotteryButton, check, () => UiUtil.Text(p.checkButtonLabel));
                 string history = UiUtil.Text(p.historyHeaderLabel);
                 int n = 0;
-                foreach (Transform t in p.ticketListContent)
+                foreach (LotteryTicketRow row in CurrentTicketRows(p))
                 {
-                    var row = t.GetComponent<LotteryTicketRow>();
-                    if (row == null || !t.gameObject.activeInHierarchy) continue;
                     LotteryTicketRow r = row;
                     items.Add(new TextItem(() => TextCleaner.Join(", ", UiUtil.Text(r.numberText), UiUtil.Text(r.statusText)), "ticket" + n++) { Group = history });
                 }

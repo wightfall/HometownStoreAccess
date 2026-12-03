@@ -67,7 +67,7 @@ namespace HometownStoreAccess.Game
         public static void Follow()
         {
             BuildingObject temp = Temp;
-            if (temp == null) return;
+            if (temp == null || BuildingSystem.Instance == null || BuildingSystem.Instance.AreaTilemap == null) return;
             BuildingSystem.Instance.FollowBuilding(temp, FloorCursor.WorldPosition);
         }
 
@@ -78,6 +78,7 @@ namespace HometownStoreAccess.Game
             if (temp == null) return FloorCursor.Describe();
             FloorRow row = FloorCursor.Row;
             FloorCell cell = FloorCursor.Cell;
+            if (row == null || cell == null) return FloorCursor.Describe();
             int size = Mathf.Max(1, temp.ID.sizeX);
             PlacementCheck check = FloorNav.CheckPlacement(row, FloorCursor.X, size, StoreFloor.RequiredKind(temp.ID));
             bool gameSays = temp.CanBePlaced(FloorCursor.WorldPosition);
@@ -130,10 +131,12 @@ namespace HometownStoreAccess.Game
                 return false;
             }
             string name = GameText.Name(temp.ID);
+            int mark = AudioCues.GameSoundMark;
             temp.Place(pos);
             BuildingSystem.Instance.currentTempBuilding = null;
             BuildingSystem.Instance.Refresh();
-            AudioCues.Play(Cue.PlaceOk, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
+            // The game plays its own placing sound: the mod's only if it did not.
+            AudioCues.PlayUnlessGame(Cue.PlaceOk, mark, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
             SpeechService.Say(Loc.Get("placed", name), true);
             PlacedAt = Time.unscaledTime;
             return true;

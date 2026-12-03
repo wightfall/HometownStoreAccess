@@ -12,7 +12,7 @@ All translation files live in the mod's `lang` folder:
 The mod writes two templates there the first time the game runs, and updates them when a new
 version adds text:
 
-- `template.mod.txt` has every message of the mod (about 780).
+- `template.mod.txt` has every message of the mod (about 835).
 - `template.game.txt` has every text of the game (about 3300), such as menus, items, characters
   and dialog.
 
@@ -40,7 +40,7 @@ version adds text:
 3. Save the file as UTF-8 (Notepad does this by default).
 4. In the game, press F5 and choose your language under game language. It appears there as soon
    as the file exists. The mod's own language follows the game language when the mod language
-   setting is Auto.
+   setting is Automatic.
 
 Saved changes load while you play, usually within two seconds, and the mod says "Translations
 reloaded." You do not need to restart the game.
@@ -57,7 +57,7 @@ reloaded." You do not need to restart the game.
   Back, Start) as they are.
 - Keep `{0}`, `{1}` and so on. The mod fills in names, numbers and amounts there, and you can move
   them to wherever your language needs them. An entry whose `{0}`, `{1}` differ from the English
-  text's is left out (the English text is said instead), and BepInEx\LogOutput.log names it: that
+  text's is left out (the English text is said instead), and `BepInEx\LogOutput.log` names it: that
   happens when a new version changes a text, so translate it again from the new template.
 - When a text changes its meaning in a new version, it gets a new key, and the old entry is no
   longer used. Compare your file with the new `template.mod.txt` after an update.
@@ -95,4 +95,6 @@ reward screen and others) are mod messages whose keys start with `fixed_` and `r
 
 Translations are welcome in the project. Open an issue or a pull request at
 <https://github.com/wightfall/HometownStoreAccess> and attach your `.mod.txt` file, your
-`.game.txt` file or both. Updating or uninstalling the mod keeps your files.
+`.game.txt` file or both. Updating or uninstalling the mod keeps your files (unless you tick
+**When uninstalling, also remove BepInEx** in the installer, which removes the entire `BepInEx`
+folder).

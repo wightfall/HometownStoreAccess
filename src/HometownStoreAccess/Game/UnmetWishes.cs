@@ -16,6 +16,7 @@ namespace HometownStoreAccess.Game
         private static readonly Dictionary<string, Item> Items = new Dictionary<string, Item>();
 
         public static bool On => Plugin.Settings != null && Plugin.Settings.ShowUnmetWishes.Value;
+        public static bool Any => On && Tally.Any;
 
         public static void Add(Item item)
         {
