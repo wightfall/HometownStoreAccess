@@ -216,8 +216,19 @@ namespace HometownStoreAccess.Contexts
                     }
                 }
             }
-            // The tutorial moves the build button into its highlight layer, outside the HUD: still list it
-            // (with a controller it is the only way into build mode).
+            // The tutorial moves the button it teaches into its highlight layer, outside the HUD: still list it.
+            GameObject highlighted = TutorialBox.HighlightLayer;
+            if (highlighted != null)
+            {
+                var taught = new List<NavItem>();
+                UiScan.Add(taught, highlighted);
+                foreach (NavItem i in taught)
+                {
+                    var sel = i.Target != null ? i.Target.GetComponent<Selectable>() : null;
+                    if (sel != null && added.Add(sel)) items.Add(i);
+                }
+            }
+            // (With a controller this is the only way into build mode.)
             Transform build = Input.GameKeys.FindHudButton("BuildButton");
             Add(build != null ? build.GetComponent<Button>() : null, () => Loc.Get("label_build_mode"));
         }

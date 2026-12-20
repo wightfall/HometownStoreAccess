@@ -30,6 +30,16 @@ namespace HometownStoreAccess.UI
         /// <summary>Number of full scene searches since the scene loaded (for the perf command).</summary>
         public static int Searches { get; private set; }
 
+        /// <summary>Objects looked for by name that the loaded scene does not have (a game update may have renamed them).</summary>
+        public static IEnumerable<string> NotFound
+        {
+            get
+            {
+                foreach (var kv in ByName) if (kv.Value == null) yield return kv.Key;
+                foreach (var kv in ByType) if (kv.Value == null) yield return kv.Key.Name;
+            }
+        }
+
         public static void Clear()
         {
             ByName.Clear();

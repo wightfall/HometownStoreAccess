@@ -66,12 +66,18 @@ namespace HometownStoreAccess
 
         private static readonly Dictionary<string, LangFile> BuiltIn = new Dictionary<string, LangFile>(StringComparer.OrdinalIgnoreCase);
         private static bool _builtInLoaded;
+        // Marks of the English lines the built-in translations were made for (see LineMark).
+        private static LangFile _marks = new LangFile();
+
+        public const string MarksFile = "english.marks.txt";
 
         private static void LoadBuiltIn()
         {
             _builtInLoaded = true;
             BuiltIn.Clear();
             if (!Directory.Exists(BuiltInFolder)) return;
+            string marks = Path.Combine(BuiltInFolder, MarksFile);
+            _marks = File.Exists(marks) ? LangFile.Load(marks) : new LangFile();
             foreach (string file in Directory.GetFiles(BuiltInFolder, "*.game.txt"))
             {
                 string name = Path.GetFileName(file);
@@ -313,11 +319,7 @@ namespace HometownStoreAccess
             // A translation file based on English may be in the English tables already (the language can
             // change before this runs): what it replaced is taken from what the mod kept, and what it added
             // is left out.
-            var replaced = new Dictionary<(StringTable, string), (string original, bool added)>();
-            foreach (var a in Applied)
-            {
-                if (a.table != null && !replaced.ContainsKey((a.table, a.key))) replaced.Add((a.table, a.key), (a.original, a.added));
-            }
+            var replaced = Replaced();
             foreach (LocalizationTable t in Enum.GetValues(typeof(LocalizationTable)))
             {
                 string tableName = t.GetTableName();
@@ -326,16 +328,29 @@ namespace HometownStoreAccess
                 foreach (StringTableEntry e in table.Values.OrderBy(v => v.Key, StringComparer.Ordinal))
                 {
                     if (e == null || string.IsNullOrEmpty(e.Key)) continue;
-                    string value = e.Value ?? string.Empty;
-                    if (replaced.TryGetValue((table, e.Key), out var r))
-                    {
-                        if (r.added) continue;
-                        value = r.original ?? string.Empty;
-                    }
-                    entries.Add(new KeyValuePair<string, string>(tableName + "/" + e.Key, value));
+                    string value = GamesOwnText(table, e, replaced);
+                    if (value != null) entries.Add(new KeyValuePair<string, string>(tableName + "/" + e.Key, value));
                 }
             }
             if (entries.Count > 0) WriteIfChanged(Path.Combine(Folder, "template.game.txt"), LangFile.BuildTemplate(TemplateHeader("game"), entries));
+        }
+
+        /// <summary>What the mod's translations replaced or added in the game's tables.</summary>
+        private static Dictionary<(StringTable, string), (string original, bool added)> Replaced()
+        {
+            var replaced = new Dictionary<(StringTable, string), (string original, bool added)>();
+            foreach (var a in Applied)
+            {
+                if (a.table != null && !replaced.ContainsKey((a.table, a.key))) replaced.Add((a.table, a.key), (a.original, a.added));
+            }
+            return replaced;
+        }
+
+        /// <summary>An entry's text as the game ships it, without the mod's translations; null when the mod added the entry.</summary>
+        private static string GamesOwnText(StringTable table, StringTableEntry entry, Dictionary<(StringTable, string), (string original, bool added)> replaced)
+        {
+            if (!replaced.TryGetValue((table, entry.Key), out var r)) return entry.Value ?? string.Empty;
+            return r.added ? null : r.original ?? string.Empty;
         }
 
         /// <summary>The game's own non-empty entries in the given locale, for every English key (for diagnostics).</summary>
@@ -345,6 +360,7 @@ namespace HometownStoreAccess
             Locale en = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l.Identifier.Code.StartsWith("en"));
             Locale target = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l.Identifier.Code.StartsWith(localeCode, StringComparison.OrdinalIgnoreCase));
             if (en == null || target == null) return result;
+            var replaced = Replaced();
             foreach (LocalizationTable t in Enum.GetValues(typeof(LocalizationTable)))
             {
                 string tableName = t.GetTableName();
@@ -355,7 +371,8 @@ namespace HometownStoreAccess
                 {
                     if (e == null || string.IsNullOrEmpty(e.Key)) continue;
                     StringTableEntry other = table.GetEntry(e.Key);
-                    if (other != null && !string.IsNullOrWhiteSpace(other.Value)) result.Add(new KeyValuePair<string, string>(tableName + "/" + e.Key, other.Value));
+                    string own = other != null ? GamesOwnText(table, other, replaced) : null;
+                    if (!string.IsNullOrWhiteSpace(own)) result.Add(new KeyValuePair<string, string>(tableName + "/" + e.Key, own));
                 }
             }
             return result;
@@ -368,6 +385,7 @@ namespace HometownStoreAccess
             Locale en = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l.Identifier.Code.StartsWith("en"));
             Locale target = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l.Identifier.Code.StartsWith(localeCode, StringComparison.OrdinalIgnoreCase));
             if (en == null || target == null) return result;
+            var replaced = Replaced();
             foreach (LocalizationTable t in Enum.GetValues(typeof(LocalizationTable)))
             {
                 string tableName = t.GetTableName();
@@ -378,7 +396,7 @@ namespace HometownStoreAccess
                 {
                     if (e == null || string.IsNullOrEmpty(e.Key) || string.IsNullOrEmpty(e.Value)) continue;
                     StringTableEntry other = table?.GetEntry(e.Key);
-                    if (other == null || string.IsNullOrWhiteSpace(other.Value)) result.Add(new KeyValuePair<string, string>(tableName + "/" + e.Key, e.Value));
+                    if (other == null || string.IsNullOrWhiteSpace(GamesOwnText(table, other, replaced))) result.Add(new KeyValuePair<string, string>(tableName + "/" + e.Key, e.Value));
                 }
             }
             return result;
@@ -435,12 +453,39 @@ namespace HometownStoreAccess
             if (lang != null && GameFiles.TryGetValue(lang, out LangFile file))
             {
                 var tables = new Dictionary<string, StringTable>(StringComparer.Ordinal);
+                var english = new Dictionary<string, StringTable>(StringComparer.Ordinal);
+                BuiltIn.TryGetValue(lang, out LangFile shipped);
+                int rewritten = 0, gamesOwn = 0;
                 foreach (var kv in file.Entries)
                 {
                     int slash = kv.Key.IndexOf('/');
                     if (slash <= 0 || slash == kv.Key.Length - 1) continue;
                     string tableName = kv.Key.Substring(0, slash);
                     string key = kv.Key.Substring(slash + 1);
+                    if (!tables.TryGetValue(tableName, out StringTable table))
+                    {
+                        try { table = LocalizationSettings.StringDatabase.GetTable(tableName); }
+                        catch { table = null; }
+                        tables[tableName] = table;
+                    }
+                    StringTableEntry entry = table != null ? table.GetEntry(key) : null;
+                    // The player's own file always counts; a line of the mod's only while it still says what the game says.
+                    if (shipped != null && shipped.Entries.TryGetValue(kv.Key, out string line) && line == kv.Value)
+                    {
+                        if (entry != null && !string.IsNullOrWhiteSpace(entry.Value))
+                        {
+                            if (!LineMark.IsCorrectionOf(line, entry.Value))
+                            {
+                                gamesOwn++;
+                                continue;
+                            }
+                        }
+                        else if (!StillTheLine(kv.Key, EnglishText(english, tableName, key)))
+                        {
+                            rewritten++;
+                            continue;
+                        }
+                    }
                     if (!ActiveEntries.TryGetValue(tableName, out Dictionary<string, string> activeMap))
                     {
                         activeMap = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -449,18 +494,11 @@ namespace HometownStoreAccess
                     if (!activeMap.ContainsKey(key)) _activeEntryCount++;
                     activeMap[key] = kv.Value;
 
-                    if (!tables.TryGetValue(tableName, out StringTable table))
-                    {
-                        try { table = LocalizationSettings.StringDatabase.GetTable(tableName); }
-                        catch { table = null; }
-                        tables[tableName] = table;
-                    }
                     if (table == null)
                     {
                         _unplacedCount++;
                         continue;
                     }
-                    StringTableEntry entry = table.GetEntry(key);
                     if (entry == null)
                     {
                         table.AddEntry(key, kv.Value);
@@ -473,8 +511,65 @@ namespace HometownStoreAccess
                     }
                 }
                 Log.Info("Applied " + Applied.Count + " game text entries for " + lang + (_unplacedCount > 0 ? " (" + _unplacedCount + " in tables the game lacks for this language)" : string.Empty));
+                if (rewritten + gamesOwn > 0)
+                    Log.Info("Translations left out: " + rewritten + " for lines the game has rewritten, " + gamesOwn + " for lines it now has itself");
             }
             RefreshGameText();
+        }
+
+        /// <summary>The game's English text of an entry; the tables already looked up are kept in <paramref name="seen"/>.</summary>
+        private static string EnglishText(Dictionary<string, StringTable> seen, string tableName, string key)
+        {
+            if (!seen.TryGetValue(tableName, out StringTable table))
+            {
+                try
+                {
+                    Locale en = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l.Identifier.Code.StartsWith("en"));
+                    table = en != null ? LocalizationSettings.StringDatabase.GetTable(tableName, en) : null;
+                }
+                catch
+                {
+                    table = null;
+                }
+                seen[tableName] = table;
+            }
+            return table != null ? table.GetEntry(key)?.Value : null;
+        }
+
+        /// <summary>A built-in translation's English line is still (nearly) the one it was made for; true when that cannot be told.</summary>
+        private static bool StillTheLine(string entry, string english) =>
+            string.IsNullOrEmpty(english) || !_marks.Entries.TryGetValue(entry, out string mark) || LineMark.Fits(mark, english);
+
+        /// <summary>Every entry the built-in translations hold, with the game's own English text (for diagnostics).</summary>
+        private static IEnumerable<KeyValuePair<string, string>> EnglishOfBuiltIn()
+        {
+            var known = new HashSet<string>(BuiltIn.Values.SelectMany(f => f.Entries.Keys), StringComparer.Ordinal);
+            return ExistingGameEntries("en").Where(e => known.Contains(e.Key));
+        }
+
+        /// <summary>The marks file for the game's present English text (for diagnostics: goes to translations/ after they were checked).</summary>
+        public static string BuildMarks()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# Marks of the English lines the translations here were made for, written by the mod's test command \"marks\".");
+            sb.AppendLine("# A translation whose English line has changed since is left out, and the game's own text is used.");
+            sb.AppendLine();
+            foreach (var e in EnglishOfBuiltIn().OrderBy(e => e.Key, StringComparer.Ordinal)) sb.Append(e.Key).Append(" = ").AppendLine(LineMark.Of(e.Value));
+            return sb.ToString();
+        }
+
+        /// <summary>Entries whose English line is no longer the one the built-in translations were made for (for diagnostics).</summary>
+        public static List<string> Outdated()
+        {
+            var lines = new List<string>();
+            foreach (var e in EnglishOfBuiltIn())
+            {
+                if (StillTheLine(e.Key, e.Value)) continue;
+                lines.Add(e.Key);
+                lines.Add("  now: " + LangFile.Escape(e.Value));
+                foreach (var f in BuiltIn) if (f.Value.Entries.TryGetValue(e.Key, out string t)) lines.Add("  " + f.Key + ": " + LangFile.Escape(t));
+            }
+            return lines;
         }
 
         /// <summary>Makes the game redraw localized text without changing scenes.</summary>

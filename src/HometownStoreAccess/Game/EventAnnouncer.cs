@@ -24,7 +24,9 @@ namespace HometownStoreAccess.Game
         private static int _deliveryCount = -1;
         private static bool _truckShown;
         private static GamePhase _lastPhase;
-        private static string _lastGuideKey;
+        private static string _lastGuideKey, _nextGuideKey;
+        private static string _checklist = string.Empty;
+        private static bool _toldNext;
         private static bool _rush, _ended, _storageFull;
         private static bool? _lastAlwaysShowInfo;
         // The time-of-day word the screen shows while the shop is open (its text key), once seen.
@@ -74,6 +76,8 @@ namespace HometownStoreAccess.Game
             _lastAlwaysShowInfo = null;
             _dayWord = null;
             _lastGuideKey = null;
+            _checklist = string.Empty;
+            TutorialBox.Reset();
             _weather = null;
             _weatherStrength = -1;
             _cashQuietFrame = -1;
@@ -88,6 +92,10 @@ namespace HometownStoreAccess.Game
             MachineDone.Clear();
         }
 
+        private static readonly System.Action ShopPart = () => PollShop(GameControl.Instance);
+        private static readonly System.Action TutorialPart = () => PollTutorial();
+        private static readonly System.Action WeatherPart = () => PollWeather();
+
         public static void Update()
         {
             FlushGroups(false);
@@ -95,9 +103,9 @@ namespace HometownStoreAccess.Game
             _nextPoll = Time.unscaledTime + 0.3f;
             GameControl gc = GameControl.Instance;
             if (gc == null || BuildingSystem.Instance == null || ResourceManager.Instance == null) return;
-            PollShop(gc);
-            PollTutorial();
-            PollWeather();
+            Health.Run("Shop events", ShopPart);
+            Health.Run("Tutorial events", TutorialPart);
+            Health.Run("Weather events", WeatherPart);
         }
 
         // The weather last said (or seen when the save loaded), as its text key, and the kind and
@@ -162,12 +170,14 @@ namespace HometownStoreAccess.Game
 
             // The truck with goods, when the game shows it: every morning, and at any other time once it
             // holds goods and the map is closed (goods bought on the map in the evening come at once). A new
-            // morning says the delivery itself (the phase message), so only other arrivals are said here.
+            // morning says the delivery itself (the phase message), so only other arrivals are said here, and
+            // none behind the day's summary: the morning follows it.
             int delivery = ResourceManager.Instance.delivery.ItemList.Count;
             DeliveryObject truck = UI.SceneCache.Get<DeliveryObject>();
             bool shown = truck != null && truck.isVisible && delivery > 0;
-            bool newMorning = gc.CurrentGamePhase == GamePhase.Morning && _lastPhase != GamePhase.Morning;
-            if (_deliveryCount >= 0 && shown && !_truckShown && !newMorning && s.AnnounceStock.Value)
+            bool saidInTheMorning = gc.CurrentGamePhase == GamePhase.SummaryPhase
+                || (gc.CurrentGamePhase == GamePhase.Morning && _lastPhase != GamePhase.Morning);
+            if (_deliveryCount >= 0 && shown && !_truckShown && !saidInTheMorning && s.AnnounceStock.Value)
             {
                 SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
             }
@@ -236,12 +246,27 @@ namespace HometownStoreAccess.Game
             if (!dialogOpen)
             {
                 string key = TutorialGuide.CurrentKey();
-                if (key != _lastGuideKey)
+                bool seen = key == null || key == _nextGuideKey;
+                _nextGuideKey = key;
+                // A step often changes as a screen opens or closes: its hint waits for the next look, so that
+                // the screen's title comes first.
+                if (key != _lastGuideKey && seen)
                 {
                     _lastGuideKey = key;
+                    // How to go on in the note box is the same every time: said for the first note only.
+                    bool told = key == "tg_next" && _toldNext;
+                    if (key == "tg_next") _toldNext = true;
                     // (The tutorial's key hints are the mod's own: they follow Key hints too.)
-                    if (key != null && Hints.On) SpeechService.Say(Loc.Get("tutorial_hint", Loc.Get(key)), false, MsgCategory.Tutorial);
+                    if (key != null && !told && Hints.On) SpeechService.Say(Loc.Get("tutorial_hint", Loc.Get(key)), false, MsgCategory.Tutorial);
                 }
+            }
+
+            // The note box's list of buildings to place: when it appears, and each time one is done.
+            string checklist = TutorialBox.Checklist();
+            if (checklist != _checklist)
+            {
+                _checklist = checklist;
+                if (checklist.Length > 0) SpeechService.Say(Loc.Get("tutorial_note", checklist), false, MsgCategory.Tutorial);
             }
 
             foreach (GameObject note in TutorialHints.Notes())

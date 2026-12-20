@@ -187,7 +187,8 @@ namespace HometownStoreAccess.UI
 
         public override string Key => _key ?? ("btn:" + (_sel != null ? _sel.GetInstanceID().ToString() : Label()));
         public override string Label() => _label != null ? _label() : UiUtil.LabelFor(_sel != null ? _sel.gameObject : null);
-        public override string Value() => ValueFunc?.Invoke();
+        // The game's "!" badge on a button (a new event, a new building) is part of what the button shows.
+        public override string Value() => TextCleaner.Join(", ", ValueFunc?.Invoke(), _sel != null && UiUtil.HasBadge(_sel.gameObject) ? Loc.Get("map_new") : null);
         public override string Detail() => DetailFunc?.Invoke();
         public override bool Enabled => _sel != null && _sel.IsInteractable();
         public override GameObject Target => _sel != null ? _sel.gameObject : null;

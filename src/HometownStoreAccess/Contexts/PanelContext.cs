@@ -116,8 +116,12 @@ namespace HometownStoreAccess.Contexts
         private string _lastRawMessage;
         private string _lastMessage;
 
-        public PopupContext(string id, int priority, string titleKey, Func<GameObject> root, Func<TMPro.TMP_Text> message, Func<UnityEngine.UI.Button[]> buttons)
+        private readonly Func<UnityEngine.UI.Button, string> _label;
+
+        /// <param name="label">The label of a button whose own text will not do (null for one that keeps its text).</param>
+        public PopupContext(string id, int priority, string titleKey, Func<GameObject> root, Func<TMPro.TMP_Text> message, Func<UnityEngine.UI.Button[]> buttons, Func<UnityEngine.UI.Button, string> label = null)
         {
+            _label = label;
             _id = id;
             _priority = priority;
             _titleKey = titleKey;
@@ -167,7 +171,9 @@ namespace HometownStoreAccess.Contexts
             {
                 foreach (var b in buttons)
                 {
-                    if (b != null && b.gameObject.activeInHierarchy) items.Add(new ButtonItem(b));
+                    if (b == null || !b.gameObject.activeInHierarchy) continue;
+                    UnityEngine.UI.Button button = b;
+                    items.Add(new ButtonItem(b, () => _label?.Invoke(button) ?? UiUtil.LabelFor(button.gameObject)));
                 }
             }
             items.Add(new TextItem(MessageText, "popup_message"));

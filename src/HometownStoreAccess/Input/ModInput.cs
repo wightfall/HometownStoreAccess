@@ -47,7 +47,7 @@ namespace HometownStoreAccess.Input
         /// <summary>True when a real keyboard key went down this frame (not a mouse or controller button).</summary>
         private static bool KeyboardKeyDown()
         {
-            if (!UnityEngine.Input.anyKeyDown) return false;
+            if (!KeyboardState.AnyKeyDown) return false;
             if (_keyboardKeys == null)
             {
                 var list = new List<KeyCode>();
@@ -59,7 +59,7 @@ namespace HometownStoreAccess.Input
             }
             foreach (KeyCode k in _keyboardKeys)
             {
-                if (UnityEngine.Input.GetKeyDown(k)) return true;
+                if (KeyboardState.GetKeyDown(k)) return true;
             }
             return false;
         }
@@ -67,6 +67,7 @@ namespace HometownStoreAccess.Input
         /// <summary>Called at the start of the mod's frame: promotes injected keys to "down this frame".</summary>
         public static void BeginFrame()
         {
+            KeyboardState.BeginFrame();
             // Back to keyboard instructions as soon as the keyboard is used.
             if (Core.Loc.PadMode && KeyboardKeyDown()) Core.Loc.PadMode = false;
             _injectedDown.Clear();
@@ -80,20 +81,20 @@ namespace HometownStoreAccess.Input
             _injCtrl = first.Ctrl;
             _injAlt = first.Alt;
             // A real Enter in the same frame (the keyboard) keeps its fallback.
-            _injNoFallback = first.NoFallback && !UnityEngine.Input.GetKeyDown(KeyCode.Return) && !UnityEngine.Input.GetKeyDown(KeyCode.KeypadEnter);
+            _injNoFallback = first.NoFallback && !KeyboardState.GetKeyDown(KeyCode.Return) && !KeyboardState.GetKeyDown(KeyCode.KeypadEnter);
         }
 
         public static bool Down(KeyCode key)
         {
-            return UnityEngine.Input.GetKeyDown(key) || _injectedDown.Contains(key);
+            return KeyboardState.GetKeyDown(key) || _injectedDown.Contains(key);
         }
 
         /// <summary>The injected key of this frame must not fall back to an item's main action.</summary>
         public static bool NoFallback => _injNoFallback;
 
-        public static bool Shift => _injShift || UnityEngine.Input.GetKey(KeyCode.LeftShift) || UnityEngine.Input.GetKey(KeyCode.RightShift);
-        public static bool Ctrl => _injCtrl || UnityEngine.Input.GetKey(KeyCode.LeftControl) || UnityEngine.Input.GetKey(KeyCode.RightControl);
-        public static bool Alt => _injAlt || UnityEngine.Input.GetKey(KeyCode.LeftAlt) || UnityEngine.Input.GetKey(KeyCode.RightAlt);
+        public static bool Shift => _injShift || KeyboardState.GetKey(KeyCode.LeftShift) || KeyboardState.GetKey(KeyCode.RightShift);
+        public static bool Ctrl => _injCtrl || KeyboardState.GetKey(KeyCode.LeftControl) || KeyboardState.GetKey(KeyCode.RightControl);
+        public static bool Alt => _injAlt || KeyboardState.GetKey(KeyCode.LeftAlt) || KeyboardState.GetKey(KeyCode.RightAlt);
 
         public static bool AnyInjected => _injectedDown.Count > 0;
     }

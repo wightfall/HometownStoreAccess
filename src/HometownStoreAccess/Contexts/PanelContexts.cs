@@ -476,7 +476,7 @@ namespace HometownStoreAccess.Contexts
         public override bool HandleInput()
         {
             // The game does not close this list on Escape (it opens the pause menu instead).
-            if (UnityEngine.Input.GetKeyDown(KeyCode.Escape) && CloseOpen()) return true;
+            if (HometownStoreAccess.Input.KeyboardState.GetKeyDown(KeyCode.Escape) && CloseOpen()) return true;
             return _filter.HandleKeys();
         }
 
@@ -485,8 +485,16 @@ namespace HometownStoreAccess.Contexts
         {
             StorageSummaryPanel p = Panel;
             if (p == null) return false;
-            p.Close();
             InputGuard.HoldUntilReleased(KeyCode.Escape);
+            // The tutorial keeps the list open until its note is read (the game would open it again at once).
+            if (p.KeepOpen)
+            {
+                SpeechService.Say(Hints.Add(Loc.Get("not_available_now"), "tg_next"), true);
+                return true;
+            }
+            int mark = Audio.AudioCues.GameSoundMark;
+            p.Close();
+            Audio.AudioCues.PlayUnlessGame(Audio.Cue.Close, mark);
             return true;
         }
 
@@ -533,7 +541,7 @@ namespace HometownStoreAccess.Contexts
                     ? Loc.Get("stock_line_delivery", GameText.Name(item), total, inStorage, onShelves, inDelivery)
                     : Loc.Get("stock_line", GameText.Name(item), total, inStorage, onShelves), "stock:" + item.name, () => TextCleaner.Join(". ", GameText.ItemDetails(item), RestockCheck.WhereOnShelves(item))));
             }
-            items.Add(new ActionItem(() => Loc.Get("label_close"), () => p.Close(), "close"));
+            items.Add(new ActionItem(() => Loc.Get("label_close"), () => CloseOpen(), "close") { OwnSound = true });
         }
 
         /// <summary>

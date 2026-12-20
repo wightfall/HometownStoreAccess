@@ -46,7 +46,7 @@ namespace HometownStoreAccess.UI
                     _finishedAt = UnityEngine.Time.unscaledTime;
                     // Escape ended editing: the game closes the whole screen when Escape is released
                     // (shop, map...), so keep that key from the game until it is let go.
-                    if (UnityEngine.Input.GetKey(UnityEngine.KeyCode.Escape) || UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Escape))
+                    if (KeyboardState.GetKey(UnityEngine.KeyCode.Escape) || KeyboardState.GetKeyDown(UnityEngine.KeyCode.Escape))
                     {
                         Contexts.InputGuard.HoldUntilReleased(UnityEngine.KeyCode.Escape);
                     }

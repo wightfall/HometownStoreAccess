@@ -109,9 +109,40 @@ namespace HometownStoreAccess.Tests
         public void CoversTheWholeGame(string code)
         {
             LangFile f = LangFile.Load(Path.Combine(Folder(), code + ".game.txt"));
-            Assert.True(f.Entries.Count > 2800, code + " has only " + f.Entries.Count + " entries");
+            Assert.True(f.Entries.Count > 3300, code + " has only " + f.Entries.Count + " entries");
             Assert.Contains("MainMenu/Continue Game", f.Entries.Keys);
             Assert.Contains(f.Entries.Keys, k => k.StartsWith("Dialog_Description/"));
+            // The game has no Chinese text of its own at all, so the Chinese file has every line the others have.
+            LangFile zh = LangFile.Load(Path.Combine(Folder(), "zh.game.txt"));
+            Assert.Empty(f.Entries.Keys.Except(zh.Entries.Keys));
+        }
+
+        [Fact]
+        public void EveryTranslationKnowsTheLineItWasMadeFor()
+        {
+            // Without its mark a translation would stay when a game update puts another line under its key, as 0.8.0
+            // did with the tutorial. The mod's test command "marks" writes the file from the running game.
+            LangFile marks = LangFile.Load(Path.Combine(Folder(), "english.marks.txt"));
+            Assert.Empty(marks.Errors);
+            foreach (object[] code in Files())
+            {
+                LangFile f = LangFile.Load(Path.Combine(Folder(), code[0] + ".game.txt"));
+                var without = f.Entries.Keys.Except(marks.Entries.Keys).ToList();
+                Assert.True(without.Count == 0, code[0] + ", no mark: " + string.Join(", ", without.Take(10)));
+            }
+            Assert.All(marks.Entries.Values, v => Assert.Matches("^(-|([0-9a-f]{3})+)$", v));
+        }
+
+        [Fact]
+        public void ThaiMistakesFoundInGame081AreFixed()
+        {
+            LangFile f = LangFile.Load(Path.Combine(Folder(), "th.game.txt"));
+            Assert.Equal("เรื่อง????", f.Entries["Dialog_Description/Event_Aunty_Gossip_Squad_3"]);
+            Assert.Equal("ยายสมศรี", f.Entries["Dialog_Name/Event_Tutorial_Shelf_Management_after_0"]);
+            // The game now writes this one right itself.
+            Assert.DoesNotContain("StorageSummary/DeilveryHeader", f.Entries.Keys);
+            // A vowel or tone mark typed twice, which a voice stumbles over.
+            foreach (var kv in f.Entries) Assert.False(Regex.IsMatch(kv.Value, "([\u0e31\u0e34-\u0e3a\u0e47-\u0e4e])\\1"), kv.Key);
         }
     }
 

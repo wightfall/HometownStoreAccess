@@ -161,6 +161,22 @@ namespace HometownStoreAccess.Diagnostics
                     else StoreManager.Instance.StoreLevelUp();
                     Log.Info("[upgrade] level " + (StoreManager.Instance.StoreLevel + 1) + ", pending " + StoreManager.Instance.PendingStoreLevelUp);
                     break;
+                case "bindings":
+                {
+                    // bindings: the game's own keys and buttons (its Input System actions), and the UI input module.
+                    UnityEngine.InputSystem.InputActionAsset actions = GameInput.Actions;
+                    if (actions == null) { Log.Info("[bindings] none"); break; }
+                    foreach (var map in actions.actionMaps)
+                    {
+                        foreach (var action in map.actions)
+                        {
+                            Log.Info("[bindings] " + map.name + "/" + action.name + ": " + string.Join(", ", action.bindings.Select(b => b.path).ToArray()));
+                        }
+                    }
+                    var events = UnityEngine.EventSystems.EventSystem.current;
+                    Log.Info("[bindings] module " + (events != null && events.currentInputModule != null ? events.currentInputModule.GetType().Name : "none") + ", navigation " + (events != null && events.sendNavigationEvents));
+                    break;
+                }
                 case "weather":
                 {
                     // weather [Clear|Rain|Fog] [0-100]: shows the weather, or sets it as the game's developer panel does.
@@ -570,6 +586,12 @@ namespace HometownStoreAccess.Diagnostics
                     else GameProgressionControl.Instance.ForceRunEvent(found);
                     break;
                 }
+                case "hooks":
+                    Hooks();
+                    break;
+                case "tutorial":
+                    Tutorial();
+                    break;
                 case "help":
                     foreach (string l in HelpText) Log.Info("[help] " + l);
                     break;
@@ -731,6 +753,23 @@ namespace HometownStoreAccess.Diagnostics
                     Log.Info("[missing] " + arg + ": " + list.Count + " entries -> " + path);
                     break;
                 }
+                case "outdated":
+                {
+                    // After a game update: the lines it rewrote under keys the mod's translations know
+                    List<string> lines = LanguageFiles.Outdated();
+                    string path = Path.Combine(BepInEx.Paths.BepInExRootPath, "hsa_outdated.txt");
+                    File.WriteAllLines(path, lines.ToArray(), new System.Text.UTF8Encoding(false));
+                    Log.Info("[outdated] " + lines.Count(l => !l.StartsWith(" ")) + " translated entries whose English text the game has changed -> " + path);
+                    break;
+                }
+                case "marks":
+                {
+                    // Once the translations are up to date: the marks of the English text they are for
+                    string path = Path.Combine(BepInEx.Paths.BepInExRootPath, "hsa_" + LanguageFiles.MarksFile);
+                    File.WriteAllText(path, LanguageFiles.BuildMarks(), new System.Text.UTF8Encoding(false));
+                    Log.Info("[marks] -> " + path);
+                    break;
+                }
                 default:
                     Log.Warn("Unknown debug command: " + cmd + " (help lists the commands)");
                     break;
@@ -863,10 +902,43 @@ namespace HometownStoreAccess.Diagnostics
             }
         }
 
+        /// <summary>After a game update: what the mod could not find in the game.</summary>
+        private static void Hooks()
+        {
+            Log.Info("[hooks] game " + Application.version + ", mod " + Plugin.Version + " made for " + Plugin.MadeForGame + "; "
+                + Plugin.Harmony.GetPatchedMethods().Count() + " game methods patched");
+            foreach (string m in Health.Missing) Log.Info("[hooks] not set up: " + m);
+            Log.Info("[hooks] looked for in this scene and not found: " + string.Join(", ", UI.SceneCache.NotFound.OrderBy(n => n).ToArray()));
+        }
+
+        private const System.Reflection.BindingFlags AllMembers = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+
+        /// <summary>The tutorial's steps and where each of its lines is shown: the note box or a conversation.</summary>
+        private static void Tutorial()
+        {
+            TutorialManager t = UI.SceneCache.Get<TutorialManager>();
+            if (t == null) { Log.Warn("tutorial: not in this scene"); return; }
+            var steps = typeof(TutorialManager).GetFields(AllMembers).Where(f => f.FieldType == typeof(bool) && f.Name.EndsWith("Complete", StringComparison.Ordinal));
+            Log.Info("[tutorial] done: " + string.Join(", ", steps.Where(f => (bool)f.GetValue(t)).Select(f => f.Name).ToArray()));
+            Log.Info("[tutorial] not done: " + string.Join(", ", steps.Where(f => !(bool)f.GetValue(t)).Select(f => f.Name).ToArray()));
+            foreach (System.Reflection.FieldInfo f in typeof(TutorialManager).GetFields(AllMembers).Where(f => f.FieldType == typeof(DialogEvent)))
+            {
+                var e = f.GetValue(t) as DialogEvent;
+                if (e == null || e.dialogLines == null) { Log.Info("[tutorial] " + f.Name + ": none"); continue; }
+                Log.Info("[tutorial] " + f.Name + " (" + e.name + "): " + (t.UsesBigDialogue(e) ? "conversation" : "note box"));
+                foreach (DialogLine line in e.dialogLines)
+                {
+                    Log.Info("[tutorial]    " + (line.isNote ? "note: " : "talk: ") + Core.TextCleaner.Clean(line.dialogLine.GetDescription(e.name, LanguageControl.CurrentLanguage)));
+                }
+            }
+            Log.Info("[tutorial] now: hint " + (Game.TutorialGuide.CurrentKey() ?? "-") + ", box waiting " + Game.TutorialBox.Waiting + ", line " + Game.TutorialBox.LineText());
+        }
+
         /// <summary>Written to the log by "help".</summary>
         private static readonly string[] HelpText =
         {
             "help: this list",
+            "hooks: after a game update, what the mod did not find in the game | bindings: the game's own keys | tutorial: its steps, and which lines the note box shows",
             "state: the active screen and focus (also BepInEx/hsa_state.txt, with the cues and speech since the last state) | items: the screen's list with its sections | say <text>: speak | key <KeyCode> [shift] [ctrl] [alt]: a mod key press | pad <buttons> [frames]: controller input | pad connect, pad disconnect: what plugging a controller in or out does",
             "setting <name> <value>: change a mod setting (saved) | weather [Clear|Rain|Fog] [0-100]: log or set the weather | upgrade [now]: queue a shop upgrade for the day's summary, or do it now",
             "click <path>: press a button | dump [tag]: the UI tree | world: the shop grid | perf [seconds]: the mod's cost per frame",
@@ -878,7 +950,7 @@ namespace HometownStoreAccess.Diagnostics
             "spawn <customer> [n]: customers come into the shop now | leave <n> or cust:<id>: that customer walks out",
             "achievements: the game's Steam achievements | achievement <name or number>: say its announcement (unlocks nothing) | achievement lock <name or number>: lock it again on Steam",
             "cues: every sound cue's length, peak and volume | cues play: also plays them one by one",
-            "table <table> [entry] | export <locale> | missing <locale>: game text",
+            "table <table> [entry] | export <locale> | missing <locale> | outdated | marks: game text and translations",
             "pictures [conversation]: conversation pictures, faces and effects | pick <dropdown> <item>: click a dropdown item",
         };
     }

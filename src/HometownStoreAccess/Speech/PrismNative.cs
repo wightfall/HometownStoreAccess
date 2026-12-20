@@ -68,6 +68,10 @@ namespace HometownStoreAccess.Speech
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int prism_backend_output(IntPtr backend, byte[] text, [MarshalAs(UnmanagedType.U1)] bool interrupt);
 
+        /// <summary>Not every backend can tell (NVDA cannot): it then returns an error.</summary>
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_is_speaking(IntPtr backend, [MarshalAs(UnmanagedType.U1)] out bool speaking);
+
         /// <summary>A backend made with prism_registry_create must be initialized before use (the "best" ones come ready).</summary>
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int prism_backend_initialize(IntPtr backend);

@@ -141,6 +141,7 @@ namespace HometownStoreAccess.Speech
                 if (same) announce = false;
             }
             _backend = chosen;
+            _asksBackend = true;
             BackendName = newName;
             Log.Info("Speech backend: " + BackendName);
             if (announce)
@@ -258,9 +259,44 @@ namespace HometownStoreAccess.Speech
             Send(u.Value.Text, u.Value.Interrupt);
         }
 
+        // When the last text should have been said, judged from its length (see StillTalking).
+        private static double _talkingUntil;
+        private static bool _asksBackend = true;
+
+        /// <summary>
+        /// Whether the voice is still saying something: the speech output tells, or (NVDA cannot) it is judged
+        /// from how long the last texts were.
+        /// </summary>
+        public static bool StillTalking
+        {
+            get
+            {
+                // A text sent this moment may not have started yet.
+                double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
+                if (Buffer.HasPending || now - _sentAt < 0.25) return true;
+                if (_asksBackend && _backend != IntPtr.Zero)
+                {
+                    try
+                    {
+                        if (PrismNative.prism_backend_is_speaking(_backend, out bool speaking) == PrismNative.PrismOk) return speaking;
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Debug("Asking whether the voice is speaking: " + e.Message);
+                    }
+                    _asksBackend = false;
+                }
+                return now < _talkingUntil;
+            }
+        }
+
+        private static double _sentAt = -1;
+
         private static void Send(string text, bool interrupt)
         {
             if (string.IsNullOrEmpty(text)) return;
+            _sentAt = UnityEngine.Time.realtimeSinceStartupAsDouble;
+            _talkingUntil = (interrupt ? _sentAt : Math.Max(_sentAt, _talkingUntil)) + SpeechTime.Seconds(text);
             if (LogSpeech) Log.Info("[Speech" + (interrupt ? "!" : "") + "] " + text);
             Diagnostics.TestTrace.Speech(text);
             if (_backend == IntPtr.Zero) return;

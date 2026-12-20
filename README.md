@@ -8,7 +8,8 @@ between are spoken. Sound cues help you find your way on the shop floor and the 
 Speech goes through [Prism](https://github.com/ethindp/prism), so it works with NVDA, JAWS, ZDSR and
 other screen readers, and falls back to Windows speech (OneCore or SAPI) when no screen reader runs.
 
-- Game version tested: Hometown Store Demo 0.7.12 (the developers' devlog calls it 1.7.12; Steam app 4643920)
+- Game version tested: Hometown Store Demo 0.8.1 (Steam app 4643920). For game version 0.7.12, use
+  version 1.5.4 of the mod.
 - Mod loader: [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6 (installed for you)
 - Languages: English, Thai, Japanese, Indonesian and Traditional Chinese for both the mod and the
   game, and any other language through translation files ([how to translate](docs/TRANSLATING.md))
@@ -48,8 +49,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.4."). Beside
-it, the read-only **What's new in version 1.5.4** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.5."). Beside
+it, the read-only **What's new in version 1.5.5** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead.
 
 The installer works offline, as the mod is built in. It installs BepInEx only when it is missing and
@@ -100,11 +101,14 @@ off with **Skip the logo intro and shorten the loading fade** in the settings).
 
 A new game starts with a letter: first choose whether you want the tutorial, then press Enter on
 **Open letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
-tutorial runs on the first day. The mod adds a key hint to each tutorial step, naming the controller's buttons
-while you play with a controller. Press **J** (Ctrl+J in lists), or hold the right trigger, to hear
-the current goal again. The list of buildings to place is read as names ("Cashier, done, Wooden
-storage"), the ones you have placed said as done. When the tutorial shows the Customers panel
-during a conversation, its customers are at the end of the conversation's list.
+tutorial runs on the first day. Grandma's instructions stand in a small note box while the game goes
+on around it. The mod reads each line as it appears, and **Enter** (A on a controller; Space too, as
+in the game) goes to the next one, also while build mode, a shelf or the map is open. On the last
+line, the one that says what to do, Enter works as usual again, and the mod adds a key hint for the
+step, naming the controller's buttons while you play with a controller. Press **J** (Ctrl+J in
+lists), or hold the right trigger, to hear the line and the hint again. The list of buildings to
+place is read as names ("Cashier, done, Wooden storage"), the ones you have placed said as done. You
+can save once the tutorial is over.
 
 ## Keys
 
@@ -345,10 +349,18 @@ batch, and what its input and output hold.
 ### Dialog
 
 Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter;
-each reply also says what it leads to when the game shows that. The Fast forward, Dialog log and
-Options buttons are at the end of the list (Enter presses them); after changing the language in
-Options, the line is read again in the new language. The log opens on the newest line; Up reads
-the earlier ones, and Escape closes it.
+each reply also says what it leads to when the game shows that. The conversation's other buttons are
+at the end of the list, and Enter presses them:
+
+- **Skip** goes straight to the replies, or ends the conversation when there are none.
+- **Fast forward** makes the letters appear faster. The mod says whether it is on or off.
+- **Auto** goes on to the next line by itself, and the mod says whether it is on or off. The game
+  waits a second after the last letter, too short to listen to a line, so the mod makes it wait until
+  the line has been said. Some screen readers, NVDA among them, cannot tell a program when they
+  have finished speaking: for them the mod judges the time from the length of the line. If your
+  voice is slower than that, leave Auto off and press Enter yourself.
+- **Dialog log** opens on the newest line; Up reads the earlier ones, and Escape closes it.
+- **Options**: after changing the language there, the line is read again in the new language.
 
 A reward after a conversation is read as soon as it appears. If you press Enter before that, Enter
 reads it, and the next Enter closes it. Some rewards are only pictures: new wishes are named, a new
@@ -387,14 +399,16 @@ when the area it leads to has such a place, like the game's markers on the map. 
 for money is marked only once you have that much, as the game does since version 0.7.12.) A place's details
 also name its events ("Events here: Event at Temple").
 
-End of the day finishes the evening. The map section at the end of the list has your travel points,
-the phase and your money (the map shows them since game 0.7.12), what you bought today, End of the day, Close map and
-the map's own buttons (customers, event journal, daily summary, settings, all stock). When customers
-told you during the day that they could not find something (their "why don't you have...?" line
-in the message box), a line after what you bought gathers it, the most asked for first
-("Customers asked for, not found: Stationery (3), Ice (1)"), and in the shops those goods say
-"asked for: 3". It counts again from when the shop opens. Turn it off with **Goods customers asked
-for and did not find** in the mod settings.
+End of the day finishes the evening. When you still have travel points, the game asks first (since
+version 0.8.1): End of the day finishes it, and Cancel or Escape goes back to the map. The map
+section at the end of the list has your travel points, the phase and your money (the map shows them
+since game 0.7.12), what you bought today, End of the day, Close map and the map's own buttons
+(customers, event journal, daily summary, settings, all stock). When customers told you during the
+day that they could not find something (their "why don't you have...?" line in the message box), a
+line after what you bought gathers it, the most asked for first ("Customers asked for, not found:
+Stationery (3), Ice (1)"), and in the shops those goods say "asked for: 3". It counts again from
+when the shop opens. Turn it off with **Goods customers asked for and did not find** in the mod
+settings.
 
 After a trip the focus is on the place you arrived at ("Temple, you are here"), also when you
 close a shop or come into another area by a road sign. To go back into a shop, the lottery or the
@@ -467,11 +481,12 @@ leave it as it is.
 
 On the shop floor, RB (like Tab) switches to the toolbar, the game's own buttons: the next phase
 (open the shop, go to the map), build mode, the game speed, all stock, customers, the event journal
-and the others. That is how you open build mode and move the day on with a controller. Only typing (a save's
-name), the first and last message of the history and F3 need the keyboard. Steps of ten (Shift with
-Left and Right) are the game's own Minus 10 and Plus 10 buttons, listed below the lottery number and
-a machine's daily limit; in a shop with two floors, up and down (the scanner) also take you to the
-other row.
+and the others. That is how you open build mode and move the day on with a controller. The event
+journal and build mode say "new" while the game shows its mark for something new on them, until you
+open them. Only typing (a save's name), the first and last message of the history and F3 need the
+keyboard. Steps of ten (Shift with Left and Right) are the game's own Minus 10 and Plus 10 buttons,
+listed below the lottery number and a machine's daily limit; in a shop with two floors, up and down
+(the scanner) also take you to the other row.
 
 The buttons with a second action on hold (X, Y, LB, RB and the right stick click) act when you let
 go of them. Holding X a little too long on something without a third action plays the edge sound
@@ -612,12 +627,14 @@ the mod also becomes the game's own choice when it is English or Thai.
 
 The game's Japanese, Indonesian and Chinese text is mostly untranslated in the demo. The mod ships
 complete translations of the game text for these languages (story, items, places, customers and
-menus, including the new lines of game version 0.7.12), in
-`BepInEx\plugins\HometownStoreAccess\translations`. Text the game still lacks falls back
-to English instead of showing an error. Some captions the game leaves in English in every language
-("Next Day", "Quit To OS", the reward screen and others) are spoken in your language too. A few
-spelling mistakes in the game's Thai text that make a voice misread them are corrected (for example
-the detergent, "ผงซักฟอก", or "ปฏิเสธ" for Decline); the game shows the corrected text too.
+menus, including the new lines of game version 0.8.1), in
+`BepInEx\plugins\HometownStoreAccess\translations`. Text the game still lacks falls back to English
+instead of showing an error. When a later game version rewrites a line or translates it itself, the
+mod leaves its own translation of that line out and speaks the game's, so you never hear an old text
+in place of a new one. Some captions the game leaves in English in every language ("Next Day", "Quit
+To OS", the reward screen and others) are spoken in your language too. A few spelling mistakes in
+the game's Thai text that make a voice misread them are corrected (for example the detergent,
+"ผงซักฟอก", or "ปฏิเสธ" for Decline); the game shows the corrected text too.
 
 Language names are also said in English ("ไทย, Thai", "日本語, Japanese"), so you always hear which
 language you picked. With the mod language on Automatic, the mod speaks the game's language. If your
@@ -637,6 +654,11 @@ For any other language, you can translate both the mod and the game text with pl
   available.
 - **Speech is too chatty:** turn off announcements you do not need in the settings, for example
   every change of money.
+- **"Part of Hometown Store Access is not working":** a game update has changed something the mod
+  needs. Only that part fails; everything else goes on working. The message names the version of the
+  game and the version the mod was made for. Look for an update of the mod (start the installer and
+  press **Check for updates**). When there is none yet, please report it as described in the next
+  point.
 - **Something is not read or does not work:** press Ctrl+Shift+R to read the whole screen and
   F1 for the keys. Please report it in an
   [issue](https://github.com/wightfall/HometownStoreAccess/issues) with `BepInEx\LogOutput.log`
@@ -730,6 +752,9 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `pick <dropdown> <item>` | Opens the shown dropdown with that object name (as in a dump, for example `Language`) and clicks its item (counted from 0), as the mouse does. |
 | `dump [name]` | Writes the screen's interface tree to `BepInEx\hsa_dumps\ui_<name>_<time>.txt`. |
 | `world` | Writes the shop grid, the buildings and the customers to `BepInEx\hsa_dumps\world_<time>.txt`. |
+| `hooks` | After a game update: the game's version and the one the mod was made for, how many of the game's methods the mod is hooked into, which of them could not be found, and the screen objects the mod looked for in this scene without finding them. |
+| `bindings` | The game's own keys, as its input settings have them, to compare with the mod's. |
+| `tutorial` | The tutorial: which steps are done, what each one says (in a conversation or in the note box), and what the mod's hint is now. |
 | `perf [seconds]` | Measures for 5 seconds (or as many as given) how long each part of the mod takes per frame, and logs `[perf]` lines. |
 
 **Money, goods and buildings**
@@ -779,6 +804,8 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `table <table> [entry]` | How each language resolves a game text table, and one entry of it. |
 | `export <locale>` | Writes the game's own texts in that language (`th`, `ja`, `zh-HK`, `id`, `en`) to `BepInEx\hsa_export_<locale>.txt`. |
 | `missing <locale>` | Writes the game texts that language lacks to `BepInEx\hsa_missing_<locale>.txt`, as a template for a translation file (see `docs/TRANSLATING.md`). |
+| `outdated` | After a game update: writes the translated lines whose English text the game has changed to `BepInEx\hsa_outdated.txt`, each with the new English text and the translation the mod now leaves out. |
+| `marks` | Writes `BepInEx\hsa_english.marks.txt`, the marks of the English lines the translations were made for, once they fit the game again (see `docs/TRANSLATING.md`). |
 
 **How to test with them**
 
@@ -807,6 +834,8 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 - **Sound cues:** `cues play` plays every cue after its name. Each should be clearly audible, also on
   laptop speakers.
 - **A translation:** `missing ja` writes what the Japanese game text lacks.
+- **A new game version:** `hooks` first, then `outdated` and `missing ja`. Then play the tutorial from
+  New game: it goes through nearly every screen.
 
 The code is organized like this:
 

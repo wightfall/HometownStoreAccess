@@ -15,35 +15,45 @@ namespace HometownStoreAccess.Contexts
     {
         public static void Register(ContextManager m)
         {
-            m.Register(new PopupContext("confirm", 100, "ctx_confirm",
+            m.Register(() => new PopupContext("confirm", 100, "ctx_confirm",
                 () => UIPanelManager.Instance?._confirmationPanel?.gameObject,
                 () => UIPanelManager.Instance?._confirmationPanel?.messageText,
                 () => SceneSetup.Buttons(UIPanelManager.Instance?._confirmationPanel)));
-            m.Register(new PopupContext("notify", 99, "ctx_notice",
+            // Ending the evening with travel points left (game 0.8.1). Its Cancel is Thai in every language.
+            m.Register(() => new PopupContext("travel_warning", 100, "ctx_confirm",
+                () => UIPanelManager.Instance?._travelPointWarningPanel?.gameObject,
+                () => UIPanelManager.Instance?._travelPointWarningPanel?.messageText,
+                () =>
+                {
+                    TravelPointWarningPanel w = UIPanelManager.Instance?._travelPointWarningPanel;
+                    return w == null ? null : new[] { w.confirmButton, w.cancelButton };
+                },
+                b => b == UIPanelManager.Instance._travelPointWarningPanel.cancelButton ? Loc.Get("label_cancel") : null));
+            m.Register(() => new PopupContext("notify", 99, "ctx_notice",
                 () => UIPanelManager.Instance?._notiflyPanel?.gameObject,
                 () => UIPanelManager.Instance?._notiflyPanel?.messageText,
                 () => UIPanelManager.Instance?._notiflyPanel != null ? new Button[] { UIPanelManager.Instance._notiflyPanel.ok } : null));
-            m.Register(new CongratulationContext());
-            m.Register(new DialogLogContext());
-            m.Register(new DialogContext());
-            m.Register(new PanelContext("thanks", 78, () => SceneCache.Find("Thank For Demo"), () => Loc.Get("ctx_thanks"), includeTexts: true));
-            m.Register(new PanelContext("letter", 77, LetterRoot, () => Loc.Get("ctx_letter"), includeTexts: true, skip: SkipHiddenGroup, helpKey: "help_letter"));
-            m.Register(new PanelContext("tutorial_pages", 76, () => SceneCache.Find("Tutorial Temp"), () => Loc.Get("ctx_tutorial_pages"), includeTexts: true));
-            m.Register(new SummaryContext());
-            m.Register(new TradeContext());
-            m.Register(new LotteryContext());
-            m.Register(new VehicleContext());
-            m.Register(new MapContext());
-            m.Register(new ManufactureContext());
-            m.Register(new ShelfTransferContext());
-            m.Register(new CashierSkinContext());
-            m.Register(new CustomerPanelContext());
-            m.Register(new JournalContext());
-            m.Register(new CharacterCollectionContext());
-            m.Register(new StorageSummaryContext());
-            m.Register(new BuildContext());
-            m.Register(new ToolbarContext());
-            m.Register(new FloorContext());
+            m.Register(() => new CongratulationContext());
+            m.Register(() => new DialogLogContext());
+            m.Register(() => new DialogContext());
+            m.Register(() => new PanelContext("thanks", 78, () => SceneCache.Find("Thank For Demo"), () => Loc.Get("ctx_thanks"), includeTexts: true));
+            m.Register(() => new PanelContext("letter", 77, LetterRoot, () => Loc.Get("ctx_letter"), includeTexts: true, skip: SkipHiddenGroup, helpKey: "help_letter"));
+            m.Register(() => new PanelContext("tutorial_pages", 76, () => SceneCache.Find("Tutorial Temp"), () => Loc.Get("ctx_tutorial_pages"), includeTexts: true));
+            m.Register(() => new SummaryContext());
+            m.Register(() => new TradeContext());
+            m.Register(() => new LotteryContext());
+            m.Register(() => new VehicleContext());
+            m.Register(() => new MapContext());
+            m.Register(() => new ManufactureContext());
+            m.Register(() => new ShelfTransferContext());
+            m.Register(() => new CashierSkinContext());
+            m.Register(() => new CustomerPanelContext());
+            m.Register(() => new JournalContext());
+            m.Register(() => new CharacterCollectionContext());
+            m.Register(() => new StorageSummaryContext());
+            m.Register(() => new BuildContext());
+            m.Register(() => new ToolbarContext());
+            m.Register(() => new FloorContext());
         }
 
         private static GameObject LetterRoot()

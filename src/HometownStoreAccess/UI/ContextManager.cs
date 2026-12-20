@@ -85,7 +85,12 @@ namespace HometownStoreAccess.UI
 
         private static bool WrapSetting => NavSettings.Wrap;
 
-        public void Register(ScreenContext context) => _contexts.Add(context);
+        /// <summary>Adds a screen. One that a game update broke is left out, and the others still work.</summary>
+        public void Register(Func<ScreenContext> create)
+        {
+            try { _contexts.Add(create()); }
+            catch (Exception e) { Health.NotLoaded("Screen " + _contexts.Count, e); }
+        }
 
         public void Clear()
         {
@@ -131,10 +136,10 @@ namespace HometownStoreAccess.UI
                 if (t1 != 0) Diagnostics.Perf.Stop("contexts.rebuild:" + Current.Id, t1);
             }
             long t2 = Diagnostics.Perf.Start();
-            try { Current.Tick(); } catch (Exception e) { Log.Error("Context " + Current.Id + " tick failed: " + e); }
+            try { Current.Tick(); } catch (Exception e) { Health.Failed("Screen " + Current.Id + " update", e); }
             if (t2 != 0 && Current != null) Diagnostics.Perf.Stop("contexts.tick:" + Current.Id, t2);
             // The game closes sub-lists itself when Escape is released: say where the focus went.
-            if (UnityEngine.Input.GetKeyUp(KeyCode.Escape)) AskFocusAnnouncement();
+            if (KeyboardState.GetKeyUp(KeyCode.Escape)) AskFocusAnnouncement();
 
             if (TextEntry.Active) return;
             bool enter = ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter);
@@ -147,8 +152,10 @@ namespace HometownStoreAccess.UI
                 else AudioCues.Play(Cue.Edge);
                 return;
             }
+            // The tutorial's note box has more to read: Enter goes on there first, whatever screen is under it.
+            if (enter && Game.TutorialBox.TakeEnter(Current)) return;
             bool consumed = false;
-            try { consumed = Current.HandleInput(); } catch (Exception e) { Log.Error("Context " + Current.Id + " input failed: " + e); }
+            try { consumed = Current.HandleInput(); } catch (Exception e) { Health.Failed("Screen " + Current.Id + " keys", e); }
             if (!consumed && Current.UsesListNavigation) HandleListInput();
         }
 
@@ -218,9 +225,15 @@ namespace HometownStoreAccess.UI
                 long t = Diagnostics.Perf.Start();
                 bool active;
                 try { active = c.IsActive(); }
+                catch (NullReferenceException e)
+                {
+                    // The game has not made this screen's objects yet.
+                    Log.Debug("IsActive " + c.Id + " threw " + e.Message);
+                    active = false;
+                }
                 catch (Exception e)
                 {
-                    Log.Debug("IsActive " + c.Id + " threw " + e.Message);
+                    Health.Failed("Screen " + c.Id, e);
                     active = false;
                 }
                 if (profiling) Diagnostics.Perf.Stop("active:" + c.Id, t);
@@ -347,7 +360,7 @@ namespace HometownStoreAccess.UI
             }
             catch (Exception e)
             {
-                Log.Error("Context " + Current.Id + " build failed: " + e);
+                Health.Failed("Screen " + Current.Id + " list", e);
             }
             if (Current.HeadingItems) InsertHeadings(_items);
             _hasHeadings = false;
@@ -416,7 +429,7 @@ namespace HometownStoreAccess.UI
             else if (ModInput.Down(KeyCode.PageUp)) MoveGroup(-1);
             else if (ModInput.Down(KeyCode.LeftArrow)) AdjustOrMove(-1, shift);
             else if (ModInput.Down(KeyCode.RightArrow)) AdjustOrMove(1, shift);
-            else if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || (!Current.ReservesSpace && ModInput.Down(KeyCode.Space)))
+            else if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || (!Current.ReservesSpace && ModInput.Down(KeyCode.Space) && !Game.TutorialBox.TakesSpace))
             {
                 Activate(shift, ctrl);
             }
@@ -428,7 +441,7 @@ namespace HometownStoreAccess.UI
             }
             else if (!ModInput.Ctrl && !ModInput.Alt)
             {
-                string typed = UnityEngine.Input.inputString;
+                string typed = KeyboardState.Typed;
                 if (!string.IsNullOrEmpty(typed))
                 {
                     foreach (char ch in typed)
@@ -536,7 +549,9 @@ namespace HometownStoreAccess.UI
             }
             catch (Exception e)
             {
+                // Never silence after a key press.
                 Log.Error("Activate failed: " + e);
+                SpeechService.Say(Loc.Get("not_available_now"), true);
                 handled = true;
             }
             if (!handled && ModInput.NoFallback)
@@ -631,7 +646,7 @@ namespace HometownStoreAccess.UI
 
         private static string SafeString(Func<string> f)
         {
-            try { return f(); } catch (Exception e) { Log.Warn("Text provider failed: " + e.Message); return null; }
+            try { return f(); } catch (Exception e) { Health.Failed("Text", e); return null; }
         }
     }
 }

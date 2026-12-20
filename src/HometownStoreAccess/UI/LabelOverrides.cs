@@ -86,7 +86,7 @@ namespace HometownStoreAccess.UI
             string name = go.name;
             if (ChildNamesWithParentOverride.Contains(name))
             {
-                Transform parent = go.transform.parent;
+                Transform parent = Game.TutorialBox.UsualParent(go.transform);
                 if (parent != null && ByParentAndName.TryGetValue(parent.name + "/" + name, out string pk)) return Loc.Get(pk);
             }
             if (ByName.TryGetValue(name, out string key)) return Loc.Get(key);

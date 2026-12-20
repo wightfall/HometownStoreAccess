@@ -34,6 +34,7 @@
     <Reference Include="UnityEngine"><HintPath>$(GameManaged)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(GameManaged)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.InputSystem"><HintPath>$(GameManaged)\Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AudioModule"><HintPath>$(GameManaged)\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(GameManaged)\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
@@ -55,7 +56,7 @@
       <PluginDeployDir>$(GameDir)\BepInEx\plugins\HometownStoreAccess</PluginDeployDir>
     </PropertyGroup>
     <ItemGroup>
-      <BuiltInTranslation Include="$(MSBuildThisFileDirectory)..\..\translations\*.game.txt" />
+      <BuiltInTranslation Include="$(MSBuildThisFileDirectory)..\..\translations\*.txt" />
     </ItemGroup>
     <MakeDir Directories="$(PluginDeployDir);$(PluginDeployDir)\translations" />
     <Copy SourceFiles="$(TargetDir)HometownStoreAccess.dll;$(TargetDir)HometownStoreAccess.Core.dll;$(TargetDir)prism.dll" DestinationFolder="$(PluginDeployDir)" />
