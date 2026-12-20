@@ -682,7 +682,7 @@ namespace HometownStoreAccess.Contexts
 
     /// <summary>
     /// A new employee's reward screen shows the employee's one picture where a new customer's shows one
-    /// for each look: marked here, so only a customer's says "Looks" and the heading says "New employee".
+    /// for each look: marked here, so only a customer's says "Looks".
     /// </summary>
     [HarmonyLib.HarmonyPatch(typeof(CongratulationPanel), nameof(CongratulationPanel.Setup), typeof(Employee))]
     internal static class EmployeeRewardPatch
@@ -819,16 +819,6 @@ namespace HometownStoreAccess.Contexts
                 if (now != null) extra.Add(Loc.Get("reward_level", now.trustLevel));
             }
             List<string> texts = RewardText.Prepare(UiUtil.CollectTexts(p.gameObject, false, 40, skip));
-            // Employee unlock reuses customerPanel whose prefab says "You Unlock" (mapped to "New customer").
-            if (EmployeeRewardPatch.Panels.Contains(p.GetInstanceID()))
-            {
-                string newCust = Loc.Get("reward_new_customer");
-                string newEmp = Loc.Get("reward_new_employee");
-                for (int i = 0; i < texts.Count; i++)
-                {
-                    if (texts[i] == newCust) texts[i] = newEmp;
-                }
-            }
             // The item and building lines read "Candy x3": "Candy: 3" (the "x" is read as a letter).
             string itemLine = p.itemText != null && p.itemText.gameObject.activeInHierarchy ? UiUtil.Text(p.itemText) : null;
             string buildLine = p.buildText != null && p.buildText.gameObject.activeInHierarchy ? UiUtil.Text(p.buildText) : null;

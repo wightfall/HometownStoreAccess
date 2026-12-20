@@ -360,6 +360,7 @@ namespace HometownStoreAccess.Patches
             SaveSlotPanel panel = slot._saveSlotPanel;
             if (panel == null) return;
             SaveFlow.GentleSaveList();
+            Contexts.SaveSlotContext.Renamed(slot._currentSaveFileName);
             bool saving = panel.warningBetweenPhase != null && panel.warningBetweenPhase.activeSelf;
             if (saving) panel.ShowSaveGame();
             else panel.ShowLoadGame();

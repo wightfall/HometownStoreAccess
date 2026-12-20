@@ -302,6 +302,15 @@ namespace HometownStoreAccess.Contexts
 
         public override bool IsActive()
         {
+            bool open = IsOpen();
+            // Build mode has closed: the next visit starts in the list. While it is only covered (the question
+            // about a building that holds goods, the key list), the player stays where they were.
+            if (!open) _floorMode = false;
+            return open;
+        }
+
+        private static bool IsOpen()
+        {
             GameControl gc = GameControl.Instance;
             if (gc == null) return false;
             if (gc.CurrentGameplayMode != GameplayMode.Default) return true;
@@ -316,13 +325,17 @@ namespace HometownStoreAccess.Contexts
 
         public override void OnEnter()
         {
-            _floorMode = false;
             _lastMode = GameControl.Instance.CurrentGameplayMode;
+            // Placing ended while another screen was on top: back in the list, as when it ends here.
+            if (_hadTemp && !Placement.Active && _lastMode == GameplayMode.BuildMode) _floorMode = false;
             _hadTemp = Placement.Active;
             FloorCursor.Refresh();
         }
 
         public override string Title() => TextCleaner.Join(". ", Loc.Get("ctx_build"), ModeName());
+
+        /// <summary>Back on the shop floor (a question about the building there was answered): where the cursor is.</summary>
+        public override string Intro() => _floorMode && !Placement.Active ? FloorCursor.Describe() : null;
 
         private static string ModeName()
         {

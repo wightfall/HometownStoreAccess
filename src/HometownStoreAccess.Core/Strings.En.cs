@@ -234,8 +234,6 @@ namespace HometownStoreAccess.Core
             ["ctx_build"] = "Build mode",
             ["ctx_manufacture"] = "Machine",
             ["ctx_reward"] = "Reward",
-            ["reward_new_customer"] = "New customer",
-            ["reward_new_employee"] = "New employee",
             ["reward_you_get"] = "You got",
             ["reward_popularity_up"] = "Popularity up!",
             ["reward_trust"] = "Trust",

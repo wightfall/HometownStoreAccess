@@ -223,8 +223,6 @@ namespace HometownStoreAccess.Core
             ["ctx_build"] = "Mode bangun",
             ["ctx_manufacture"] = "Mesin",
             ["ctx_reward"] = "Hadiah",
-            ["reward_new_customer"] = "Pelanggan baru",
-            ["reward_new_employee"] = "Karyawan baru",
             ["reward_you_get"] = "Kamu mendapat",
             ["reward_popularity_up"] = "Popularitas naik!",
             ["reward_trust"] = "Kepercayaan",

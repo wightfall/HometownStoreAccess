@@ -223,7 +223,8 @@ a locked slot that sold out, and the goods in storage or on the delivery truck t
 noodles: 5, Bread: 10"). It works on the map and in shops too (Ctrl+S), to plan the evening's
 shopping. To walk to those shelves, use the scanner's Shelves with room category.
 
-Each morning the game picks the day's weather: clear, rain or fog, light, moderate or heavy. It is
+Each morning the game picks the day's weather: clear, rain or fog, light, moderate or heavy (since
+game version 0.8.1 an event can change it too). It is
 only a picture on the screen, so the mod says when it starts, changes or stops ("Weather: heavy
 rain"), and T says it at any time. A save that loads with rain or fog says it too; clear weather
 is said only when it follows rain or fog. To keep quiet about it, turn off **Weather (rain and fog)**
@@ -794,7 +795,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `events` | Lists every story event the game's own developer tool can run. |
 | `event <name>` | Runs that story event now. |
 | `dialog`, `dialog <name>` | Lists the conversations that have replies; shows that conversation. |
-| `reward money <n>`, `reward item <name>`, `reward blueprint <name>`, `reward customer <name>`, `reward trust <customer>`, `reward budget <customer>`, `reward wish <customer>`, `reward trade <place>`, `reward vehicle <Motorcycle or Car>`, `reward looks <customer> [n]` | Shows that kind of reward screen, to hear how it is read (`reward looks` shows n new looks, made of the customer's own pictures). It only shows the screen and gives nothing. |
+| `reward money <n>`, `reward item <name>`, `reward blueprint <name>`, `reward customer <name>`, `reward employee <name>`, `reward trust <customer>`, `reward budget <customer>`, `reward wish <customer>`, `reward trade <place>`, `reward vehicle <Motorcycle or Car>`, `reward looks <customer> [n]` | Shows that kind of reward screen, to hear how it is read (`reward looks` shows n new looks, made of the customer's own pictures). It only shows the screen and gives nothing. |
 | `looks` | Lists every reward in the game data that gives a customer new looks (at the end of a conversation, a reply or a story event), then each customer's looks. In the demo six rewards do. |
 
 **Game text**

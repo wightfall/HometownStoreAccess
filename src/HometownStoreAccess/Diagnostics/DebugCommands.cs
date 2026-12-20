@@ -344,7 +344,7 @@ namespace HometownStoreAccess.Diagnostics
                 }
                 case "reward":
                 {
-                    // reward money 50 | item <name> [n] | blueprint <name> | customer <name> | trust <customer> | budget <customer> | trade <shop> | vehicle Car
+                    // reward money 50 | item <name> [n] | blueprint <name> | customer <name> | employee <name> | trust <customer> | budget <customer> | trade <shop> | vehicle Car
                     string[] parts = arg.Split(new[] { ' ' }, 2);
                     string what = parts[0].ToLowerInvariant();
                     string rest = parts.Length > 1 ? parts[1] : string.Empty;
@@ -379,6 +379,12 @@ namespace HometownStoreAccess.Diagnostics
                         {
                             Customer c = Find<Customer>(rest);
                             if (c != null) { panel = UIPanelManager.Instance.ShowCongratulationPanel(); panel.Setup(c); }
+                            break;
+                        }
+                        case "employee":
+                        {
+                            Employee e = Find<Employee>(rest);
+                            if (e != null) { panel = UIPanelManager.Instance.ShowCongratulationPanel(); panel.Setup(e); }
                             break;
                         }
                         case "trust":
@@ -945,7 +951,7 @@ namespace HometownStoreAccess.Diagnostics
             "cash <n>: add money | item <name> [n]: goods into storage | truck <name> [n]: goods onto the delivery truck | stock <item> [n]: goods onto a shelf | blueprint <name> [n]: buildings | buildings: building names",
             "trades: every shop's stock today | trade <shop>: open a shop | places: every map place | points <n>: travel points | goto <place>: arrive at a place | unlock <place>|all",
             "journals: every event and its tasks | journal <name>: start an event | journal check: check the events now | events / event <name>: story events | dialog [name]: conversations",
-            "reward money|item|blueprint|customer|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters",
+            "reward money|item|blueprint|customer|employee|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters",
             "looks: every reward in the game data that gives a customer new looks, and each customer's looks",
             "spawn <customer> [n]: customers come into the shop now | leave <n> or cust:<id>: that customer walks out",
             "achievements: the game's Steam achievements | achievement <name or number>: say its announcement (unlocks nothing) | achievement lock <name or number>: lock it again on Steam",

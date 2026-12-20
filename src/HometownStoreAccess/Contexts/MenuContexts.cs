@@ -231,8 +231,26 @@ namespace HometownStoreAccess.Contexts
         // Whether the name box was open at the last rebuild, and whether it has just closed.
         private bool _nameBoxOpen, _nameBoxClosed;
 
-        /// <summary>The name box closed (saved or cancelled): back on New save, not on a save by position.</summary>
-        public override string PreferredFocusKey() => _nameBoxClosed ? "newsave" : null;
+        // The new name of a save that was just renamed.
+        private static string _renamedTo;
+
+        /// <summary>A save has a new name. The game builds the list anew, sorted by name: the focus goes with the save.</summary>
+        public static void Renamed(string newName) => _renamedTo = newName;
+
+        /// <summary>
+        /// The name box closed (saved or cancelled): back on New save. A save was renamed: on that save, wherever
+        /// its new name puts it. Never on another save that now stands at the old position, where Delete would hit it.
+        /// </summary>
+        public override string PreferredFocusKey()
+        {
+            if (_nameBoxClosed) return "newsave";
+            string renamed = _renamedTo;
+            _renamedTo = null;
+            return renamed != null ? SlotKey(renamed) : null;
+        }
+
+        /// <summary>A save by its name, which stays when the game builds the list anew (after a save, a rename, a deletion).</summary>
+        private static string SlotKey(string name) => "slot:" + name;
 
         private static SaveSlotPanel Panel
         {
@@ -292,7 +310,7 @@ namespace HometownStoreAccess.Contexts
                     continue;
                 }
                 ContentSaveSlot s = slot;
-                var item = new ActionItem(() => SlotLabel(s), () => UiUtil.Click(s.normalSaveButton.gameObject), "slot:" + slot.GetInstanceID())
+                var item = new ActionItem(() => SlotLabel(s), () => UiUtil.Click(s.normalSaveButton.gameObject), SlotKey(slot._currentSaveFileName))
                 {
                     Group = slots,
                     DetailFunc = () => Hints.Get("hint_save_slot"),

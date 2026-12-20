@@ -223,8 +223,6 @@ namespace HometownStoreAccess.Core
             ["ctx_build"] = "建造模式",
             ["ctx_manufacture"] = "製造機",
             ["ctx_reward"] = "獎勵",
-            ["reward_new_customer"] = "新顧客",
-            ["reward_new_employee"] = "新員工",
             ["reward_you_get"] = "你獲得了",
             ["reward_popularity_up"] = "人氣上升！",
             ["reward_trust"] = "信任",
