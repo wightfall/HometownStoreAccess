@@ -27,13 +27,13 @@ namespace HometownStoreAccess.Game
         public static void TakeKeyboardControl()
         {
             KeyboardControl = true;
-            _lastMouse = UnityEngine.Input.mousePosition;
+            _lastMouse = KeyboardState.PointerPosition;
         }
 
         /// <summary>Called every frame: a real mouse movement gives control back to the mouse.</summary>
         public static void Update()
         {
-            Vector3 m = UnityEngine.Input.mousePosition;
+            Vector3 m = KeyboardState.PointerPosition;
             if (KeyboardControl && (m - _lastMouse).sqrMagnitude > 400f) KeyboardControl = false;
             _lastMouse = m;
         }

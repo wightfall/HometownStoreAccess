@@ -216,8 +216,19 @@ namespace HometownStoreAccess.Contexts
                     }
                 }
             }
-            // The tutorial moves the build button into its highlight layer, outside the HUD: still list it
-            // (with a controller it is the only way into build mode).
+            // The tutorial moves the button it teaches into its highlight layer, outside the HUD: still list it.
+            GameObject highlighted = TutorialBox.HighlightLayer;
+            if (highlighted != null)
+            {
+                var taught = new List<NavItem>();
+                UiScan.Add(taught, highlighted);
+                foreach (NavItem i in taught)
+                {
+                    var sel = i.Target != null ? i.Target.GetComponent<Selectable>() : null;
+                    if (sel != null && added.Add(sel)) items.Add(i);
+                }
+            }
+            // (With a controller this is the only way into build mode.)
             Transform build = Input.GameKeys.FindHudButton("BuildButton");
             Add(build != null ? build.GetComponent<Button>() : null, () => Loc.Get("label_build_mode"));
         }
@@ -291,6 +302,15 @@ namespace HometownStoreAccess.Contexts
 
         public override bool IsActive()
         {
+            bool open = IsOpen();
+            // Build mode has closed: the next visit starts in the list. While it is only covered (the question
+            // about a building that holds goods, the key list), the player stays where they were.
+            if (!open) _floorMode = false;
+            return open;
+        }
+
+        private static bool IsOpen()
+        {
             GameControl gc = GameControl.Instance;
             if (gc == null) return false;
             if (gc.CurrentGameplayMode != GameplayMode.Default) return true;
@@ -305,13 +325,17 @@ namespace HometownStoreAccess.Contexts
 
         public override void OnEnter()
         {
-            _floorMode = false;
             _lastMode = GameControl.Instance.CurrentGameplayMode;
+            // Placing ended while another screen was on top: back in the list, as when it ends here.
+            if (_hadTemp && !Placement.Active && _lastMode == GameplayMode.BuildMode) _floorMode = false;
             _hadTemp = Placement.Active;
             FloorCursor.Refresh();
         }
 
         public override string Title() => TextCleaner.Join(". ", Loc.Get("ctx_build"), ModeName());
+
+        /// <summary>Back on the shop floor (a question about the building there was answered): where the cursor is.</summary>
+        public override string Intro() => _floorMode && !Placement.Active ? FloorCursor.Describe() : null;
 
         private static string ModeName()
         {

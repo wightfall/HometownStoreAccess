@@ -20,6 +20,8 @@ namespace HometownStoreAccess.Contexts
     internal sealed class MapContext : ScreenContext
     {
         private bool _walkMode;
+        // Enter was pressed in walk mode: done once the step that is under way has ended.
+        private bool _visit;
         private int _lastIndex = -1;
         private bool _wasMoving;
         private string _lastInfoKey;
@@ -35,11 +37,18 @@ namespace HometownStoreAccess.Contexts
         private static Content_Map CurrentMap => Panel != null ? Panel.currentMap : null;
         private static MapBoardNavigation Board => CurrentMap != null ? CurrentMap.mapBoardNavigation : null;
 
-        public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
+        public override bool IsActive()
+        {
+            bool open = Panel != null && Panel.gameObject.activeInHierarchy;
+            // The map has closed: it opens with its list again. While it is only covered (the pause menu, the
+            // key list), walk mode stays on.
+            if (!open) _walkMode = false;
+            return open;
+        }
 
         public override void OnEnter()
         {
-            _walkMode = false;
+            _visit = false;
             _lastIndex = Board != null ? Board._currentIndex : -1;
             _wasMoving = false;
             _lastInfoKey = Panel?.previousShowTarget;
@@ -52,6 +61,9 @@ namespace HometownStoreAccess.Contexts
             Content_Map m = CurrentMap;
             return TextCleaner.Join(". ", Loc.Get("ctx_map", m != null ? MapName(m) : "?"), TravelPoints());
         }
+
+        /// <summary>Back on the map in walk mode (the pause menu closed): the mode, and where you are.</summary>
+        public override string Intro() => _walkMode ? Loc.Get("walk_mode_on", Here()) : null;
 
         private static string MapName(Content_Map m) => TextCleaner.Clean(m.detailsKey.GetName(m.name));
 
@@ -367,6 +379,10 @@ namespace HometownStoreAccess.Contexts
             return parts.Count == 0 ? Loc.Get("purchased_nothing") : Loc.Get("purchased_today", string.Join(", ", parts.ToArray()));
         }
 
+        /// <summary>A place or a road sign, which can be chosen. Your own shop is only a marker.</summary>
+        private static bool IsPlace(Content_SelectForMap node) =>
+            (node is Content_SelectLocation loc && loc.LocationID != null) || (node is Content_SelectSign sign && sign.TargetMap != null);
+
         private void SelectNode(Content_SelectForMap node)
         {
             if (Board != null && Board._isMoving)
@@ -374,8 +390,7 @@ namespace HometownStoreAccess.Contexts
                 SpeechService.Say(Loc.Get("map_traveling"), true);
                 return;
             }
-            bool place = (node is Content_SelectLocation loc && loc.LocationID != null) || (node is Content_SelectSign sign && sign.TargetMap != null);
-            if (!place)
+            if (!IsPlace(node))
             {
                 // Your own shop is only a marker on the map: the game does nothing when it is chosen.
                 SpeechService.Say(Hints.Add(Loc.Get("map_your_shop"), "hint_your_shop"), true);
@@ -427,6 +442,11 @@ namespace HometownStoreAccess.Contexts
             }
             if (!_wasMoving && b._isMoving && !_walkMode) SpeechService.Say(Loc.Get("map_traveling"), true);
             _wasMoving = b._isMoving;
+            if (_visit && !b._isMoving)
+            {
+                _visit = false;
+                if (_walkMode) VisitHere(b);
+            }
 
             // Info panel for a newly selected place: read it and focus Travel.
             string key = p.infoPanel != null && p.infoPanel.activeInHierarchy ? p.previousShowTarget : null;
@@ -481,18 +501,23 @@ namespace HometownStoreAccess.Contexts
             else if (ModInput.Down(KeyCode.DownArrow)) Walk(b, 0, -1);
             else if (ModInput.Down(KeyCode.LeftArrow)) Walk(b, -1, 0);
             else if (ModInput.Down(KeyCode.RightArrow)) Walk(b, 1, 0);
-            else if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter))
-            {
-                Content_SelectForMap here = NodeAtToken(b);
-                if (here == null) SpeechService.Say(Loc.Get("walk_no_place"), true);
-                else
-                {
-                    _walkMode = false;
-                    SelectNode(here);
-                }
-            }
+            // (A place is named when the step onto it begins, so Enter may come before you stand there.)
+            else if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter)) _visit = true;
             else if (ModInput.Down(KeyCode.I)) SpeechService.Say(Here(), true);
             return true;
+        }
+
+        /// <summary>Enter in walk mode: the details of the place you stand on, back in the list. Your own shop has none.</summary>
+        private void VisitHere(MapBoardNavigation b)
+        {
+            Content_SelectForMap here = NodeAtToken(b);
+            if (here == null)
+            {
+                SpeechService.Say(Loc.Get("walk_no_place"), true);
+                return;
+            }
+            if (IsPlace(here)) _walkMode = false;
+            SelectNode(here);
         }
 
         private static Content_SelectForMap NodeAtToken(MapBoardNavigation b)

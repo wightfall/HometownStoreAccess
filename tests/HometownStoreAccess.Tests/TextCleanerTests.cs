@@ -44,6 +44,9 @@ namespace HometownStoreAccess.Tests
         [InlineData("  many   spaces \n here ", "many spaces here")]
         [InlineData("<sprite=3> icon", "icon")]
         [InlineData("<s>-Shelf</s>", "-Shelf")]
+        // (Moving text since game 0.8.1: as written in the game's tables, and as the game puts it on its labels.)
+        [InlineData("Go to <wave>the shop</wave> <pulse>now</pulse>!", "Go to the shop now!")]
+        [InlineData("Go to <link=\"wave\">the shop</link> <link=\"pulse\">now</link>!", "Go to the shop now!")]
         public void Clean_RemovesRichTextAndNormalisesWhitespace(string raw, string expected)
         {
             Assert.Equal(expected, TextCleaner.Clean(raw));

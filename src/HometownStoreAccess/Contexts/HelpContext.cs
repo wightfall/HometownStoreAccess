@@ -65,6 +65,7 @@ namespace HometownStoreAccess.Contexts
                 bool told = parts.Exists(p => p.IndexOf("Page Down", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("RB", StringComparison.Ordinal) >= 0);
                 if (!told && cm != null && cm.Current == current && cm.GroupCount > 1) parts.Add(Loc.Get(cm.HasHeadings ? "help_groups" : "help_sections"));
             }
+            if (inGame && Game.TutorialBox.Showing) parts.Add(Loc.Get("help_tutorial"));
             if (inGame) parts.Add(Loc.Get("help_game_short"));
             // "Shift+F1 lists every key, F5 opens the settings" is not news inside the key list or settings.
             if (!IsOpen) parts.Add(Loc.Get("help_more"));
@@ -108,6 +109,7 @@ namespace HometownStoreAccess.Contexts
             if (Overlay.InGame)
             {
                 Section(Loc.Get("keys_game"), Loc.Get("help_game_keys"));
+                Section(Loc.Get("keys_game"), Loc.Get("help_tutorial"));
                 Section(Loc.Get("keys_floor"), Loc.Get("help_floor"));
                 Section(Loc.Get("keys_build"), Loc.Get("help_build"));
                 Section(Loc.Get("keys_map"), Loc.Get("help_map"));
@@ -120,7 +122,7 @@ namespace HometownStoreAccess.Contexts
                 items.Add(new ActionItem(() => AudioCues.Name(c), () => AudioCues.Preview(c), "cue:" + c) { Group = sounds, OwnSound = true, DetailFunc = () => Hints.Get("hint_cue_play") });
             }
             items.Add(new ActionItem(() => Loc.Get("label_open_settings"), () => Overlay.Show(Overlay.Kind.Settings, Overlay.Underlying, Overlay.InGame), "open_settings") { Group = Loc.Get("group_actions") });
-            items.Add(new ActionItem(() => Loc.Get("label_close"), Overlay.Close, "close") { Group = Loc.Get("group_actions") });
+            items.Add(new ActionItem(() => Loc.Get("label_close"), Overlay.Close, "close") { OwnSound = true, Group = Loc.Get("group_actions") });
         }
 
         public override bool HandleInput()
@@ -208,7 +210,7 @@ namespace HometownStoreAccess.Contexts
 
             string actions = Loc.Get("group_actions");
             items.Add(new ActionItem(() => Loc.Get("set_reset"), ResetAll, "reset") { Group = actions, DetailFunc = () => Hints.Get("hint_reset") });
-            items.Add(new ActionItem(() => Loc.Get("label_close"), Overlay.Close, "close") { Group = actions });
+            items.Add(new ActionItem(() => Loc.Get("label_close"), Overlay.Close, "close") { OwnSound = true, Group = actions });
         }
 
         private static NavItem Toggle(ConfigEntry<bool> entry, string key, string group, Action onChanged = null)
@@ -396,7 +398,7 @@ namespace HometownStoreAccess.Contexts
             ReleaseBuffer.Clear();
             foreach (UnityEngine.KeyCode k in Held)
             {
-                if (!UnityEngine.Input.GetKey(k) && !UnityEngine.Input.GetKeyUp(k) && !UnityEngine.Input.GetKeyDown(k)) ReleaseBuffer.Add(k);
+                if (!KeyboardState.GetKey(k) && !KeyboardState.GetKeyUp(k) && !KeyboardState.GetKeyDown(k)) ReleaseBuffer.Add(k);
             }
             for (int i = 0; i < ReleaseBuffer.Count; i++) Held.Remove(ReleaseBuffer[i]);
         }

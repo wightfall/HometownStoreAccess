@@ -13,7 +13,7 @@ namespace HometownStoreAccess.Core
     {
         // TextMeshPro / Unity rich-text tags: <b>, </color>, <color=#fff>, <sprite=3>, <size=120%>, <br> ...
         private static readonly Regex TagRegex = new Regex(
-            @"<\s*/?\s*(b|i|u|s|color|size|sprite|font|mark|sup|sub|align|alpha|cspace|indent|line-height|line-indent|link|lowercase|uppercase|smallcaps|margin|mspace|noparse|nobr|page|pos|rotate|style|voffset|width|gradient|material|quad|space|br|strikethrough|underline)\b[^>]*>",
+            @"<\s*/?\s*(b|i|u|s|color|size|sprite|font|mark|sup|sub|align|alpha|cspace|indent|line-height|line-indent|link|lowercase|uppercase|smallcaps|margin|mspace|noparse|nobr|page|pos|rotate|style|voffset|width|gradient|material|quad|space|br|strikethrough|underline|wave|pulse)\b[^>]*>",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex WhitespaceRegex = new Regex(@"\s+", RegexOptions.Compiled);

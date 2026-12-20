@@ -144,9 +144,11 @@ namespace HometownStoreAccess.Game
                 AudioCues.Play(Cue.Error);
                 return false;
             }
-            if (!sel.IsInteractable())
+            // (The tutorial switches the build button off until its note is read.)
+            if (!sel.IsInteractable() || !sel.isActiveAndEnabled)
             {
-                SpeechService.Say(unavailableMessage ?? Loc.Get("not_available_now"), true);
+                string unavailable = unavailableMessage ?? Loc.Get("not_available_now");
+                SpeechService.Say(TutorialBox.Waiting ? Hints.Add(unavailable, "tg_next") : unavailable, true);
                 AudioCues.Play(Cue.Error);
                 return false;
             }
@@ -166,7 +168,6 @@ namespace HometownStoreAccess.Game
             }
             if (Contexts.StorageSummaryContext.CloseOpen())
             {
-                AudioCues.Play(Cue.Close);
                 return;
             }
             // Only in the game scene: outside it the game's getter searches the whole scene, twice.

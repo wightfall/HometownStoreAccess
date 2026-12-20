@@ -178,7 +178,7 @@
       <a class="lang-pill" href="manual-th.html" hreflang="th" lang="th">ภาษาไทย (Thai Manual)</a>
     </div>
     <h1>Hometown Store Access — Complete Player Manual</h1>
-    <p class="subtitle">Version 1.5.4 &middot; For Hometown Store Demo 0.7.12 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
+    <p class="subtitle">Version 1.5.5 &middot; For Hometown Store Demo 0.8.1 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
   </header>
 
   <nav class="toc" aria-label="Table of contents">
@@ -215,7 +215,7 @@
       <ul>
         <li><strong>Supported screen readers:</strong> Speech runs through <strong>Prism</strong>, so it works natively with <strong>NVDA</strong>, <strong>JAWS</strong>, <strong>ZDSR</strong>, and other screen readers, and automatically falls back to Windows <strong>OneCore</strong> or <strong>SAPI</strong> voices when no screen reader is running.</li>
         <li><strong>Built-in languages (both mod and game):</strong> English (<code>en</code>), Thai (<code>th</code>), Japanese (<code>ja</code>), Indonesian (<code>id</code>), and Traditional Chinese (<code>zh-HK</code>), plus unlimited custom languages via plain-text translation files.</li>
-        <li><strong>Game version tested:</strong> Hometown Store Demo <strong>0.7.12</strong> (called 1.7.12 in the developers' devlog; Steam App 4643920) with <strong>BepInEx 5.4.23.6</strong>.</li>
+        <li><strong>Game version tested:</strong> Hometown Store Demo <strong>0.8.1</strong> (Steam App 4643920) with <strong>BepInEx 5.4.23.6</strong>. For game version 0.7.12, use version 1.5.4 of the mod.</li>
       </ul>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
@@ -244,7 +244,7 @@
 
       <h3>Manual Installation (ZIP)</h3>
       <ol>
-        <li>Download <code>HometownStoreAccess-1.5.4.zip</code> from Releases.</li>
+        <li>Download <code>HometownStoreAccess-1.5.5.zip</code> from Releases.</li>
         <li>Extract everything directly into the game folder so that <code>winhttp.dll</code> sits next to <code>HometownStore.exe</code>.</li>
         <li>Launch the game from Steam. The first startup takes a few extra seconds while BepInEx initializes.</li>
       </ol>
@@ -263,10 +263,10 @@
       <ol>
         <li>Select <strong>New game</strong> from the Main Menu. First, choose whether you want to play the tutorial.</li>
         <li>You receive an opening letter. Press <kbd>Enter</kbd> on <strong>Open letter</strong>, read through the letter with <kbd>Up</kbd> and <kbd>Down</kbd>, and press <kbd>Enter</kbd> on the letter to continue.</li>
-        <li>During Day 1, the game runs a guided tutorial. The mod reads each tutorial note aloud and adds keyboard or controller key hints automatically.</li>
-        <li>Press <kbd>J</kbd> (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside lists; controller: hold <kbd>RT</kbd>) at any time to hear your current tutorial goal or active events.</li>
+        <li>During Day 1, the game runs a guided tutorial. Grandma's instructions stand in a small note box while the game goes on around it, and the mod reads each line aloud. Press <kbd>Enter</kbd> (controller: <kbd>A</kbd>; <kbd>Space</kbd> works too) to go to the next line, also while build mode, a shelf or the map is open. On the last line, the one that says what to do, <kbd>Enter</kbd> works as usual again, and the mod adds a keyboard or controller key hint.</li>
+        <li>Press <kbd>J</kbd> (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside lists; controller: hold <kbd>RT</kbd>) at any time to hear the tutorial's current line and key hint again, or your active events.</li>
         <li>When the tutorial asks you to place starter buildings, the checklist reads each building by name and marks placed ones as <em>done</em> (for example: <em>"Cashier, done, Wooden storage"</em>).</li>
-        <li>If a tutorial conversation opens the Customers panel in the background, those customers are listed at the end of the conversation screen so you can inspect them.</li>
+        <li>You can save the game once the tutorial is over.</li>
       </ol>
       <div class="note">
         <strong>Note on Day 1 saving:</strong> The game itself does not allow manual saving during Day 1 (the Pause menu displays a notice explaining this). From Day 2 onward, both autosave and manual save work normally.
@@ -404,7 +404,7 @@
       </div>
 
       <h3>Pause Menu / Options</h3>
-      <p>Press <kbd>Escape</kbd> (or <kbd>Start</kbd> on a controller) to open Options / Pause Menu, organized into four sections: <strong>General</strong> (Full screen, Show info, Game language), <strong>Sound</strong> (Master, Music, and Sound effects volume sliders), <strong>Game</strong> (Save, Return to main menu, Quit to desktop — in-game only), and <strong>About</strong> (shows the current game version, e.g., <em>Hometown Store version 0.7.12</em>).</p>
+      <p>Press <kbd>Escape</kbd> (or <kbd>Start</kbd> on a controller) to open Options / Pause Menu, organized into four sections: <strong>General</strong> (Full screen, Show info, Game language), <strong>Sound</strong> (Master, Music, and Sound effects volume sliders), <strong>Game</strong> (Save, Return to main menu, Quit to desktop — in-game only), and <strong>About</strong> (shows the current game version, e.g., <em>Hometown Store version 0.8.1</em>).</p>
 
       <h3>Saving, Autosaving, Overwriting, Renaming &amp; Deleting</h3>
       <ul>
@@ -435,7 +435,7 @@
       <h3>Daily Summary &amp; Shop Upgrades</h3>
       <p>At the end of each day, the <strong>Daily Summary</strong> opens showing today's income, expenses (purchases, bills, upkeep), net profit, and the <strong>Next Day</strong> button. If you agreed to a shop upgrade during a story event, the game performs the upgrade right as the Daily Summary opens: you hear <em>"Your shop grew to level [N]"</em> first, and all placed buildings are safely returned to your blueprints so you can lay out your larger shop the next morning.</p>
       <h3>Weather</h3>
-      <p>Each morning the game rolls the day's weather: clear, rain, or fog (light, moderate, or heavy). Because weather is visual-only in the base game, the mod announces when rain or fog begins, intensifies, or clears, and <kbd>T</kbd> always reports the current weather.</p>
+      <p>Each morning the game rolls the day's weather: clear, rain, or fog (light, moderate, or heavy). Since game version 0.8.1 an event can change it too. Because weather is visual-only in the base game, the mod announces when rain or fog begins, intensifies, or clears, and <kbd>T</kbd> always reports the current weather.</p>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
 
@@ -482,9 +482,9 @@
 
     <section id="employees" aria-labelledby="h-employees">
       <h2 id="h-employees">10. Employees</h2>
-      <p>Game version 0.7.12 introduced the employee system (unlockable as you progress or in updates beyond the demo). The mod supports every part of it:</p>
+      <p>Game version 0.7.12 introduced the employee system, and version 0.8.0 added hiring and events with employees (unlockable as you progress or in updates beyond the demo). The mod supports every part of it:</p>
       <ul>
-        <li><strong>Unlock popup:</strong> When an event or reward unlocks a new employee, the reward screen announces <em>"New employee"</em> with their name.</li>
+        <li><strong>Unlock popup:</strong> When an event or reward unlocks a new employee, the reward screen announces <em>"You Unlock New Employee"</em> (the game's own title since version 0.8.1) with their name.</li>
         <li><strong>Employees tab:</strong> Open the <strong>Customers</strong> panel from the Toolbar (or Town Map), press <kbd>Page Down</kbd> to reach <strong>Pages</strong>, and press <kbd>Enter</kbd> on <strong>Employees</strong>. Each employee card shows their name, stats (carry capacity, move speed, restock speed), and a <strong>Working</strong> toggle (<kbd>Enter</kbd> turns them on or off duty). If you have not unlocked any employees yet, the list reads <em>"No employees yet"</em>.</li>
         <li><strong>On the shop floor:</strong> Employees appear in the <strong>Employees</strong> and <strong>Everything</strong> scanner categories, when walking across their cell, and when pressing <kbd>I</kbd>. You hear their name, what they are doing (<em>idle, going to storage, picking up stock, going to shelf, restocking, returning leftovers, waiting for storage, going home</em>), and what items they are carrying.</li>
         <li><strong>Live activity notices:</strong> The mod announces when an employee starts work, restocks a shelf (with quantity and item name), returns leftovers to storage, or heads home. Toggle these anytime with <strong>Employee activity</strong> in <kbd>F5</kbd>.</li>
@@ -555,7 +555,7 @@
         <li>Press <kbd>Enter</kbd> on a place to open its details (including any active events there) and its <strong>Travel</strong> button. Moving to another place costs 1 travel point; returning to the shop, lottery, or vehicle shop you are already standing at says <strong>Go in again</strong> and costs <strong>0</strong> travel points (even with 0 points left).</li>
         <li>While your character is traveling between places, the map's Close button becomes <strong>Skip travel</strong> so you can skip the travel animation instantly.</li>
         <li>Road signs take you to connected map areas and announce if the destination area has a new place or an active event.</li>
-        <li><strong>Map section (at the end of the list):</strong> Shows remaining travel points, phase, money, everything you bought today, <strong>Customers asked for, not found</strong> (unmet customer wishes from today's shift, sorted most-requested first), <strong>End of the day</strong>, <strong>Close map</strong> (or <strong>Close the place's details</strong>), plus quick buttons for Customers, Event Journal, Daily Summary, Settings, and All Stock.</li>
+        <li><strong>Map section (at the end of the list):</strong> Shows remaining travel points, phase, money, everything you bought today, <strong>Customers asked for, not found</strong> (unmet customer wishes from today's shift, sorted most-requested first), <strong>End of the day</strong> (when you still have travel points, the game asks first), <strong>Close map</strong> (or <strong>Close the place's details</strong>), plus quick buttons for Customers, Event Journal, Daily Summary, Settings, and All Stock.</li>
       </ul>
 
       <h3>Walk Mode (<kbd>Ctrl</kbd>+<kbd>W</kbd> or Controller <kbd>LS</kbd>)</h3>
@@ -588,7 +588,7 @@
         <li>Lines are spoken in full automatically as soon as they appear (no waiting for the typewriter animation). Press <kbd>Enter</kbd> or <kbd>Space</kbd> to advance.</li>
         <li>Visual-only cues are spoken before the line: characters appearing or leaving, facial expression changes, shaking portraits on strong reactions, and story CG pictures (configurable in <kbd>F5</kbd>).</li>
         <li>When replies appear, the mod queues the first reply cleanly after the speaker's line so the final sentence is never cut off. Use <kbd>Up</kbd>/<kbd>Down</kbd> and <kbd>Enter</kbd> to pick a reply; any previewed consequence shown by the game is spoken alongside the reply.</li>
-        <li>At the end of the dialog list are <strong>Fast forward</strong> (toggles fast-forward on/off with speech confirmation, or double-click quickly to skip to the end), <strong>Dialog log</strong> (opens on the newest line; <kbd>Up</kbd> reads earlier lines, <kbd>Escape</kbd> closes), and <strong>Options</strong>.</li>
+        <li>At the end of the dialog list are the conversation's other buttons: <strong>Skip</strong> (goes straight to the replies, or ends the conversation when there are none), <strong>Fast forward</strong> (makes the letters appear faster), <strong>Auto</strong> (goes on to the next line by itself once the line has been said), <strong>Dialog log</strong> (opens on the newest line; <kbd>Up</kbd> reads earlier lines, <kbd>Escape</kbd> closes), and <strong>Options</strong>. The mod says whether Fast forward and Auto are on or off.</li>
         <li>Press <kbd>\</kbd> to repeat the current line, or <kbd>Shift</kbd>+<kbd>\</kbd> to hear the whole conversation so far.</li>
       </ul>
 
@@ -599,7 +599,7 @@
 
     <section id="info-panels" aria-labelledby="h-info-panels">
       <h2 id="h-info-panels">15. Information Panels</h2>
-      <p>Accessible from the Toolbar (<kbd>Tab</kbd> on shop floor, <kbd>RB</kbd> on controller) and from the Town Map:</p>
+      <p>Accessible from the Toolbar (<kbd>Tab</kbd> on shop floor, <kbd>RB</kbd> on controller) and from the Town Map. The <strong>Event journal</strong> and <strong>Build mode</strong> buttons say <em>"new"</em> while the game shows its mark for something new on them, until you open them.</p>
       <ul>
         <li><strong>All Stock (Storage Summary):</strong> Starts with total item count, storage slots used, and items waiting on the delivery truck, followed by every product broken down into storage, shelves, and delivery quantities. Use <kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to filter by goods category and <kbd>Ctrl</kbd>+<kbd>I</kbd> to hear exactly which shelves hold that item and where they stand.</li>
         <li><strong>Customers &amp; Employees:</strong> Lists every regular customer with their reputation tier, budget range, trust level and progress points, and desired items. Press <kbd>Enter</kbd> on a customer to favorite/unfavorite them, <kbd>Ctrl</kbd>+<kbd>I</kbd> for full details including number of looks, or <kbd>Page Down</kbd> to switch between <strong>Customer groups</strong> and <strong>Employees</strong>. Customer trust level-ups are always announced live in-game even if chatter bubbles are muted.</li>
@@ -732,10 +732,10 @@
 
     <section id="languages" aria-labelledby="h-languages">
       <h2 id="h-languages">20. Languages &amp; Custom Translations</h2>
-      <p>The mod unlocks all 5 built-in game languages (English, Thai, Japanese, Indonesian, and Traditional Chinese) and ships complete game text translations for Japanese, Indonesian, and Traditional Chinese plus Thai spelling fixes (so screen readers pronounce words accurately). Language names are always spoken alongside their English name (e.g., <em>"ไทย, Thai"</em>) so you never get stuck in an unfamiliar language.</p>
+      <p>The mod unlocks all 5 built-in game languages (English, Thai, Japanese, Indonesian, and Traditional Chinese) and ships complete game text translations for Japanese, Indonesian, and Traditional Chinese plus Thai spelling fixes (so screen readers pronounce words accurately). Language names are always spoken alongside their English name (e.g., <em>"ไทย, Thai"</em>) so you never get stuck in an unfamiliar language. When a later game version rewrites a line, the mod leaves its old translation of that line out and speaks the game's own text.</p>
       <p>To translate the mod or game into any other language (or override specific lines in a built-in language), edit plain UTF-8 files in:</p>
       <pre><code>&lt;game folder&gt;\BepInEx\plugins\HometownStoreAccess\lang\</code></pre>
-      <p>The mod automatically generates <code>template.mod.txt</code> (~835 mod messages) and <code>template.game.txt</code> (~3,300 game lines) on first launch. Copy either file to <code>&lt;code&gt;.mod.txt</code> or <code>&lt;code&gt;.game.txt</code> (for example <code>es.mod.txt</code>), save as UTF-8, and the mod reloads changes live within 2 seconds (<em>"Translations reloaded."</em>) without restarting the game. See <code>docs/TRANSLATING.md</code> for full rules.</p>
+      <p>The mod automatically generates <code>template.mod.txt</code> (~850 mod messages) and <code>template.game.txt</code> (~3,700 game lines) on first launch. Copy either file to <code>&lt;code&gt;.mod.txt</code> or <code>&lt;code&gt;.game.txt</code> (for example <code>es.mod.txt</code>), save as UTF-8, and the mod reloads changes live within 2 seconds (<em>"Translations reloaded."</em>) without restarting the game. See <code>docs/TRANSLATING.md</code> for full rules.</p>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
 
@@ -743,6 +743,7 @@
       <h2 id="h-troubleshooting">21. Troubleshooting &amp; Support</h2>
       <ul>
         <li><strong>No speech at all:</strong> Confirm <code>winhttp.dll</code> and the <code>BepInEx</code> folder sit next to <code>HometownStore.exe</code>. Open <code>BepInEx\LogOutput.log</code> and check for <code>Hometown Store Access</code>. If your screen reader was not auto-detected, select it directly under <strong>Speech output</strong> in <kbd>F5</kbd>.</li>
+        <li><strong>"Part of Hometown Store Access is not working":</strong> A game update changed something the mod needs. Only that part fails; the rest keeps working. The message names the version of the game and the version the mod was made for. Start the installer and press <strong>Check for updates</strong>; if there is no newer version yet, please report it as described at the end of this list.</li>
         <li><strong>Speech feels too chatty:</strong> Open <kbd>F5</kbd> and disable optional notices you do not need (such as customer speech bubbles, customers leaving, weather, or key hints once you learn the keys).</li>
         <li><strong>Everything suddenly went quiet or empty:</strong> You likely pressed <kbd>F3</kbd> (the game's screenshot Hide HUD hotkey). Press <kbd>F3</kbd> again to restore the HUD.</li>
         <li><strong>Escape did not close a screen:</strong> Inside a text box (search box or save name box), the first <kbd>Escape</kbd> only stops typing; press <kbd>Escape</kbd> a second time to close the panel.</li>
@@ -754,7 +755,7 @@
   </main>
 
   <footer>
-    <p>Hometown Store Access v1.5.4 Manual (English) &middot; <a href="manual-th.html" hreflang="th" lang="th">อ่านคู่มือภาษาไทย (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
+    <p>Hometown Store Access v1.5.5 Manual (English) &middot; <a href="manual-th.html" hreflang="th" lang="th">อ่านคู่มือภาษาไทย (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
   </footer>
 </body>
 </html>

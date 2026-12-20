@@ -406,10 +406,14 @@ namespace HometownStoreAccess.Contexts
             return name.Length > 0 ? Loc.Get("dialog_line", name, text) : text;
         }
 
+        // When the player last went on to the next line.
+        private float _advancedAt = -10f;
+
         public override void Tick()
         {
             DialogPanel p = Panel;
             if (p == null) return;
+            if (KeyboardState.GetKeyDown(KeyCode.Space)) _advancedAt = Time.unscaledTime;
             if (p._shownDialog != _lastDialog || p._shownLineIndex != _lastLine)
             {
                 _lastDialog = p._shownDialog;
@@ -423,7 +427,9 @@ namespace HometownStoreAccess.Contexts
                 if (!string.IsNullOrEmpty(line) && Plugin.Settings.ReadDialogAutomatically.Value)
                 {
                     _announcedLine = line;
-                    SpeechService.Say(line, true, MsgCategory.Dialog);
+                    // With Auto on, the game goes on by itself: its next line waits its turn. One the player
+                    // asked for (Enter, or the game's Space) is said at once.
+                    SpeechService.Say(line, !p._autoMode || Time.unscaledTime - _advancedAt < 0.5f, MsgCategory.Dialog);
                 }
             }
             if (_pendingAdvance && !p._isTyping)
@@ -488,10 +494,10 @@ namespace HometownStoreAccess.Contexts
             }
             string tools = Loc.Get("group_dialog_tools");
             items.Add(new TextItem(CurrentLineText, "line") { Group = tools });
-            if (p.skipPressedButton != null && p.skipPressedButton.gameObject.activeInHierarchy)
-            {
-                items.Add(new ButtonItem(p.skipPressedButton, () => Loc.Get("label_dialog_fast")) { Group = tools, ValueFunc = () => Hints.Get("hint_dialog_skip") });
-            }
+            // Skip goes to the replies; fast forward (the game's "x2") and auto are switches that stay on.
+            UiScan.AddControl(items, p.skipPressedButton, tools, () => Loc.Get("label_dialog_skip"));
+            AddSwitch(items, p.fastButton, tools, "label_dialog_fast", () => p._fastForward);
+            AddSwitch(items, p.autoButton, tools, "label_dialog_auto", () => p._autoMode);
             UiScan.AddControl(items, p.logButtonObject, tools, () => Loc.Get("label_dialog_log"));
             // The conversation's own settings button (it opens the options, as Escape does).
             if (p.settingButton != null) UiScan.AddControl(items, p.settingButton, tools, () => Loc.Get("ctx_options"));
@@ -512,6 +518,11 @@ namespace HometownStoreAccess.Contexts
             }
         }
 
+        private static void AddSwitch(List<NavItem> items, Button button, string group, string labelKey, System.Func<bool> on)
+        {
+            if (UiScan.AddControl(items, button, group, () => Loc.Get(labelKey)) is ButtonItem b) b.ValueFunc = () => Loc.Get(on() ? "state_on" : "state_off");
+        }
+
         /// <summary>The reply's description, unless it is empty, a placeholder or the reply text itself.</summary>
         private static string ResponseOutcome(ContentRespond resp)
         {
@@ -525,6 +536,7 @@ namespace HometownStoreAccess.Contexts
         {
             DialogPanel p = Panel;
             if (p == null) return;
+            _advancedAt = Time.unscaledTime;
             if (p._isTyping)
             {
                 // First press shows the whole line; the second (sent once typing stops) advances.
@@ -636,26 +648,41 @@ namespace HometownStoreAccess.Contexts
         }
     }
 
-    /// <summary>Announces dialog fast-forward toggle and double-click skip to end.</summary>
+    /// <summary>Says what the conversation's buttons did, also when they are clicked with the mouse.</summary>
     [HarmonyLib.HarmonyPatch(typeof(DialogPanel), nameof(DialogPanel.OnSkipPressed))]
     internal static class DialogSkipPatch
     {
-        private static void Prefix(DialogPanel __instance, out (bool ff, bool jump) __state)
-        {
-            __state = __instance != null ? (__instance._fastForward, __instance._jumpToEnd) : (false, false);
-        }
+        private static void Postfix() => SpeechService.Say(Loc.Get("dialog_skipped"), true, MsgCategory.Dialog);
+    }
 
-        private static void Postfix(DialogPanel __instance, (bool ff, bool jump) __state)
+    [HarmonyLib.HarmonyPatch(typeof(DialogPanel), nameof(DialogPanel.OnFastPressed))]
+    internal static class DialogFastPatch
+    {
+        private static void Postfix(DialogPanel __instance) => SpeechService.Say(Loc.Get(__instance._fastForward ? "dialog_ff_on" : "dialog_ff_off"), true, MsgCategory.Dialog);
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(DialogPanel), nameof(DialogPanel.OnAutoPressed))]
+    internal static class DialogAutoPatch
+    {
+        private static void Postfix(DialogPanel __instance) => SpeechService.Say(Loc.Get(__instance._autoMode ? "dialog_auto_on" : "dialog_auto_off"), true, MsgCategory.Dialog);
+    }
+
+    /// <summary>
+    /// With Auto on, the game goes to the next line a second after the last letter appears, long before a voice
+    /// has read it. The wait starts once the line has been said.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(DialogPanel), "IsAutoPaused")]
+    internal static class DialogAutoWaitsPatch
+    {
+        private static void Postfix(ref bool __result)
         {
-            if (__instance == null) return;
-            if (__instance._jumpToEnd && !__state.jump) SpeechService.Say(Loc.Get("dialog_skipped"), true, MsgCategory.Dialog);
-            else if (__instance._fastForward != __state.ff) SpeechService.Say(Loc.Get(__instance._fastForward ? "dialog_ff_on" : "dialog_ff_off"), true, MsgCategory.Dialog);
+            if (!__result && Plugin.Settings.ReadDialogAutomatically.Value && SpeechService.StillTalking) __result = true;
         }
     }
 
     /// <summary>
     /// A new employee's reward screen shows the employee's one picture where a new customer's shows one
-    /// for each look: marked here, so only a customer's says "Looks" and the heading says "New employee".
+    /// for each look: marked here, so only a customer's says "Looks".
     /// </summary>
     [HarmonyLib.HarmonyPatch(typeof(CongratulationPanel), nameof(CongratulationPanel.Setup), typeof(Employee))]
     internal static class EmployeeRewardPatch
@@ -792,16 +819,6 @@ namespace HometownStoreAccess.Contexts
                 if (now != null) extra.Add(Loc.Get("reward_level", now.trustLevel));
             }
             List<string> texts = RewardText.Prepare(UiUtil.CollectTexts(p.gameObject, false, 40, skip));
-            // Employee unlock reuses customerPanel whose prefab says "You Unlock" (mapped to "New customer").
-            if (EmployeeRewardPatch.Panels.Contains(p.GetInstanceID()))
-            {
-                string newCust = Loc.Get("reward_new_customer");
-                string newEmp = Loc.Get("reward_new_employee");
-                for (int i = 0; i < texts.Count; i++)
-                {
-                    if (texts[i] == newCust) texts[i] = newEmp;
-                }
-            }
             // The item and building lines read "Candy x3": "Candy: 3" (the "x" is read as a letter).
             string itemLine = p.itemText != null && p.itemText.gameObject.activeInHierarchy ? UiUtil.Text(p.itemText) : null;
             string buildLine = p.buildText != null && p.buildText.gameObject.activeInHierarchy ? UiUtil.Text(p.buildText) : null;

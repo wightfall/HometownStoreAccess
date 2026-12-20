@@ -16,7 +16,6 @@ namespace HometownStoreAccess.Core
         private static readonly Dictionary<string, string> Exact = new Dictionary<string, string>
         {
             // Reward ("Congratulations!!") screen.
-            ["You Unlock"] = "reward_new_customer",
             ["You Get"] = "reward_you_get",
             ["Popularity Up!"] = "reward_popularity_up",
             ["Trust"] = "reward_trust",

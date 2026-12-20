@@ -28,6 +28,13 @@ namespace HometownStoreAccess.UI
             return true;
         }
 
+        /// <summary>The game shows its "something new" badge on this button (game 0.8: the event journal and build mode).</summary>
+        public static bool HasBadge(GameObject go)
+        {
+            NotiBadge badge = go != null ? go.GetComponent<NotiBadge>() : null;
+            return badge != null && badge.badge != null && badge.badge.activeSelf;
+        }
+
         /// <summary>The text component directly on this object, cleaned.</summary>
         public static string OwnText(GameObject go)
         {

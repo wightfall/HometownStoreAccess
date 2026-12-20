@@ -305,9 +305,12 @@ namespace HometownStoreAccess.Contexts
                         m.SelectRecipe(recipe);
                         p.CloseAllCraftRecipePanel();
                         p.Refresh();
+                        // The recipe decides what the machine takes: since 0.8.1 the game redraws the storage's half too.
+                        if (Storage != null) Storage.Refresh();
                         SpeechService.Say(Loc.Get("recipe_selected", GameText.Name(recipe)), true);
                     }, "recipe:" + (recipe != null ? recipe.name : "none")) { Group = g, ValueFunc = () => m.currentRecipe == recipe ? Loc.Get("state_selected") : null });
                 }
+                UiScan.AddControl(items, OwnCloseButton(p.allCraftRecipePanel.transform), g, () => Loc.Get("label_close"));
                 return;
             }
 
@@ -385,7 +388,17 @@ namespace HometownStoreAccess.Contexts
                 Transfer.AddAll(items, storage.giveAllButton, m.InputInventory, machine, actions, () => Loc.Get("label_give_all", storageName, machine));
                 Transfer.AddAll(items, storage.takeAllButton, storage._refInventory, storageName, actions, () => Loc.Get("label_take_all", machine, storageName));
             }
-            UiScan.AddControl(items, p.closeButton, Loc.Get("group_actions"), () => Loc.Get("label_close"));
+            UiScan.AddControl(items, OwnCloseButton(p.transform), Loc.Get("group_actions"), () => Loc.Get("label_close"));
+        }
+
+        /// <summary>
+        /// The close button the machine's screen and its recipe list each have. (The panel's own field for it
+        /// names a button that is hidden while the machine's screen is in use.)
+        /// </summary>
+        private static Button OwnCloseButton(Transform panel)
+        {
+            Transform close = panel.Find("CloseButton");
+            return close != null ? close.GetComponent<Button>() : null;
         }
 
         /// <summary>When the recipe list opens, start on the recipe the machine uses now.</summary>

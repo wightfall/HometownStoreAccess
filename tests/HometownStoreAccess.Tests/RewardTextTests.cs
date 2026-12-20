@@ -10,7 +10,6 @@ namespace HometownStoreAccess.Tests
         public void TranslatesTheFixedEnglishCaptions()
         {
             Loc.SetLanguage("en");
-            Assert.Equal("New customer", RewardText.Translate("You Unlock"));
             Assert.Equal("You got", RewardText.Translate("You Get"));
             Assert.Equal("Popularity up!", RewardText.Translate("Popularity Up!"));
             Assert.Equal("Level 3", RewardText.Translate("Level 3"));
@@ -22,8 +21,8 @@ namespace HometownStoreAccess.Tests
             try
             {
                 Loc.SetLanguage("ja");
-                Assert.Equal(Loc.Get("reward_new_customer"), RewardText.Translate("You Unlock"));
-                Assert.NotEqual("You Unlock", RewardText.Translate("You Unlock"));
+                Assert.Equal(Loc.Get("reward_you_get"), RewardText.Translate("You Get"));
+                Assert.NotEqual("You Get", RewardText.Translate("You Get"));
                 Assert.Equal(Loc.Get("money_baht", 50), RewardText.Translate("50 baht"));
                 Assert.Equal(Loc.Get("reward_level", "2"), RewardText.Translate("Level 2"));
             }
@@ -31,6 +30,15 @@ namespace HometownStoreAccess.Tests
             {
                 Loc.SetLanguage("en");
             }
+        }
+
+        [Fact]
+        public void LeavesTheTitlesTheGameWritesItselfSince081()
+        {
+            // (Who was unlocked, customer or employee, is in the game's own title since then.)
+            Loc.SetLanguage("en");
+            Assert.Equal("You Unlock New Customer", RewardText.Translate("You Unlock New Customer"));
+            Assert.Equal("You Unlock New Employee", RewardText.Translate("You Unlock New Employee"));
         }
 
         [Fact]

@@ -13,18 +13,18 @@ namespace HometownStoreAccess.Contexts
         public static void Configure(ContextManager manager, string sceneName)
         {
             manager.Clear();
-            manager.Register(new KeyListContext());
-            manager.Register(new SettingsContext());
-            manager.Register(new OptionsContext());
-            manager.Register(new SaveSlotContext());
+            manager.Register(() => new KeyListContext());
+            manager.Register(() => new SettingsContext());
+            manager.Register(() => new OptionsContext());
+            manager.Register(() => new SaveSlotContext());
             if (sceneName == MainMenuScene)
             {
-                manager.Register(new PopupContext("confirm_menu", 100, "ctx_confirm",
+                manager.Register(() => new PopupContext("confirm_menu", 100, "ctx_confirm",
                     () => MainMenu()?.ConfirmPanel()?.gameObject,
                     () => MainMenu()?.ConfirmPanel()?.messageText,
                     () => Buttons(MainMenu()?.ConfirmPanel())));
-                manager.Register(new CreditsContext());
-                manager.Register(new MainMenuContext());
+                manager.Register(() => new CreditsContext());
+                manager.Register(() => new MainMenuContext());
             }
             else if (sceneName == GameScene)
             {

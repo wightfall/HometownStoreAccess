@@ -28,7 +28,6 @@ Dialog_Description/Event_Tutorial_Visit_SurplusMaket_5 = ไอ้ตลาด�
 Customer_Description/[2] Otaku = กลุ่มคน "แห่งวัฒนธรรม"
 # Found in 1.5.0 (game 1.7.12): the new storage list, a misread word (ฎ for ฏ), misspellings, an abbreviation, doubled marks.
 StorageSummary/DeliveryHeader = ของมาส่ง: {v1} ({v2} ประเภท)
-StorageSummary/DeilveryHeader = ของมาส่ง: {v1} ({v2} ประเภท)
 Dialog_Response_Name/Response_DontHelpFindDog = ปฏิเสธ
 Product_Name/Police Station = สถานีตำรวจ
 Shelf_Name/Police Station = สถานีตำรวจ
@@ -39,3 +38,14 @@ Dialog_Description/Event_Response_Help_Shaman_0 = คุณทำตามที
 Dialog_Description/Event_Main_Upgrade_To_Level_4_2 = ไม่นาน ๆ เข้าเรื่องเถอะ ร้านเอ็งลุงช่วยปรับปรุงใหม่ให้ภายในพรุ่งนี้เลยแล้วกัน
 Dialog_Description/Event_Main_Upgrade_To_Level_4_7 = ไม่นาน ๆ เข้าเรื่องเถอะ ร้านเอ็งลุงช่วยปรับปรุงใหม่ให้ภายในพรุ่งนี้เลยแล้วกัน
 Dialog_Description/Event_Response_Help_Ghost_0 = คุณหยุดมือ ไม่วางของเซ่น..และพิธีกรรมก็จบลงอย่างนั้น
+# Found in 1.5.5 (game 0.8.1): three speaker names the game lacks, then marks typed twice and misspellings in new lines.
+Dialog_Name/Event_Tutorial_Shelf_Management_4 = ยายสมศรี
+Dialog_Name/Event_Tutorial_Shelf_Management_after_0 = ยายสมศรี
+Dialog_Name/Event_Tutorial_Shelf_Management_after_1 = ยายสมศรี
+Dialog_Description/Event_Aunty_Gossip_Squad_0 = กลุ่มก้อนป้าจำนวนหนึ่งก่อตัวที่หน้าทางเข้าร้านของคุณ เสียงเจี๊ยวจ๊าวดังมาแต่ไกลทีเดียว
+Dialog_Description/Event_Aunty_Gossip_Squad_3 = เรื่อง????
+Dialog_Description/Event_DeclineThe_Squad_2 = เห้อ..เด็กสมัยนี้นี่นะ เออ ๆ ไปเถอะ
+Dialog_Description/Event_Main_Reporter_Grandma_Visit_Store_11 = ก็ดังใหญ่แล้วน่ะสิเอ็ง ลูกค้าน้อยใหญ่พากันมาหมดจนเขารู้จักกันทั้งเมือง ข้าล่ะภูมิใจจริง ๆ !
+Dialog_Description/Event_Meatball_Introduction_End_0 = พี่ทำลูกชิ้นมาแล้วเหรอคะ หอมฉุยเชียว~
+Dialog_Description/Event_Monkey_AndMe_0 = อุ อุ อุ๊กกี้ ๆๆ !
+Dialog_Description/Event_Warranty_Claim_0 = วันสงบสุขวันหนึ่ง จู่ ๆ ก็มีป้าเดินดุ่ม ๆ เข้ามาชี้หน้าคุณ

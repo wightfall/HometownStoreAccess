@@ -14,7 +14,10 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.4";
+        public const string Version = "1.5.5";
+
+        /// <summary>The game version this release was made for and tested with.</summary>
+        public const string MadeForGame = "0.8.1";
 
         internal static ModSettings Settings { get; private set; }
         internal static string PluginDirectory { get; private set; }
@@ -43,7 +46,7 @@ namespace HometownStoreAccess
                     }
                     catch (Exception e)
                     {
-                        Log.Error("Harmony patch " + type.FullName + " could not be applied: " + (e.InnerException ?? e).Message);
+                        Health.NotLoaded("Harmony patch " + type.FullName, e);
                     }
                 }
                 Log.Info("Harmony patches applied: " + string.Join(", ", Harmony.GetPatchedMethods().Select(m => m.DeclaringType?.Name + "." + m.Name).ToArray()));
@@ -57,7 +60,7 @@ namespace HometownStoreAccess
             go.hideFlags = HideFlags.HideAndDontSave;
             DontDestroyOnLoad(go);
             go.AddComponent<AccessibilityRoot>();
-            Log.Info(Name + " " + Version + " initialised; speech backend " + SpeechService.BackendName);
+            Log.Info(Name + " " + Version + " initialised; speech backend " + SpeechService.BackendName + "; game " + Application.version + " (made for " + MadeForGame + ")");
         }
     }
 }
