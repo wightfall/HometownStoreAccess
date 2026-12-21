@@ -78,21 +78,29 @@ namespace HometownStoreAccess.Tests
         [Fact]
         public void ControllerVersionsKeepThePlaceholders()
         {
-            var placeholder = new Regex(@"\{\d+\}");
-            foreach (string key in Loc.AllKeys.Where(k => k.EndsWith(Loc.PadSuffix)))
+            var placeholder = new Regex(@"\{(\d+)(?:[,:][^}]*)?\}");
+            try
             {
-                string baseKey = key.Substring(0, key.Length - Loc.PadSuffix.Length);
-                foreach (string lang in Loc.SupportedLanguages)
+                foreach (string key in Loc.AllKeys.Where(k => k.EndsWith(Loc.PadSuffix)))
                 {
-                    Loc.SetLanguage(lang);
-                    var a = placeholder.Matches(Loc.Get(baseKey)).Cast<Match>().Select(m => m.Value).OrderBy(x => x).ToArray();
-                    Loc.PadMode = true;
-                    var b = placeholder.Matches(Loc.Get(baseKey)).Cast<Match>().Select(m => m.Value).OrderBy(x => x).ToArray();
-                    Loc.PadMode = false;
-                    Assert.True(a.SequenceEqual(b), lang + " " + key);
+                    string baseKey = key.Substring(0, key.Length - Loc.PadSuffix.Length);
+                    foreach (string lang in Loc.SupportedLanguages)
+                    {
+                        Loc.SetLanguage(lang);
+                        Loc.PadMode = false;
+                        var a = placeholder.Matches(Loc.Get(baseKey)).Cast<Match>().Select(m => m.Value).OrderBy(x => x).ToArray();
+                        Loc.PadMode = true;
+                        var b = placeholder.Matches(Loc.Get(baseKey)).Cast<Match>().Select(m => m.Value).OrderBy(x => x).ToArray();
+                        Loc.PadMode = false;
+                        Assert.True(a.SequenceEqual(b), lang + " " + key);
+                    }
                 }
             }
-            Loc.SetLanguage("en");
+            finally
+            {
+                Loc.PadMode = false;
+                Loc.SetLanguage("en");
+            }
         }
 
         [Fact]

@@ -38,7 +38,7 @@ namespace HometownStoreAccess.Core
                 if (Array.IndexOf(InvalidChars, c) >= 0) return false;
             }
             int dot = trimmed.IndexOf('.');
-            string stem = dot >= 0 ? trimmed.Substring(0, dot) : trimmed;
+            string stem = (dot >= 0 ? trimmed.Substring(0, dot) : trimmed).TrimEnd();
             for (int i = 0; i < ReservedNames.Length; i++)
             {
                 if (string.Equals(stem, ReservedNames[i], StringComparison.OrdinalIgnoreCase)) return false;

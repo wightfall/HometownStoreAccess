@@ -73,6 +73,8 @@ namespace HometownStoreAccess
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            KeyboardState.Shutdown();
+            GameLanguage.Shutdown();
             SpeechService.Shutdown();
         }
 
@@ -96,6 +98,7 @@ namespace HometownStoreAccess
             FloorScanner.Reset();
             AudioCues.Reset();
             Patches.SaveFlow.Reset();
+            SaveSlotContext.Reset();
             DialogContext.ResetCaches();
             FloorContext.ToolbarOpen = false;
             _sceneConfiguredAt = -1f;
@@ -223,12 +226,15 @@ namespace HometownStoreAccess
             }
         }
 
+        private static readonly Action InputGuardLatePart = () => InputGuard.LateUpdate();
+        private static readonly Action KeyboardEndPart = () => KeyboardState.EndFrame();
+
         private void LateUpdate()
         {
             long start = Perf.Start();
-            InputGuard.LateUpdate();
-            KeyboardState.EndFrame();
-            SpeechService.Update(Time.realtimeSinceStartup);
+            Health.Run("Input guard", InputGuardLatePart);
+            Health.Run("Keyboard end", KeyboardEndPart);
+            SpeechService.Update(Time.realtimeSinceStartupAsDouble);
             if (start != 0)
             {
                 long late = System.Diagnostics.Stopwatch.GetTimestamp() - start;
@@ -240,6 +246,8 @@ namespace HometownStoreAccess
 
         private void OnApplicationQuit()
         {
+            KeyboardState.Shutdown();
+            GameLanguage.Shutdown();
             SpeechService.Shutdown();
         }
     }

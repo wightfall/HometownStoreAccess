@@ -206,6 +206,9 @@ namespace HometownStoreAccess.Tests
         [InlineData("v1.1.0-beta", "1.0.0", true)]
         [InlineData("1.5.0", "1.5.0-beta", true)]
         [InlineData("1.5.0-beta", "1.5.0", false)]
+        [InlineData("1.5.0-beta.2", "1.5.0-beta.1", true)]
+        [InlineData("1.5.0-beta.1", "1.5.0-beta.2", false)]
+        [InlineData("1.5.0-beta.10", "1.5.0-beta.2", true)]
         [InlineData("garbage", "1.0.0", false)]
         [InlineData("1.0.1", "unknown", true)]
         public void ComparesVersions(string candidate, string current, bool newer)
@@ -214,11 +217,24 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
-        public void TrustedDownloadUrlRequiresOfficialRepository()
+        public void TrustedUrlsRequireOfficialRepository()
         {
-            Assert.True(UpdateInfo.IsTrustedDownloadUrl("https://github.com/wightfall/HometownStoreAccess/releases/download/v1.5.3/HometownStoreAccessInstaller.exe"));
+            Assert.True(UpdateInfo.IsTrustedDownloadUrl("https://github.com/wightfall/HometownStoreAccess/releases/download/v1.5.6/HometownStoreAccessInstaller.exe"));
             Assert.False(UpdateInfo.IsTrustedDownloadUrl("https://evil.example/HometownStoreAccessInstaller.exe"));
             Assert.False(UpdateInfo.IsTrustedDownloadUrl(null));
+            Assert.True(UpdateInfo.IsTrustedPageUrl("https://github.com/wightfall/HometownStoreAccess/releases/tag/v1.5.6"));
+            Assert.False(UpdateInfo.IsTrustedPageUrl("https://evil.example/releases/tag/v1.5.6"));
+            Assert.False(UpdateInfo.IsTrustedPageUrl(null));
+        }
+
+        [Fact]
+        public void PrefersReleasePageUrlOverNestedAuthorUrlAndPreservesBadUnicodeEscape()
+        {
+            const string json = "{\"author\":{\"html_url\":\"https://github.com/wightfall\"},\"tag_name\":\"v1.5.6\",\"html_url\":\"https://github.com/wightfall/HometownStoreAccess/releases/tag/v1.5.6\",\"body\":\"Fix \\\\uZZZZ literal\",\"assets\":[]}";
+            ReleaseInfo r = UpdateInfo.Parse(json);
+            Assert.NotNull(r);
+            Assert.Equal("https://github.com/wightfall/HometownStoreAccess/releases/tag/v1.5.6", r.PageUrl);
+            Assert.Contains("\\uZZZZ", r.Notes);
         }
 
         [Fact]
@@ -271,7 +287,7 @@ namespace HometownStoreAccess.Tests
                 ConfigEditor.SetValue(p, "Speech", "GameLocale", "ja");
                 ConfigEditor.SetValue(p, "Speech", "ModLanguage", "Auto");
                 string s = File.ReadAllText(p);
-                Assert.Contains("[Audio]\r\nGameLocale = keep", s);
+                Assert.Contains("[Audio]" + System.Environment.NewLine + "GameLocale = keep", s);
                 Assert.Contains("GameLocale = ja", s);
                 Assert.DoesNotContain("GameLocale = en", s);
                 Assert.Contains("ModLanguage = Auto", s);
@@ -287,9 +303,67 @@ namespace HometownStoreAccess.Tests
                 File.WriteAllText(p, "\uFEFF[Speech]\n# key = commented\nBackend = Auto\n\n[Audio]\nCues = true\n");
                 ConfigEditor.SetValue(p, "Speech", "ModLanguage", "th");
                 string s = File.ReadAllText(p);
+                string nl = System.Environment.NewLine;
                 Assert.Single(Regex.Matches(s, "\\[Speech\\]"));
-                Assert.Contains("Backend = Auto\r\nModLanguage = th\r\n\r\n[Audio]", s);
+                Assert.Contains("Backend = Auto" + nl + "ModLanguage = th" + nl + nl + "[Audio]", s);
             }
+        }
+    }
+
+    public class InstallerHelpersTests
+    {
+        [Theory]
+        [InlineData(@"C:\Games\HometownStore", "\"C:\\Games\\HometownStore\"")]
+        [InlineData(@"C:\", "\"C:\\\\\"")]
+        [InlineData(@"C:\Path With Spaces\", "\"C:\\Path With Spaces\"")]
+        public void QuotesPathsSafelyIncludingTrailingBackslash(string input, string expected)
+        {
+            Assert.Equal(expected, InstallerHelpers.QuotePath(input));
+        }
+
+        [Theory]
+        [InlineData("1.5.5", "1.5.6", "1.5.6")]
+        [InlineData("1.5.6", "1.5.5", "1.5.6")]
+        [InlineData("unknown", "1.5.6", "1.5.6")]
+        [InlineData("1.5.6", "unknown", "1.5.6")]
+        [InlineData(null, "1.5.6", "1.5.6")]
+        [InlineData("1.5.6", null, "1.5.6")]
+        public void PicksNewerVersionEvenWhenOneIsUnparseable(string a, string b, string expected)
+        {
+            Assert.Equal(expected, InstallerHelpers.PickNewerVersion(a, b));
+        }
+
+        [Fact]
+        public void SanitizesFileTokensAndFormatsMnemonics()
+        {
+            Assert.Equal("1.5.6", InstallerHelpers.SanitizeFileToken("1.5.6"));
+            Assert.Equal("156evil", InstallerHelpers.SanitizeFileToken("1/5\\6:evil"));
+            Assert.Equal("latest", InstallerHelpers.SanitizeFileToken("///"));
+            Assert.Equal("&Install", InstallerHelpers.WithMnemonic("Install", 'I'));
+            Assert.Equal("Open game &folder", InstallerHelpers.WithMnemonic("Open game folder", 'F'));
+            Assert.Equal("ติดตั้ง (&I)", InstallerHelpers.WithMnemonic("ติดตั้ง", 'I'));
+            Assert.Equal("โฟลเดอร์เกม (&F):", InstallerHelpers.WithMnemonic("โฟลเดอร์เกม:", 'F'));
+        }
+
+        [Fact]
+        public void ParsesCliOptionsAndRejectsInvalidSwitches()
+        {
+            CliOptions ok = InstallerHelpers.ParseArgs(new[] { "/install", "--quiet", "-lang:th", @"C:\Game" });
+            Assert.Null(ok.Error);
+            Assert.True(ok.Install);
+            Assert.True(ok.Quiet);
+            Assert.Equal("th", ok.Lang);
+            Assert.Equal(@"C:\Game", ok.Folder);
+
+            CliOptions help = InstallerHelpers.ParseArgs(new[] { "/?" });
+            Assert.True(help.Help);
+            Assert.Null(help.Error);
+
+            CliOptions conflict = InstallerHelpers.ParseArgs(new[] { "/install", "/uninstall" });
+            Assert.NotNull(conflict.Error);
+
+            CliOptions unknown = InstallerHelpers.ParseArgs(new[] { "/bogus" });
+            Assert.NotNull(unknown.Error);
         }
     }
 
@@ -304,7 +378,7 @@ namespace HometownStoreAccess.Tests
                 Assert.Equal("Size: 3", TextCleaner.Clean("Size : 3"));
                 Assert.Equal("Restocker, Walk 3, Run 5, Work 2 ticks, Hands 4", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
                 Loc.SetLanguage("th");
-                Assert.Equal("Restocker, เดิน 3, วิ่ง 5, ทำงาน 2 จังหวะ, ถือได้ 4 ช่อง", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
+                Assert.Equal("พนักงานเติมของ, เดิน 3, วิ่ง 5, ทำงาน 2 จังหวะ, ถือได้ 4 ช่อง", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
             }
             finally
             {
@@ -327,10 +401,19 @@ namespace HometownStoreAccess.Tests
         {
             string root = RepoRoot();
             Assert.NotNull(root);
+            char s = Path.DirectorySeparatorChar;
             var keys = new HashSet<string>();
             foreach (string f in Directory.GetFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
             {
-                foreach (Match m in Regex.Matches(File.ReadAllText(f), "Loc\\.Get\\(\\s*\"([a-z0-9_]+)\"")) keys.Add(m.Groups[1].Value);
+                if (f.Contains(s + "obj" + s) || f.Contains(s + "bin" + s)) continue;
+                string src = File.ReadAllText(f);
+                foreach (Match m in Regex.Matches(src, @"(?:Loc\.Get|Hints\.Get)\(\s*""([a-z0-9_]+)""")) keys.Add(m.Groups[1].Value);
+                foreach (Match m in Regex.Matches(src, @"Hints\.Add\([^,]+,\s*""([a-z0-9_]+)""")) keys.Add(m.Groups[1].Value);
+                foreach (Match m in Regex.Matches(src, @"Loc\.Get\([^?\r\n]+\?\s*""([a-z0-9_]+)""\s*:\s*""([a-z0-9_]+)"""))
+                {
+                    keys.Add(m.Groups[1].Value);
+                    keys.Add(m.Groups[2].Value);
+                }
             }
             // Keys built at runtime from a prefix ("cue_" + name...) are checked below.
             keys.RemoveWhere(k => k.EndsWith("_"));

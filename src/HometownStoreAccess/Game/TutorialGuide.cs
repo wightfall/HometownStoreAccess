@@ -12,9 +12,10 @@ namespace HometownStoreAccess.Game
         /// <summary>Localization key of the hint for the current step, or null when there is none.</summary>
         public static string CurrentKey()
         {
-            TutorialManager t = TutorialManager.Instance;
             GameControl gc = GameControl.Instance;
-            if (t == null || gc == null || gc.IsPlayedTutorial) return null;
+            if (gc == null || gc.IsPlayedTutorial) return null;
+            TutorialManager t = UI.SceneCache.Get<TutorialManager>();
+            if (t == null) return null;
             if (!t.IsTransitioningComplete) return null;
             // The note box has more to say first: what to do comes with its last line.
             if (TutorialBox.Waiting) return "tg_next";

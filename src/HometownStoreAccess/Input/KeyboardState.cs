@@ -24,7 +24,7 @@ namespace HometownStoreAccess.Input
                         UnityEngine.Input.GetKey(KeyCode.F1);
                         _legacy = true;
                     }
-                    catch (InvalidOperationException)
+                    catch (Exception)
                     {
                         _legacy = false;
                     }
@@ -57,6 +57,12 @@ namespace HometownStoreAccess.Input
         public static void EndFrame()
         {
             if (!Legacy) InputSystemKeyboard.ClearTyped();
+        }
+
+        /// <summary>Unsubscribes keyboard callbacks on teardown.</summary>
+        public static void Shutdown()
+        {
+            if (_legacy.HasValue && !_legacy.Value) InputSystemKeyboard.Shutdown();
         }
     }
 }

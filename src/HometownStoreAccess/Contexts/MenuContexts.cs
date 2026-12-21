@@ -237,6 +237,8 @@ namespace HometownStoreAccess.Contexts
         /// <summary>A save has a new name. The game builds the list anew, sorted by name: the focus goes with the save.</summary>
         public static void Renamed(string newName) => _renamedTo = newName;
 
+        public static void Reset() => _renamedTo = null;
+
         /// <summary>
         /// The name box closed (saved or cancelled): back on New save. A save was renamed: on that save, wherever
         /// its new name puts it. Never on another save that now stands at the old position, where Delete would hit it.

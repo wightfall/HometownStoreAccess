@@ -132,7 +132,36 @@ namespace HometownStoreAccess.Contexts
             foreach (Item it in p.basketItem.Keys.ToList()) items.Add(Product(p, it, null, basket, "bi:"));
             foreach (Building b in p.basketShelf.Keys.ToList()) items.Add(Product(p, null, b, basket, "bs:"));
             items.Add(new TextItem(() => Loc.Get("trade_totals", UiUtil.Text(p.summaryPriceText), UiUtil.Text(p.balanceSumText)), "totals") { Group = basket });
-            UiScan.AddControl(items, p.checkOutButton, basket, () => Loc.Get("label_checkout"));
+            if (p.checkOutButton != null && p.checkOutButton.gameObject.activeInHierarchy)
+            {
+                Button checkoutBtn = p.checkOutButton;
+                items.Add(new ActionItem(() => Loc.Get("label_checkout"), () =>
+                {
+                    if (!checkoutBtn.IsInteractable())
+                    {
+                        int price = p.SummaryBasketPrice();
+                        bool shortCash = ResourceManager.Instance != null && price > 0 && !ResourceManager.Instance.CanRemoveCash(price);
+                        AudioCues.Play(Cue.Error);
+                        SpeechService.Say(Loc.Get(shortCash ? "trade_not_enough_money" : "state_unavailable"), true);
+                        return;
+                    }
+                    int mark = AudioCues.GameSoundMark;
+                    UiUtil.Click(checkoutBtn.gameObject);
+                    AudioCues.PlayUnlessGame(Cue.Activate, mark);
+                }, "checkout")
+                {
+                    Group = basket,
+                    OwnSound = true,
+                    TargetObject = checkoutBtn.gameObject,
+                    ValueFunc = () =>
+                    {
+                        if (checkoutBtn.IsInteractable()) return null;
+                        int price = p.SummaryBasketPrice();
+                        bool shortCash = ResourceManager.Instance != null && price > 0 && !ResourceManager.Instance.CanRemoveCash(price);
+                        return Loc.Get(shortCash ? "trade_not_enough_money" : "state_unavailable");
+                    },
+                });
+            }
             Transform close = p.transform.Find("Close Button");
             if (close != null) UiScan.AddControl(items, close.GetComponent<Button>(), basket, () => Loc.Get("label_close"));
         }

@@ -30,6 +30,7 @@
         --warn-bg: #2e2408;
         --warn-border: #bb8009;
       }
+      .skip-link { color: #0d1117; }
     }
     * { box-sizing: border-box; }
     body {
@@ -175,10 +176,10 @@
   <header id="top">
     <div class="lang-bar" role="region" aria-label="Manual language">
       <span class="lang-pill" aria-current="page">English</span>
-      <a class="lang-pill" href="manual-th.html" hreflang="th" lang="th">ภาษาไทย (Thai Manual)</a>
+      <a class="lang-pill" href="manual-th.html" hreflang="th"><span lang="th">ภาษาไทย</span> (Thai Manual)</a>
     </div>
     <h1>Hometown Store Access — Complete Player Manual</h1>
-    <p class="subtitle">Version 1.5.5 &middot; For Hometown Store Demo 0.8.1 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
+    <p class="subtitle">Version 1.5.6 &middot; For Hometown Store Demo 0.8.1 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
   </header>
 
   <nav class="toc" aria-label="Table of contents">
@@ -233,18 +234,18 @@
             <li><strong>Start the game and the mod in the installer language</strong> (configures both game and mod language automatically)</li>
           </ul>
         </li>
-        <li>Press <strong>Install</strong> (or <strong>Update</strong> / <strong>Reinstall</strong> / <strong>Install older version</strong>). The installer works offline, installs BepInEx automatically only if missing, and never touches other BepInEx mods.</li>
+        <li>Press <strong>Install</strong> (or <strong>Update</strong> / <strong>Reinstall</strong> / <strong>Install older version</strong>). The installer works offline, installs BepInEx automatically only if missing, and never touches other BepInEx mods. You can also press <strong>Open game folder</strong> to inspect the folder directly. Every button, box, and check box has an <kbd>Alt</kbd>+letter keyboard shortcut (<kbd>Alt</kbd>+<kbd>I</kbd> Install/Update, <kbd>Alt</kbd>+<kbd>B</kbd> Browse, <kbd>Alt</kbd>+<kbd>U</kbd> Uninstall, <kbd>Alt</kbd>+<kbd>C</kbd> Check for updates, <kbd>Alt</kbd>+<kbd>O</kbd> Open game folder, <kbd>Alt</kbd>+<kbd>X</kbd> Close, <kbd>Alt</kbd>+<kbd>L</kbd> Language, <kbd>Alt</kbd>+<kbd>F</kbd> Game folder, <kbd>Alt</kbd>+<kbd>S</kbd>/<kbd>G</kbd>/<kbd>R</kbd> check boxes).</li>
       </ol>
       <p><strong>Automatic update checks:</strong> On startup, the installer checks GitHub for a newer release. If one exists, a dialog displays its release notes line by line and lets you choose <strong>Yes</strong> to download and launch the new installer, or <strong>No</strong>. You can also press <strong>Check for updates</strong> at any time.</p>
       <p><strong>Uninstalling:</strong> Press <strong>Uninstall</strong>. Your settings (<code>BepInEx\config\com.wightfall.hometownstoreaccess.cfg</code>) and your custom translation files in <code>lang\</code> are preserved. Tick <strong>When uninstalling, also remove BepInEx</strong> (only enabled when no other BepInEx mods are installed) if you want a completely clean removal — note that removing BepInEx also removes your config and <code>lang\</code> folder.</p>
 
       <h3>Installer Command-Line Flags (For Scripts)</h3>
-      <pre><code>HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:th] ["game folder"]</code></pre>
-      <p>Exit code is <code>0</code> on success.</p>
+      <pre><code>HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:th] [/help] ["game folder"]</code></pre>
+      <p>Exit code is <code>0</code> on success (<code>6</code> for invalid switches). Use <code>/?</code> or <code>/help</code> to print usage.</p>
 
       <h3>Manual Installation (ZIP)</h3>
       <ol>
-        <li>Download <code>HometownStoreAccess-1.5.5.zip</code> from Releases.</li>
+        <li>Download <code>HometownStoreAccess-1.5.6.zip</code> from Releases.</li>
         <li>Extract everything directly into the game folder so that <code>winhttp.dll</code> sits next to <code>HometownStore.exe</code>.</li>
         <li>Launch the game from Steam. The first startup takes a few extra seconds while BepInEx initializes.</li>
       </ol>
@@ -382,11 +383,11 @@
           <tr><th scope="row">Left stick click (<kbd>LS</kbd>)</th><td>Customers summary (<kbd>K</kbd>); on map: Walk mode (<kbd>Ctrl</kbd>+<kbd>W</kbd>)</td><td>Restock check: shelves with empty slots (<kbd>S</kbd>)</td></tr>
           <tr><th scope="row">Right stick click (<kbd>RS</kbd>)</th><td>Pause or resume time (<kbd>P</kbd>)</td><td>Next message history category (<kbd>]</kbd>)</td></tr>
           <tr><th scope="row">Right stick Up / Down</th><td>Previous / next category or scanner category</td><td>—</td></tr>
-          <tr><th scope="row">Right stick Left / Right</th><td>Older / newer message in history</td><td>—</td></tr>
+          <tr><th scope="row">Right stick Left / Right</th><td>Older / newer message in history</td><td>Continuous repeat</td></tr>
         </tbody>
       </table>
       <div class="tip">
-        <strong>Controller tips:</strong> Buttons with both Tap and Hold (<kbd>X</kbd>, <kbd>Y</kbd>, <kbd>LB</kbd>, <kbd>RB</kbd>, <kbd>RS</kbd>) trigger on release for Tap or once the hold threshold is reached for Hold. Holding <kbd>X</kbd> on an item that has no third action plays the <em>Edge</em> cue instead of accidentally firing <kbd>A</kbd>. On the shop floor, press <kbd>RB</kbd> to reach the Toolbar (Next phase, Build mode, Game speed, All stock, Customers, Event journal, Character collection).
+        <strong>Controller tips:</strong> Buttons with both Tap and Hold (<kbd>X</kbd>, <kbd>Y</kbd>, <kbd>LB</kbd>, <kbd>RB</kbd>, <kbd>Start</kbd>, <kbd>Back</kbd>, <kbd>LT</kbd>, <kbd>RT</kbd>, <kbd>LS</kbd>, <kbd>RS</kbd>) trigger on release for Tap or once the hold threshold is reached for Hold. Holding <kbd>X</kbd> on an item that has no third action plays the <em>Edge</em> cue instead of accidentally firing <kbd>A</kbd>. On the shop floor, press <kbd>RB</kbd> to reach the Toolbar (Next phase, Build mode, Game speed, All stock, Customers, Event journal, Character collection).
       </div>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
@@ -441,7 +442,7 @@
 
     <section id="shop-floor" aria-labelledby="h-shop-floor">
       <h2 id="h-shop-floor">9. Shop Floor, Two-Floor Shops &amp; Scanner</h2>
-      <p>Your shop floor is navigated as a row of numbered cells from left to right. The <strong>Delivery truck</strong> parks outside at the far left (cell 0 when present). Moving with <kbd>Left</kbd> and <kbd>Right</kbd> plays a stereo-panned <em>Cursor tick</em> (lower pitch in the back room) and a <em>Building here</em> tone when you step onto a building.</p>
+      <p>Your shop floor is navigated as a row of numbered cells from left to right. The <strong>Delivery truck</strong> parks outside at the far left (cell 1 when present). Moving with <kbd>Left</kbd> and <kbd>Right</kbd> plays a stereo-panned <em>Cursor tick</em> (lower pitch in the back room) and a <em>Building here</em> tone when you step onto a building.</p>
       <table>
         <caption>Shop Floor Controls</caption>
         <thead>
@@ -485,9 +486,9 @@
       <p>Game version 0.7.12 introduced the employee system, and version 0.8.0 added hiring and events with employees (unlockable as you progress or in updates beyond the demo). The mod supports every part of it:</p>
       <ul>
         <li><strong>Unlock popup:</strong> When an event or reward unlocks a new employee, the reward screen announces <em>"You Unlock New Employee"</em> (the game's own title since version 0.8.1) with their name.</li>
-        <li><strong>Employees tab:</strong> Open the <strong>Customers</strong> panel from the Toolbar (or Town Map), press <kbd>Page Down</kbd> to reach <strong>Pages</strong>, and press <kbd>Enter</kbd> on <strong>Employees</strong>. Each employee card shows their name, stats (carry capacity, move speed, restock speed), and a <strong>Working</strong> toggle (<kbd>Enter</kbd> turns them on or off duty). If you have not unlocked any employees yet, the list reads <em>"No employees yet"</em>.</li>
-        <li><strong>On the shop floor:</strong> Employees appear in the <strong>Employees</strong> and <strong>Everything</strong> scanner categories, when walking across their cell, and when pressing <kbd>I</kbd>. You hear their name, what they are doing (<em>idle, going to storage, picking up stock, going to shelf, restocking, returning leftovers, waiting for storage, going home</em>), and what items they are carrying.</li>
-        <li><strong>Live activity notices:</strong> The mod announces when an employee starts work, restocks a shelf (with quantity and item name), returns leftovers to storage, or heads home. Toggle these anytime with <strong>Employee activity</strong> in <kbd>F5</kbd>.</li>
+        <li><strong>Employees tab:</strong> Open the <strong>Customers</strong> panel from the Toolbar (or Town Map), press <kbd>Page Down</kbd> to reach <strong>Pages</strong>, and press <kbd>Enter</kbd> on <strong>Employees</strong>. Each employee card shows their name, stats (role such as <em>Restocker</em>, Walk speed, Run speed, Work ticks, and Hands carry slots), any items they are currently holding, and a <strong>Working</strong> toggle (<kbd>Enter</kbd> turns them on or off duty). If you have not unlocked any employees yet, the list reads <em>"No employees yet"</em>.</li>
+        <li><strong>On the shop floor:</strong> Employees appear in the <strong>Employees</strong> and <strong>Everything</strong> scanner categories, when walking across their cell, and when pressing <kbd>I</kbd> (which also reads their role and stats). You hear their name, what they are doing (<em>idle, going to storage, picking up stock, going to a shelf, restocking a shelf, returning to storage, putting leftovers back, going home</em>), and what items they are carrying.</li>
+        <li><strong>Live activity notices:</strong> The mod announces when an employee starts or resumes work, restocks a shelf (with quantity and item name), returns leftovers to storage, or heads home. Toggle these anytime with <strong>Employee activity</strong> in <kbd>F5</kbd>.</li>
       </ul>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
@@ -536,7 +537,7 @@
 
       <h3>Machines</h3>
       <ol>
-        <li>Open a machine with <kbd>Enter</kbd>. Its <strong>Recipe</strong> list opens focused on the active recipe and reads each recipe's cost per batch and full-day cost at maximum daily limit.</li>
+        <li>Open a machine with <kbd>Enter</kbd> to review its active recipe, batch cost, and full-day cost. Activate <strong>Change recipe</strong> to open the recipe list, which focuses the active recipe and reads each recipe's cost per batch and full-day cost at maximum daily limit.</li>
         <li>Adjust <strong>Daily limit</strong> with <kbd>Left</kbd>/<kbd>Right</kbd> (hold <kbd>Shift</kbd> for 10, or use the game's <strong>Minus 10</strong> and <strong>Plus 10</strong> buttons right below it). Exceeding the recipe cap plays the <em>Edge</em> cue and reads <em>"Daily limit reached"</em>.</li>
         <li>Transfer ingredients from storage into <strong>Input</strong>, and collect finished goods from <strong>Output</strong> back to storage with <kbd>Enter</kbd>.</li>
         <li>On the shop floor, a machine announces <em>"working"</em> while crafting plus its current input and output contents, and announces when production finishes.</li>
@@ -566,18 +567,18 @@
       <ul>
         <li><strong>Filters:</strong> Category combo box (<kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> cycles All products, Goods, each goods category, Buildings, each building category) and Search box.</li>
         <li><strong>Goods &amp; Buildings:</strong> Shows price, remaining stock (or <em>sold out</em>), and <em>asked for: N</em> if customers wanted that item today. Press <kbd>Right</kbd> or <kbd>Enter</kbd> to add 1 to basket (<kbd>Shift</kbd>+<kbd>Right</kbd> or <kbd>Shift</kbd>+<kbd>Enter</kbd> adds 10), <kbd>Left</kbd> to remove 1. Press <kbd>Ctrl</kbd>+<kbd>I</kbd> for customer retail price, profit per unit, compatible shelves, and which of your own shelves can hold it.</li>
-        <li><strong>Basket:</strong> Review or adjust items in your basket, read the total cost and remaining balance, then press <strong>Check out</strong>. Checking out with an empty basket plays the <em>Edge</em> cue and announces <em>"Your basket is empty."</em> without being cut off when the shop closes. Purchased goods go straight to your delivery truck and buildings go to your blueprints.</li>
+        <li><strong>Basket:</strong> Review or adjust items in your basket, read the total cost and remaining balance, then press <strong>Check out</strong>. Checking out with an empty basket plays the <em>Edge</em> cue and announces <em>"Your basket is empty."</em>; if you do not have enough money or stock runs out, the mod plays the <em>Error</em> cue and announces why. Purchased goods go straight to your delivery truck and buildings go to your blueprints.</li>
       </ul>
 
       <h3>Lottery Stand</h3>
       <ol>
-        <li>First, activate <strong>Scratch the hint card</strong> to reveal today's lucky hint digit(s).</li>
-        <li>Choose your ticket number using <kbd>Left</kbd>/<kbd>Right</kbd> (or the <strong>Minus 10</strong> / <strong>Plus 10</strong> buttons), or press the <strong>Random / Dice</strong> button to pick a number matching the hint (if all hint-matching numbers are already bought, the mod announces that none are left).</li>
-        <li>Press <strong>Buy</strong> to add tickets to your ticket list, then press <strong>Check / Draw</strong>. The mod announces <em>"Drawing the winning number..."</em> while the draw plays and reads the winning number and prize result once ready.</li>
+        <li>First, activate <strong>Scratch the hint card</strong> to reveal today's hint (whether the winning number is greater than or less than a given number).</li>
+        <li>Choose your ticket number using <kbd>Left</kbd>/<kbd>Right</kbd> (or the <strong>Minus 10</strong> / <strong>Plus 10</strong> buttons), or press the <strong>Random</strong> button to pick a number matching the hint (if all hint-matching numbers are already bought, the mod announces that none are left).</li>
+        <li>Press <strong>Buy</strong> to add tickets to your ticket list, then press <strong>Check</strong>. The mod announces <em>"Drawing the winning number..."</em> while the draw plays and reads the winning number and prize result once ready.</li>
       </ol>
 
       <h3>Vehicle Shop</h3>
-      <p>Lists available vehicles (e.g., Walking, Bicycle, Motorcycle, Car, etc.) with their travel-point bonuses, prices, owned/equipped status, and purchase/equip buttons.</p>
+      <p>Shows your current vehicle and travel points, the next available upgrade vehicle and its travel points (or a message if you already own the best vehicle), the <strong>Upgrade</strong> button with its price, your current money, and <strong>Close</strong>.</p>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
 
@@ -719,11 +720,11 @@
           <tr><th scope="row">Menu sounds</th><td>On</td><td>Short move, wrap, and edge sounds in menus.</td></tr>
           <tr><th scope="row">Overall sound cue volume</th><td>60%</td><td>Master volume for mod cues (0%–100%).</td></tr>
           <tr><th scope="row">Volume of each sound cue</th><td>100% each</td><td>Separate section allowing individual adjustment of all 16 cues.</td></tr>
+          <tr><th scope="row">Wrap around at the ends of lists</th><td>On</td><td>Wraps past list/category/choice ends with Wrap cue instead of stopping at Edge.</td></tr>
+          <tr><th scope="row">Skip the logo intro and shorten the loading fade</th><td>On</td><td>Jumps straight to the Main Menu and speeds up loading fades.</td></tr>
           <tr><th scope="row">Camera follows the shop cursor</th><td>On</td><td>Centers the camera on your floor cursor so arrow keys move the cursor instead of panning the camera.</td></tr>
           <tr><th scope="row">Controller support</th><td>On</td><td>Enables XInput / Steam Input controller navigation.</td></tr>
           <tr><th scope="row">Controller vibration</th><td>On</td><td>Short rumble feedback on errors and blocked placement.</td></tr>
-          <tr><th scope="row">Wrap around at the ends of lists</th><td>On</td><td>Wraps past list/category/choice ends with Wrap cue instead of stopping at Edge.</td></tr>
-          <tr><th scope="row">Skip the logo intro and shorten the loading fade</th><td>On</td><td>Jumps straight to the Main Menu and speeds up loading fades.</td></tr>
           <tr><th scope="row">Reset all settings to defaults</th><td>Action</td><td>Press <kbd>Enter</kbd> twice within 5 seconds to reset all user settings to defaults.</td></tr>
         </tbody>
       </table>
@@ -735,7 +736,7 @@
       <p>The mod unlocks all 5 built-in game languages (English, Thai, Japanese, Indonesian, and Traditional Chinese) and ships complete game text translations for Japanese, Indonesian, and Traditional Chinese plus Thai spelling fixes (so screen readers pronounce words accurately). Language names are always spoken alongside their English name (e.g., <em>"ไทย, Thai"</em>) so you never get stuck in an unfamiliar language. When a later game version rewrites a line, the mod leaves its old translation of that line out and speaks the game's own text.</p>
       <p>To translate the mod or game into any other language (or override specific lines in a built-in language), edit plain UTF-8 files in:</p>
       <pre><code>&lt;game folder&gt;\BepInEx\plugins\HometownStoreAccess\lang\</code></pre>
-      <p>The mod automatically generates <code>template.mod.txt</code> (~850 mod messages) and <code>template.game.txt</code> (~3,700 game lines) on first launch. Copy either file to <code>&lt;code&gt;.mod.txt</code> or <code>&lt;code&gt;.game.txt</code> (for example <code>es.mod.txt</code>), save as UTF-8, and the mod reloads changes live within 2 seconds (<em>"Translations reloaded."</em>) without restarting the game. See <code>docs/TRANSLATING.md</code> for full rules.</p>
+      <p>The mod automatically generates <code>template.mod.txt</code> (~850 mod messages) and <code>template.game.txt</code> (~3,700 game lines) on first launch. Copy either file to <code>&lt;code&gt;.mod.txt</code> or <code>&lt;code&gt;.game.txt</code> (for example <code>es.mod.txt</code>), save as UTF-8, and the mod reloads changes live within about 3 seconds (<em>"Translations reloaded."</em>) without restarting the game. See <code>BepInEx\plugins\HometownStoreAccess\lang\README.txt</code> (or <code>docs/TRANSLATING.md</code> in the repository) for full rules.</p>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
 
@@ -755,7 +756,7 @@
   </main>
 
   <footer>
-    <p>Hometown Store Access v1.5.5 Manual (English) &middot; <a href="manual-th.html" hreflang="th" lang="th">อ่านคู่มือภาษาไทย (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
+    <p>Hometown Store Access v1.5.6 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
   </footer>
 </body>
 </html>

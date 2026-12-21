@@ -76,9 +76,8 @@ namespace HometownStoreAccess.Installer
             bool mod = File.Exists(Path.Combine(pluginDir, "HometownStoreAccess.dll"));
             status.State = mod && bepinex ? InstallState.Installed : bepinex ? InstallState.BepInExOnly : InstallState.NotInstalled;
             Dictionary<string, string> record = ReadRecord(pluginDir);
-            // The version of the DLL the game loads: the record and version.txt only say what an installer
-            // wrote last, and a mod copied in by hand (or a newer build) leaves them behind.
-            if (mod)
+            // The version of the DLL the game loads: only when both BepInEx and the mod DLL are installed.
+            if (status.State == InstallState.Installed)
             {
                 status.InstalledVersion = DllVersion(Path.Combine(pluginDir, "HometownStoreAccess.dll"));
                 if (status.InstalledVersion == null && record.TryGetValue("version", out string v) && v != "unknown") status.InstalledVersion = v;
@@ -116,14 +115,24 @@ namespace HometownStoreAccess.Installer
             return v.Length > 0 && v != "0.0.0" && v != "0.0.0.0" ? v : null;
         }
 
-        /// <summary>Plugin files or folders under BepInEx/plugins that do not belong to this mod.</summary>
+        /// <summary>Plugin or patcher files/folders under BepInEx that do not belong to this mod.</summary>
         public static IEnumerable<string> OtherPlugins(string gameDir)
         {
             string plugins = Path.Combine(gameDir, "BepInEx", "plugins");
-            if (!Directory.Exists(plugins)) yield break;
-            foreach (string entry in Directory.EnumerateFileSystemEntries(plugins))
+            if (Directory.Exists(plugins))
             {
-                if (!string.Equals(Path.GetFileName(entry), "HometownStoreAccess", StringComparison.OrdinalIgnoreCase)) yield return entry;
+                foreach (string entry in Directory.EnumerateFileSystemEntries(plugins))
+                {
+                    if (!string.Equals(Path.GetFileName(entry), "HometownStoreAccess", StringComparison.OrdinalIgnoreCase)) yield return entry;
+                }
+            }
+            string patchers = Path.Combine(gameDir, "BepInEx", "patchers");
+            if (Directory.Exists(patchers))
+            {
+                foreach (string entry in Directory.EnumerateFileSystemEntries(patchers))
+                {
+                    yield return entry;
+                }
             }
         }
 
@@ -293,11 +302,13 @@ namespace HometownStoreAccess.Installer
             return name.EndsWith(".mod.txt", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".game.txt", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Deletes a file; false when another program has it open.</summary>
+        /// <summary>Deletes a file (clearing ReadOnly first); false when another program has it open.</summary>
         private static bool TryDelete(string file)
         {
             try
             {
+                FileAttributes attr = File.GetAttributes(file);
+                if ((attr & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, attr & ~FileAttributes.ReadOnly);
                 File.Delete(file);
                 return true;
             }

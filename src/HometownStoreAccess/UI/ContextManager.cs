@@ -227,8 +227,8 @@ namespace HometownStoreAccess.UI
                 try { active = c.IsActive(); }
                 catch (NullReferenceException e)
                 {
-                    // The game has not made this screen's objects yet.
-                    Log.Debug("IsActive " + c.Id + " threw " + e.Message);
+                    // The game may not have created a screen's objects yet, or a game update may have broken IsActive().
+                    Health.Failed("Screen " + c.Id, e);
                     active = false;
                 }
                 catch (Exception e)
@@ -429,7 +429,7 @@ namespace HometownStoreAccess.UI
             else if (ModInput.Down(KeyCode.PageUp)) MoveGroup(-1);
             else if (ModInput.Down(KeyCode.LeftArrow)) AdjustOrMove(-1, shift);
             else if (ModInput.Down(KeyCode.RightArrow)) AdjustOrMove(1, shift);
-            else if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || (!Current.ReservesSpace && ModInput.Down(KeyCode.Space) && !Game.TutorialBox.TakesSpace))
+            else if (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || (!Current.ReservesSpace && ModInput.Down(KeyCode.Space) && !Game.TutorialBox.TakesSpace(Current)))
             {
                 Activate(shift, ctrl);
             }
@@ -540,6 +540,7 @@ namespace HometownStoreAccess.UI
                 return;
             }
             bool handled;
+            bool wasEnabled = f.Enabled;
             int mark = AudioCues.GameSoundMark;
             try
             {
@@ -568,7 +569,8 @@ namespace HometownStoreAccess.UI
             }
             // A sound cue item plays only its own cue, as Left and Right do on a volume.
             // A game button with its own click or close sound: that sound is the only one heard.
-            if (!f.PlaysOwnSound) AudioCues.PlayUnlessGame(Cue.Activate, mark);
+            // Disabled controls play Error rather than Activate so the player hears why nothing happened.
+            if (!f.PlaysOwnSound) AudioCues.PlayUnlessGame(wasEnabled ? Cue.Activate : Cue.Error, mark);
             AnnounceFocusIfChanged();
         }
 

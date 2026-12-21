@@ -3,11 +3,11 @@ using HometownStoreAccess.Contexts;
 
 namespace HometownStoreAccess.Patches
 {
-    /// <summary>Stops the game's own keyboard handling while the mod has consumed the key (help overlay, Escape).</summary>
+    /// <summary>Stops the game's own keyboard handling while the mod has consumed the key (help overlay, Escape) or a text box is being edited.</summary>
     [HarmonyPatch(typeof(GameControl), "Update")]
     internal static class GameControlUpdateGuard
     {
-        private static bool Prefix() => !InputGuard.BlockGame;
+        private static bool Prefix() => !InputGuard.BlockGame && !UI.TextEntry.Active;
     }
 
     [HarmonyPatch(typeof(MainMenuControl), "Update")]
@@ -22,14 +22,31 @@ namespace HometownStoreAccess.Patches
         private static bool Prefix() => !InputGuard.BlockGame;
     }
 
+    /// <summary>Stops 1-4 speed keys and pauses the shop clock while the mod's key list / settings or a text box is open.</summary>
+    [HarmonyPatch(typeof(TimeControl), "IsHaveToStopTime")]
+    internal static class TimeControlPauseGuard
+    {
+        private static void Postfix(ref bool __result)
+        {
+            if (!__result && (InputGuard.BlockGame || UI.TextEntry.Active)) __result = true;
+        }
+    }
+
+    /// <summary>Stops F3 from hiding the HUD behind the mod's key list / settings or while editing text.</summary>
+    [HarmonyPatch(typeof(HideUI), "Update")]
+    internal static class HideUIUpdateGuard
+    {
+        private static bool Prefix() => !InputGuard.BlockGame && !UI.TextEntry.Active;
+    }
+
     /// <summary>
     /// CongratulationPanel.Update dismisses the reward popup on raw Space, bypassing CongratulationContext's
-    /// unread-reward guard. CongratulationContext handles both Enter and Space through Continue() instead.
+    /// unread-reward guard. Block Space (and overlay input) while preserving the visual bobbing arrow and mouse clicks.
     /// </summary>
     [HarmonyPatch(typeof(CongratulationPanel), "Update")]
     internal static class CongratulationUpdateGuard
     {
-        private static bool Prefix() => false;
+        private static bool Prefix() => !InputGuard.BlockGame && !GameInput.SkipDown;
     }
 
     /// <summary>

@@ -91,6 +91,21 @@ namespace HometownStoreAccess.Contexts
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
         public override string Title() => Panel != null && Panel.showEmployeePage ? Loc.Get("ctx_employees") : Loc.Get("label_customers");
 
+        public override bool HandleInput()
+        {
+            if (Input.ModInput.Down(KeyCode.Escape))
+            {
+                TutorialManager t = SceneCache.Get<TutorialManager>();
+                if (t != null && t.IsTutorial5Complete && !t.IsTutorial5halfComplete && !t.IsInstructionShown())
+                {
+                    InputGuard.HoldUntilReleased(KeyCode.Escape);
+                    SpeechService.Say(Hints.Add(Loc.Get("not_available_now"), "tg_next"), true);
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public override void Build(List<NavItem> items)
         {
             CustomerPanel p = Panel;
@@ -476,7 +491,7 @@ namespace HometownStoreAccess.Contexts
         public override bool HandleInput()
         {
             // The game does not close this list on Escape (it opens the pause menu instead).
-            if (HometownStoreAccess.Input.KeyboardState.GetKeyDown(KeyCode.Escape) && CloseOpen()) return true;
+            if (Input.ModInput.Down(KeyCode.Escape) && CloseOpen()) return true;
             return _filter.HandleKeys();
         }
 
@@ -516,7 +531,7 @@ namespace HometownStoreAccess.Contexts
             ResourceManager rm = ResourceManager.Instance;
             Dictionary<Item, int> storage = rm.AllResourceInStorage();
             Dictionary<Item, int> shelves = rm.AllResourceOnSelf();
-            // Since game 1.7.12 the list also counts the goods the delivery truck holds.
+            // Since game 0.7.12 the list also counts the goods the delivery truck holds.
             Dictionary<Item, int> delivery = rm.delivery != null ? rm.delivery.SummaryItemDictionary() : new Dictionary<Item, int>();
             int Amount(Dictionary<Item, int> d, Item i) => d.TryGetValue(i, out int n) ? n : 0;
             var all = storage.Keys.Union(shelves.Keys).Union(delivery.Keys)

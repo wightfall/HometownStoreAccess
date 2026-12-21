@@ -10,7 +10,7 @@ Product_Name/Washing Powder = ผงซักฟอก
 Product_Description/[Manufacture] Ice Maker = อยากได้น้ำแข็งเย็นแค่ไหน เครื่องนี้จัดให้!
 Shelf_Description/[Manufacture] Ice Maker = อยากได้น้ำแข็งเย็นแค่ไหน เครื่องนี้จัดให้!
 Dialog_Name/Event_Grandma_Reveal_Locations_15 = ยายสมศรี
-ConfirmAndNotify/Warning: All items in Delivery Storage = คำเตือน: สินค้าทั้งหมดในรถจัดส่งสินค้า จะถูกขายทันทีในราคา {v1} บาท \nหมายเหตุ: รถจัดส่งสินค้าอยู่หน้าร้าน
+ConfirmAndNotify/Warning: All items in Delivery Storage = คำเตือน: สินค้าทั้งหมดในรถจัดส่งสินค้า จะถูกขายทันทีในราคา {v1} บาท\nหมายเหตุ: รถจัดส่งสินค้าอยู่หน้าร้าน
 # A vowel sign or tone mark typed twice, and the Thug's name (found in 1.4.5).
 BuildingPanel/storage = ที่เก็บของ
 Customer_Description/Student = เด็กนักเรียนตั้งใจเรียน
@@ -26,7 +26,7 @@ Customer_Name/Thug = อันธพาล
 Dialog_Description/Event_Grandma_Reveal_Locations_15 = เออ ๆ ไปได้ละ ข้าจะตำน้ำพริก
 Dialog_Description/Event_Tutorial_Visit_SurplusMaket_5 = ไอ้ตลาดที่เราจะไปกันเนี่ยมันเป็นตลาดของเหลือสต็อก มันจะมีของขายไม่ซ้ำทุกวัน
 Customer_Description/[2] Otaku = กลุ่มคน "แห่งวัฒนธรรม"
-# Found in 1.5.0 (game 1.7.12): the new storage list, a misread word (ฎ for ฏ), misspellings, an abbreviation, doubled marks.
+# Found in 1.5.0 (game 0.7.12): the new storage list, a misread word (ฎ for ฏ), misspellings, an abbreviation, doubled marks.
 StorageSummary/DeliveryHeader = ของมาส่ง: {v1} ({v2} ประเภท)
 Dialog_Response_Name/Response_DontHelpFindDog = ปฏิเสธ
 Product_Name/Police Station = สถานีตำรวจ

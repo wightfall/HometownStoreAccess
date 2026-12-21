@@ -33,8 +33,12 @@ namespace HometownStoreAccess.Tests
             return files;
         }
 
-        /// <summary>The file without comments, so a comment may name what the code must not use.</summary>
-        private static string Code(string file) => Regex.Replace(File.ReadAllText(file), @"//[^\r\n]*|/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        /// <summary>The file without comments (preserving string literals so URLs like "https://" stay intact).</summary>
+        private static string Code(string file) => Regex.Replace(
+            File.ReadAllText(file),
+            @"@""(?:""""|[^""])*""|""(?:\\.|[^""\\])*""|//[^\r\n]*|/\*.*?\*/",
+            m => m.Value.StartsWith("\"") || m.Value.StartsWith("@\"") ? m.Value : string.Empty,
+            RegexOptions.Singleline);
 
         private static readonly Regex OldInput = new Regex(
             @"(?<![\w.])(?:UnityEngine\.)?Input\.(?:GetKey\w*|GetMouse\w*|GetAxis\w*|GetButton\w*|GetJoystick\w*|GetTouch\w*|any\w+|input\w+|mouse\w+|touch\w*|compositionString|imeCompositionMode)\b");
@@ -184,6 +188,34 @@ namespace HometownStoreAccess.Tests
                 Assert.False(w.Due(t));
             }
         }
+
+        [Fact]
+        public void HandlesNullKeyAndBoundaryTimings()
+        {
+            var w = new FailureWatch();
+            Assert.False(w.Due(0));
+            Assert.True(w.Failed(null, 0));
+            for (double t = 1; t < FailureWatch.SayAfterSeconds; t += 1)
+            {
+                Assert.False(w.Failed(null, t));
+                Assert.False(w.Due(t));
+            }
+            Assert.False(w.Failed(null, FailureWatch.SayAfterSeconds));
+            Assert.True(w.Due(FailureWatch.SayAfterSeconds));
+            Assert.False(w.TellNow());
+        }
+
+        [Fact]
+        public void StaleStreakResetsAfterGapAndEvictsWhenFull()
+        {
+            var w = new FailureWatch();
+            w.Failed("x", 0);
+            w.Failed("x", 1);
+            w.Failed("x", 2);
+            // Quiet for longer than GapSeconds resets the streak.
+            Assert.False(w.Due(2 + FailureWatch.GapSeconds + 0.1));
+            for (int i = 0; i < 400; i++) Assert.True(w.Failed("k" + i, i * 2));
+        }
     }
 
     public class SpeechTimeTests
@@ -201,6 +233,8 @@ namespace HometownStoreAccess.Tests
         [InlineData("ยินดีต้อนรับกลับบ้านนะหลาน ร้านรอหลานอยู่", 2, 5)]
         [InlineData("おかえりなさい。お店があなたを待っていましたよ。", 2.5, 6)]
         [InlineData("歡迎回來，孩子。商店一直在等你。", 2, 5)]
+        [InlineData("안녕하세요. 가게에 다시 오신 것을 환영합니다.", 2, 6)]
+        [InlineData("㐀㐁㐂㐃㐄㐅㐆㐇㐈㐉㐊㐋㐌㐍㐎㐏", 1.5, 6)]
         public void ALineTakesSomeSeconds(string line, double least, double most) => Assert.InRange(SpeechTime.Seconds(line), least, most);
 
         [Fact]

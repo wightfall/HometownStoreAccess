@@ -325,6 +325,7 @@ namespace HometownStoreAccess.Game
             Employee id = e.EmployeeID;
             return TextCleaner.Join(". ",
                 Name(id),
+                FixedText.TranslateEmployeeRole(id.role.ToString()),
                 Description(id),
                 EmployeeStateText(e),
                 EmployeeHandText(e),

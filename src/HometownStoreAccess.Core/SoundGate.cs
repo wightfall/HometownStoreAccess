@@ -66,24 +66,25 @@ namespace HometownStoreAccess.Core
         /// </summary>
         public void Tick(int frame, bool holding, List<KeyValuePair<TCue, float>> due)
         {
-            for (int i = _waiting.Count - 1; i >= 0; i--)
+            int write = 0;
+            for (int i = 0; i < _waiting.Count; i++)
             {
                 Waiting w = _waiting[i];
-                if (w.Mark != Mark)
-                {
-                    _waiting.RemoveAt(i);
-                    continue;
-                }
+                if (w.Mark != Mark) continue;
                 if (holding)
                 {
                     w.Frame = frame;
-                    _waiting[i] = w;
+                    _waiting[write++] = w;
                     continue;
                 }
-                if (frame - w.Frame < WaitFrames) continue;
-                _waiting.RemoveAt(i);
+                if (frame - w.Frame < WaitFrames)
+                {
+                    _waiting[write++] = w;
+                    continue;
+                }
                 due.Add(new KeyValuePair<TCue, float>(w.Cue, w.Pan));
             }
+            if (write < _waiting.Count) _waiting.RemoveRange(write, _waiting.Count - write);
         }
 
         public void Clear() => _waiting.Clear();

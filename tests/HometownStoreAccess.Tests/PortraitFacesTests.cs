@@ -9,6 +9,15 @@ namespace HometownStoreAccess.Tests
         [Theory]
         [InlineData("Portrait_Collegian_Smile", "Collegian", "Smile")]
         [InlineData("Portrait_Otaku_Better_ ThinGlasse", "Otaku", "Better_ ThinGlasse")]
+        [InlineData("Portrait_Otaku_Better_ ThickGlasse", "Otaku", "Better_ ThickGlasse")]
+        [InlineData("Portrait_Somsee_Laugh", "Somsee", "Laugh")]
+        [InlineData("Portrait_Somsee_Glasses", "Somsee", "Glasses")]
+        [InlineData("Portrait_Somsee_old", "Somsee", "old")]
+        [InlineData("Portrait_Somsee_Points", "Somsee", "Points")]
+        [InlineData("Portrait_HomelessNoDog", "Homeless", "NoDog")]
+        [InlineData("Portrait_KidProcessed", "Kid", "Processed")]
+        [InlineData("Portrait_Monkey 1", "Monkey", "1")]
+        [InlineData("Portrait_MonkU", "Monk", "U")]
         [InlineData("Portrait_Kid", "Kid", "")]
         [InlineData("Portrait_Head Villager", "Head Villager", "")]
         [InlineData("Portrait _Placeholder", "Placeholder", "")]
@@ -22,10 +31,18 @@ namespace HometownStoreAccess.Tests
         [Fact]
         public void TheSameCharacterWithAnotherPictureIsANewFace()
         {
-            // The demo's own changes: the college student, and the otaku's makeover and back.
+            // The demo's own changes: the college student, the otaku's makeover, and 0.8.1 Somsee variants.
             Assert.Equal("face_surprised", PortraitFaces.ChangeKey("Portrait_Collegian_Smile", "Portrait_Collegian_Surprised"));
             Assert.Equal("face_smile", PortraitFaces.ChangeKey("Portrait_Collegian_Surprised", "Portrait_Collegian_Smile"));
             Assert.Equal("face_better_glasses", PortraitFaces.ChangeKey("Portrait_Otaku", "Portrait_Otaku_Better_ ThinGlasse"));
+            Assert.Equal("face_better_thick_glasses", PortraitFaces.ChangeKey("Portrait_Otaku", "Portrait_Otaku_Better_ ThickGlasse"));
+            Assert.Equal("face_laugh", PortraitFaces.ChangeKey("Portrait_Somsee", "Portrait_Somsee_Laugh"));
+            Assert.Equal("face_glasses", PortraitFaces.ChangeKey("Portrait_Somsee", "Portrait_Somsee_Glasses"));
+            Assert.Equal("face_old", PortraitFaces.ChangeKey("Portrait_Somsee", "Portrait_Somsee_old"));
+            Assert.Equal("face_points", PortraitFaces.ChangeKey("Portrait_Somsee", "Portrait_Somsee_Points"));
+            Assert.Equal("face_possessed", PortraitFaces.ChangeKey(null, "Portrait_KidProcessed"));
+            Assert.Equal("face_possessed", PortraitFaces.ChangeKey("Portrait_Kid", "Portrait_KidProcessed"));
+            Assert.Null(PortraitFaces.ChangeKey(null, "Portrait_HomelessNoDog"));
             Assert.Equal("face_usual", PortraitFaces.ChangeKey("Portrait_Otaku_Better_ ThinGlasse", "Portrait_Otaku"));
             // A variant the mod has no words for.
             Assert.Equal("face_changed", PortraitFaces.ChangeKey("Portrait_Monk", "Portrait_Monk_Angry"));
@@ -120,7 +137,13 @@ namespace HometownStoreAccess.Tests
             var here = new PortraitNames();
             here.LearnLine("Brother Kanit", "kanit");
             Assert.Equal("Uncle Kanit", all.NameOf("kanit"));
-            Assert.Equal("Brother Kanit", here.NameOf("kanit", all.IsGeneric));
+            Assert.Equal("Brother Kanit", here.NameOf("kanit", all.IsGeneric, all.NameOf("kanit")));
+            // A local tie breaks in favor of the character's global name (e.g. possessed kid scene).
+            var tie = new PortraitNames();
+            tie.LearnLine("Shaman", "kid");
+            tie.LearnLine("Naughty Kid", "kid");
+            tie.LearnLine("Ghost", "kid");
+            Assert.Equal("Naughty Kid", tie.NameOf("kid", _ => false, "Naughty Kid"));
             Assert.True(here.HasHeard("kanit", "Brother Kanit"));
             Assert.False(here.HasHeard("kanit", "Uncle Kanit"));
         }
@@ -149,7 +172,13 @@ namespace HometownStoreAccess.Tests
         [Fact]
         public void EveryTextItCanSayExistsInEveryLanguage()
         {
-            string[] keys = { "face_smile", "face_surprised", "face_calm", "face_better_glasses", "face_usual", "face_changed", "story_picture", "face_of", "set_pictures", "face_shake", "set_shaking", "face_appears", "character_number", "face_leave", "face_leave_many" };
+            string[] keys =
+            {
+                "face_smile", "face_surprised", "face_calm", "face_better_glasses", "face_better_thick_glasses",
+                "face_laugh", "face_glasses", "face_old", "face_points", "face_possessed",
+                "face_usual", "face_changed", "story_picture", "face_of", "set_pictures", "face_shake", "set_shaking",
+                "face_appears", "character_number", "face_leave", "face_leave_many",
+            };
             foreach (string lang in Loc.SupportedLanguages)
             {
                 Loc.SetLanguage(lang);

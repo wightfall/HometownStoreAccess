@@ -61,7 +61,7 @@ namespace HometownStoreAccess.Core
             ["CheckOut"] = "fixed_checkout",
             ["Press 'Shift' to add 10"] = "fixed_shift_10",
             ["Customer Group"] = "fixed_customer_group",
-            // The Customers panel's employee page (game 1.7.12).
+            // The Customers panel's employee page (game 0.7.12).
             ["Employees"] = "fixed_employees",
             ["No employees yet"] = "fixed_no_employees",
             ["Holding"] = "fixed_holding",
@@ -129,6 +129,19 @@ namespace HometownStoreAccess.Core
         private static readonly Regex EmployeeStats = new Regex(@"^(.+?)\s+Walk\s+(\S+)\s+\u2022\s+Run\s+(\S+)\s+\u2022\s+Work\s+(\d+)\s+tick\s+\u2022\s+Hands\s+(\d+)$", RegexOptions.Compiled);
         private const string EmployeeStatsKey = "emp_stats";
 
+        private static readonly Dictionary<string, string> EmployeeRoles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Restocker"] = "emp_role_restocker",
+        };
+
+        /// <summary>Translates an employee role name (such as "Restocker") into the mod's language.</summary>
+        public static string TranslateEmployeeRole(string role)
+        {
+            if (string.IsNullOrEmpty(role)) return string.Empty;
+            string trimmed = role.Trim();
+            return EmployeeRoles.TryGetValue(trimmed, out string key) ? Loc.Get(key) : trimmed;
+        }
+
         // Credits: "Yotsaphat Lapharotkit [Director, Game Designer, Programmer]".
         private static readonly Regex CreditRoles = new Regex(@"^(.+?) \[([A-Za-z ,\-]+)\]$", RegexOptions.Compiled);
         private static readonly Dictionary<string, string> Roles = new Dictionary<string, string>
@@ -183,6 +196,7 @@ namespace HometownStoreAccess.Core
                 yield return UpkeepKey;
                 yield return NoSpaceKey;
                 yield return EmployeeStatsKey;
+                foreach (string k in EmployeeRoles.Values) yield return k;
                 foreach (string k in Roles.Values) yield return k;
             }
         }
@@ -206,7 +220,7 @@ namespace HometownStoreAccess.Core
                 Match emp = EmployeeStats.Match(text);
                 if (emp.Success)
                 {
-                    return emp.Groups[1].Value + ", " + Loc.Get(EmployeeStatsKey, emp.Groups[2].Value, emp.Groups[3].Value, emp.Groups[4].Value, emp.Groups[5].Value);
+                    return TranslateEmployeeRole(emp.Groups[1].Value) + ", " + Loc.Get(EmployeeStatsKey, emp.Groups[2].Value, emp.Groups[3].Value, emp.Groups[4].Value, emp.Groups[5].Value);
                 }
             }
             Match noSpace = text[0] == 'N' ? NoSpace.Match(text) : Match.Empty;

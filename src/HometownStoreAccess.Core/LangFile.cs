@@ -26,27 +26,51 @@ namespace HometownStoreAccess.Core
         {
             var f = new LangFile();
             if (string.IsNullOrEmpty(text)) return f;
-            string[] lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-            for (int i = 0; i < lines.Length; i++)
+            int lineNum = 0;
+            int pos = 0;
+            int len = text.Length;
+            while (pos <= len)
             {
-                string line = lines[i].Trim();
-                if (i == 0 && line.Length > 0 && line[0] == '\uFEFF') line = line.Substring(1).Trim();
-                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
-                int eq = line.IndexOf('=');
-                if (eq <= 0)
-                {
-                    f.Errors.Add("line " + (i + 1) + ": missing '='");
-                    continue;
-                }
-                string key = line.Substring(0, eq).Trim();
-                string value = Unescape(line.Substring(eq + 1).Trim());
-                if (key.StartsWith("@", StringComparison.Ordinal)) f.Settings[key.Substring(1)] = value;
-                else if (value.Length > 0) f.Entries[key] = value;
+                int end = pos;
+                while (end < len && text[end] != '\n' && text[end] != '\r') end++;
+                ParseLine(f, text, pos, end - pos, ++lineNum);
+                if (end >= len) break;
+                if (text[end] == '\r' && end + 1 < len && text[end + 1] == '\n') pos = end + 2;
+                else pos = end + 1;
             }
             return f;
         }
 
-        public static string Unescape(string s) => s.Replace("\\n", "\n").Replace("\\t", "\t");
+        private static void ParseLine(LangFile f, string src, int start, int count, int lineNum)
+        {
+            int s = start;
+            int e = start + count;
+            if (lineNum == 1 && s < e && src[s] == '\uFEFF') s++;
+            while (s < e && char.IsWhiteSpace(src[s])) s++;
+            while (e > s && char.IsWhiteSpace(src[e - 1])) e--;
+            if (s >= e || src[s] == '#') return;
+            int eq = src.IndexOf('=', s, e - s);
+            if (eq <= s)
+            {
+                f.Errors.Add("line " + lineNum + ": missing '='");
+                return;
+            }
+            int ks = s, ke = eq;
+            while (ke > ks && char.IsWhiteSpace(src[ke - 1])) ke--;
+            int vs = eq + 1, ve = e;
+            while (vs < ve && char.IsWhiteSpace(src[vs])) vs++;
+            string key = src.Substring(ks, ke - ks);
+            string value = Unescape(src.Substring(vs, ve - vs));
+            if (key.Length > 0 && key[0] == '@') f.Settings[key.Substring(1)] = value;
+            else if (value.Length > 0) f.Entries[key] = value;
+        }
+
+        public static string Unescape(string s)
+        {
+            if (string.IsNullOrEmpty(s) || s.IndexOf('\\') < 0) return s ?? string.Empty;
+            return s.Replace("\\n", "\n").Replace("\\t", "\t");
+        }
+
         public static string Escape(string s) => (s ?? string.Empty).Replace("\r", string.Empty).Replace("\n", "\\n").Replace("\t", "\\t");
 
         /// <summary>A template listing every key with the English text as a comment and an empty value.</summary>
@@ -97,16 +121,24 @@ namespace HometownStoreAccess.Core
 
         public static LangFile Load(string path)
         {
+            var f = new LangFile();
             try
             {
-                return Parse(File.ReadAllText(path, Encoding.UTF8));
+                using (var reader = new StreamReader(path, Encoding.UTF8))
+                {
+                    int lineNum = 0;
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        ParseLine(f, line, 0, line.Length, ++lineNum);
+                    }
+                }
             }
             catch (IOException e)
             {
-                var f = new LangFile();
                 f.Errors.Add(e.Message);
-                return f;
             }
+            return f;
         }
     }
 }

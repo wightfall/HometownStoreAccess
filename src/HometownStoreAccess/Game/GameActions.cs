@@ -64,6 +64,13 @@ namespace HometownStoreAccess.Game
         public static bool StartPlacing(Building building)
         {
             if (building == null || PopupOpen) return false;
+            TutorialManager tut = SceneCache.Get<TutorialManager>();
+            if (tut != null && tut.IsBuildLockedByNote)
+            {
+                SpeechService.Say(Loc.Get("tutorial_finish_note_first"), true);
+                AudioCues.Play(Cue.Error);
+                return false;
+            }
             GameControl.Instance.ChangeMode(GameplayMode.BuildMode);
             BuildingSystem.Instance.CreateBuilding(building);
             BuildingObject temp = BuildingSystem.Instance.currentTempBuilding;
@@ -215,7 +222,7 @@ namespace HometownStoreAccess.Game
                 case GameplayMode.BuildMode:
                     if (bs.currentTempBuilding != null)
                     {
-                        bs.AddBlueprint(bs.currentTempBuilding.ID);
+                        bs.AddBlueprint(bs.currentTempBuilding.ID, 1, false);
                         Object.Destroy(bs.currentTempBuilding.gameObject);
                         bs.currentTempBuilding = null;
                         bs.Refresh();

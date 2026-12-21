@@ -28,7 +28,7 @@ namespace HometownStoreAccess.Contexts
                     TravelPointWarningPanel w = UIPanelManager.Instance?._travelPointWarningPanel;
                     return w == null ? null : new[] { w.confirmButton, w.cancelButton };
                 },
-                b => b == UIPanelManager.Instance._travelPointWarningPanel.cancelButton ? Loc.Get("label_cancel") : null));
+                b => b == UIPanelManager.Instance?._travelPointWarningPanel?.cancelButton ? Loc.Get("label_cancel") : null));
             m.Register(() => new PopupContext("notify", 99, "ctx_notice",
                 () => UIPanelManager.Instance?._notiflyPanel?.gameObject,
                 () => UIPanelManager.Instance?._notiflyPanel?.messageText,

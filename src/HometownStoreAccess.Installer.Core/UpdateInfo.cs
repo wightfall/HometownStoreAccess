@@ -31,11 +31,16 @@ namespace HometownStoreAccess.Installer
         public const string Repository = "wightfall/HometownStoreAccess";
         public const string LatestApi = "https://api.github.com/repos/" + Repository + "/releases/latest";
         public const string TrustedDownloadPrefix = "https://github.com/" + Repository + "/releases/download/";
+        public const string TrustedPagePrefix = "https://github.com/" + Repository + "/";
         public const string InstallerAssetName = "HometownStoreAccessInstaller.exe";
 
         /// <summary>True when an update download URL points to this repository's GitHub releases.</summary>
         public static bool IsTrustedDownloadUrl(string url) =>
             !string.IsNullOrEmpty(url) && url.StartsWith(TrustedDownloadPrefix, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>True when a release page URL points to this repository on GitHub.</summary>
+        public static bool IsTrustedPageUrl(string url) =>
+            !string.IsNullOrEmpty(url) && url.StartsWith(TrustedPagePrefix, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Extracts tag, notes and the installer download link from the API JSON (no JSON library needed).</summary>
         public static ReleaseInfo Parse(string json)
@@ -43,12 +48,23 @@ namespace HometownStoreAccess.Installer
             if (string.IsNullOrEmpty(json)) return null;
             string tag = JsonString(json, "tag_name");
             if (tag == null) return null;
+            string pageUrl = null;
+            foreach (Match m in Regex.Matches(json, "\"html_url\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""))
+            {
+                string u = Unescape(m.Groups[1].Value);
+                if (u.StartsWith(TrustedPagePrefix + "releases/", StringComparison.OrdinalIgnoreCase))
+                {
+                    pageUrl = u;
+                    break;
+                }
+                if (pageUrl == null) pageUrl = u;
+            }
             var info = new ReleaseInfo
             {
                 Tag = tag,
                 Version = NormalizeVersion(tag),
                 Notes = JsonString(json, "body") ?? string.Empty,
-                PageUrl = JsonString(json, "html_url"),
+                PageUrl = pageUrl,
             };
             foreach (Match m in Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""))
             {
@@ -89,6 +105,10 @@ namespace HometownStoreAccess.Installer
                             sb.Append((char)code);
                             i += 4;
                         }
+                        else
+                        {
+                            sb.Append("\\u");
+                        }
                         break;
                     default: sb.Append(n); break;
                 }
@@ -110,12 +130,30 @@ namespace HometownStoreAccess.Installer
         /// <summary>-1, 0 or 1 as <paramref name="a"/> is lower, the same or higher; null when either is not a version.</summary>
         public static int? Compare(string a, string b)
         {
-            if (!TryParse(a, out Version va, out bool preA) || !TryParse(b, out Version vb, out bool preB)) return null;
+            if (!TryParse(a, out Version va, out string preA) || !TryParse(b, out Version vb, out string preB)) return null;
             int cmp = Normalize(va).CompareTo(Normalize(vb));
             if (cmp != 0) return Math.Sign(cmp);
-            // Final release (1.5.0) is newer than its pre-release (1.5.0-beta).
-            if (preA != preB) return preA ? -1 : 1;
+            // Final release (1.5.0) is newer than its pre-release (1.5.0-beta); compare prerelease identifiers naturally.
+            bool hasA = !string.IsNullOrEmpty(preA);
+            bool hasB = !string.IsNullOrEmpty(preB);
+            if (hasA != hasB) return hasA ? -1 : 1;
+            if (hasA) return ComparePrerelease(preA, preB);
             return 0;
+        }
+
+        private static int ComparePrerelease(string a, string b)
+        {
+            string[] pa = a.Split('.');
+            string[] pb = b.Split('.');
+            int n = Math.Min(pa.Length, pb.Length);
+            for (int i = 0; i < n; i++)
+            {
+                bool numA = int.TryParse(pa[i], out int ia);
+                bool numB = int.TryParse(pb[i], out int ib);
+                int c = numA && numB ? ia.CompareTo(ib) : string.Compare(pa[i], pb[i], StringComparison.OrdinalIgnoreCase);
+                if (c != 0) return Math.Sign(c);
+            }
+            return Math.Sign(pa.Length.CompareTo(pb.Length));
         }
 
         // 1.5 and 1.5.0 are the same version.
@@ -142,15 +180,17 @@ namespace HometownStoreAccess.Installer
 
         private static bool TryParse(string s, out Version v) => TryParse(s, out v, out _);
 
-        private static bool TryParse(string s, out Version v, out bool isPrerelease)
+        private static bool TryParse(string s, out Version v, out string prerelease)
         {
             v = null;
-            isPrerelease = false;
+            prerelease = null;
             string n = NormalizeVersion(s);
-            int dash = n.IndexOfAny(new[] { '-', '+', ' ' });
+            int plus = n.IndexOfAny(new[] { '+', ' ' });
+            if (plus >= 0) n = n.Substring(0, plus);
+            int dash = n.IndexOf('-');
             if (dash > 0)
             {
-                isPrerelease = n[dash] == '-';
+                prerelease = n.Substring(dash + 1);
                 n = n.Substring(0, dash);
             }
             if (n.Length == 0) return false;

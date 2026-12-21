@@ -49,9 +49,12 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.5."). Beside
-it, the read-only **What's new in version 1.5.5** box lists this version's release notes; when the
-installer updates an older version, it opens on that box instead.
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.6."). Beside
+it, the read-only **What's new in version 1.5.6** box lists this version's release notes; when the
+installer updates an older version, it opens on that box instead. You can also press **Open game
+folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Alt+B Browse, Alt+U
+Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
+folder, and Alt+S/G/R for the check boxes).
 
 The installer works offline, as the mod is built in. It installs BepInEx only when it is missing and
 never touches other BepInEx mods. It needs no administrator rights, as Steam lets every user write to
@@ -71,11 +74,12 @@ the installer says so: close that program and press Uninstall again.
 Command line, for scripts:
 
 ```
-HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:th] ["game folder"]
+HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:th] [/help] ["game folder"]
 ```
 
 `/launch` starts the game afterwards. `/gamelang` makes the game and mod use the `/lang` language.
-`/quiet` shows no message boxes. The exit code is 0 on success.
+`/quiet` shows no message boxes. `/help` or `/?` prints usage. The exit code is 0 on success (6 for
+invalid flags).
 
 ### By hand
 
@@ -215,6 +219,8 @@ Hold Ctrl while a list is open.
 | J | Current goal or tutorial step |
 | G | Everything in storage |
 | S | Shelves with empty slots, and the goods at hand for them |
+| F3 | Hide or show the game's HUD (announced when hidden or restored) |
+| Double-tap Alt | Toggle the game's "Always show info" overlay (announced as on or off) |
 
 S (the restock check) goes through the shelves with an empty slot, as the floor goes, and says what a
 sighted player sees at a glance: where each one stands, how many of its slots are empty, the goods of
@@ -228,7 +234,7 @@ game version 0.8.1 an event can change it too). It is
 only a picture on the screen, so the mod says when it starts, changes or stops ("Weather: heavy
 rain"), and T says it at any time. A save that loads with rain or fog says it too; clear weather
 is said only when it follows rain or fog. To keep quiet about it, turn off **Weather (rain and fog)**
-in the mod settings (T still says it). The developers' devlog for version 1.7.12 calls the weather
+in the mod settings (T still says it). The developers' devlog for version 0.7.12 calls the weather
 "still in testing".
 
 While the shop is open, the screen's word for the time of day changes with its picture and the sky:
@@ -489,8 +495,8 @@ keyboard. Steps of ten (Shift with Left and Right) are the game's own Minus 10 a
 listed below the lottery number and a machine's daily limit; in a shop with two floors, up and down
 (the scanner) also take you to the other row.
 
-The buttons with a second action on hold (X, Y, LB, RB and the right stick click) act when you let
-go of them. Holding X a little too long on something without a third action plays the edge sound
+The buttons with a second action on hold (X, Y, LB, RB, Start, Back, LT, RT, LS and RS) act when you
+let go of them. Holding X a little too long on something without a third action plays the edge sound
 instead of doing what A does.
 
 ## Categories
@@ -609,8 +615,8 @@ headings, so you hear the section name alone, and Down goes to its first setting
   this and the tutorial setting.
 - **Sound cues:** sound cues on or off, menu sounds, the overall sound cue volume
 - **Volume of each sound cue:** a section of its own, so Page Down skips it
-- **Controls:** camera follows the shop cursor, controller support, controller vibration, wrap
-  around at the ends of lists, skip the logo intro and shorten the loading fade
+- **Controls:** wrap around at the ends of lists, skip the logo intro and shorten the loading fade,
+  camera follows the shop cursor, controller support, controller vibration
 - **Reset all settings to defaults:** press Enter twice. A game language chosen in the mod goes back
   to the game's own choice as well.
 

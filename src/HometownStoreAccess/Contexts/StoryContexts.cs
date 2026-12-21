@@ -57,7 +57,8 @@ namespace HometownStoreAccess.Contexts
         public override bool IsActive()
         {
             DialogPanel p = Panel;
-            if (p == null || !p.gameObject.activeInHierarchy) return false;
+            if (p == null || !p.gameObject.activeInHierarchy || !UiUtil.IsShown(p.gameObject)) return false;
+            if (UIPanelManager.Instance != null && UIPanelManager.Instance.IsDialogueBlocked()) return false;
             DialogueLogManager log = DialogLogContext.LogManagerFor(p);
             return log == null || !log.IsLogPanelActive();
         }
@@ -215,7 +216,8 @@ namespace HometownStoreAccess.Contexts
                 bool speaking = speakerIsCharacter && character == lit && place == litPlace;
                 // Several pictures lit: one heard under the speaker's name is the speaker's.
                 if (!speaking && speakerIsCharacter && (_local.HasHeard(character, speaker) || Names.HasHeard(character, speaker))) speaking = true;
-                string name = speaking ? null : (_local.NameOf(character, Names.IsGeneric) ?? NameForCharacter(character, picture));
+                string globalName = speaking ? null : NameForCharacter(character, picture);
+                string name = speaking ? null : (_local.NameOf(character, Names.IsGeneric, globalName) ?? globalName);
                 // Several pictures lit, or none: the name tells whether it is the speaker's.
                 if (name != null && string.Equals(name, speaker, System.StringComparison.OrdinalIgnoreCase))
                 {
@@ -239,7 +241,8 @@ namespace HometownStoreAccess.Contexts
                 if (now.ContainsKey(kv.Key)) continue;
                 _seenHere.Remove(kv.Key);
                 if (!faces) continue;
-                string goneName = _local.NameOf(kv.Key, Names.IsGeneric) ?? NameForCharacter(kv.Key, kv.Value);
+                string globalGone = NameForCharacter(kv.Key, kv.Value);
+                string goneName = _local.NameOf(kv.Key, Names.IsGeneric, globalGone) ?? globalGone;
                 if (goneName != null) leaving.Add(goneName);
             }
             var notes = new List<string>();
@@ -408,6 +411,9 @@ namespace HometownStoreAccess.Contexts
 
         // When the player last went on to the next line.
         private float _advancedAt = -10f;
+        private static float _skippedAt = -10f;
+
+        internal static void MarkSkipped() => _skippedAt = Time.unscaledTime;
 
         public override void Tick()
         {
@@ -427,9 +433,10 @@ namespace HometownStoreAccess.Contexts
                 if (!string.IsNullOrEmpty(line) && Plugin.Settings.ReadDialogAutomatically.Value)
                 {
                     _announcedLine = line;
-                    // With Auto on, the game goes on by itself: its next line waits its turn. One the player
-                    // asked for (Enter, or the game's Space) is said at once.
-                    SpeechService.Say(line, !p._autoMode || Time.unscaledTime - _advancedAt < 0.5f, MsgCategory.Dialog);
+                    // With Auto on or right after Skip, queue behind what is being said instead of cutting it off.
+                    bool afterSkip = Time.unscaledTime - _skippedAt < 0.5f;
+                    bool interrupt = !afterSkip && (!p._autoMode || Time.unscaledTime - _advancedAt < 0.5f);
+                    SpeechService.Say(line, interrupt, MsgCategory.Dialog);
                 }
             }
             if (_pendingAdvance && !p._isTyping)
@@ -458,6 +465,7 @@ namespace HometownStoreAccess.Contexts
 
         private static int ResponseCount(DialogPanel p)
         {
+            if (p == null || p.answerParent == null) return 0;
             int n = 0;
             foreach (Transform t in p.answerParent)
             {
@@ -472,6 +480,7 @@ namespace HometownStoreAccess.Contexts
             if (p == null) return;
             string answers = Loc.Get("group_responses");
             bool any = false;
+            if (p.answerParent != null)
             foreach (Transform t in p.answerParent)
             {
                 var r = t.GetComponent<ContentRespond>();
@@ -652,7 +661,12 @@ namespace HometownStoreAccess.Contexts
     [HarmonyLib.HarmonyPatch(typeof(DialogPanel), nameof(DialogPanel.OnSkipPressed))]
     internal static class DialogSkipPatch
     {
-        private static void Postfix() => SpeechService.Say(Loc.Get("dialog_skipped"), true, MsgCategory.Dialog);
+        private static void Postfix()
+        {
+            DialogContext.MarkSkipped();
+            AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
+            SpeechService.Say(Loc.Get("dialog_skipped"), true, MsgCategory.Dialog);
+        }
     }
 
     [HarmonyLib.HarmonyPatch(typeof(DialogPanel), nameof(DialogPanel.OnFastPressed))]
