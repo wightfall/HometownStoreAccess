@@ -57,6 +57,32 @@ namespace HometownStoreAccess.Tests
         [InlineData("ที่เก็บของ", "ชั้นวางสินค้าในร้าน")]
         [InlineData("お客さんを迎える前に、話しておくことがある。", "お客様を呼ぶボタンを押してください。")]
         [InlineData("Storage", "")]
+        [InlineData(null, "Storage")]
+        [InlineData("a", "b")]
         public void AnotherTextIsNot(string line, string games) => Assert.False(LineMark.IsCorrectionOf(line, games));
+
+        [Fact]
+        public void IgnoresRichTextTagsAndHandlesMalformedMarks()
+        {
+            string plain = "Open the shop now!";
+            string tagged = "<wave><color=#fff>Open</color> <pulse>the</pulse> <b>shop</b> now!</wave>";
+            Assert.Equal(LineMark.Of(plain), LineMark.Of(tagged));
+            Assert.True(LineMark.Fits(LineMark.Of(plain), tagged));
+            Assert.True(LineMark.Fits(LineMark.Of("candy candy shelf"), "candy shelf"));
+            Assert.False(LineMark.Fits(null, plain));
+            Assert.False(LineMark.Fits(string.Empty, plain));
+            Assert.False(LineMark.Fits("ab", plain));
+            Assert.False(LineMark.Fits("zzz", plain));
+            Assert.True(LineMark.IsCorrectionOf("same", "same"));
+        }
+
+        [Fact]
+        public void JaccardThresholdAcceptsThreeOfFiveAndRejectsHalf()
+        {
+            // 4 shared words / 6 union -> 2/3 >= 3/5 (fits); 2 shared / 4 union -> 1/2 < 3/5 (does not fit).
+            string mark4 = LineMark.Of("alpha beta gamma delta");
+            Assert.True(LineMark.Fits(mark4, "alpha beta gamma epsilon"));
+            Assert.False(LineMark.Fits(mark4, "alpha beta epsilon zeta"));
+        }
     }
 }

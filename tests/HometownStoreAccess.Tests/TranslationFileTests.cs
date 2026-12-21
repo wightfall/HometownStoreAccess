@@ -69,6 +69,11 @@ namespace HometownStoreAccess.Tests
                 if (t.Count(c => c == '{') != t.Count(c => c == '}')) bad.Add(kv.Key);
                 else if (Regex.Matches(t, "<color").Count != Regex.Matches(t, "</color>").Count) bad.Add(kv.Key);
                 else if (Regex.Matches(t, "<b>").Count != Regex.Matches(t, "</b>").Count) bad.Add(kv.Key);
+                else if (Regex.Matches(t, "<i>").Count != Regex.Matches(t, "</i>").Count) bad.Add(kv.Key);
+                else if (Regex.Matches(t, "<s>").Count != Regex.Matches(t, "</s>").Count) bad.Add(kv.Key);
+                else if (Regex.Matches(t, "<size").Count != Regex.Matches(t, "</size>").Count) bad.Add(kv.Key);
+                else if (Regex.Matches(t, "<wave").Count != Regex.Matches(t, "</wave>").Count) bad.Add(kv.Key);
+                else if (Regex.Matches(t, "<pulse").Count != Regex.Matches(t, "</pulse>").Count) bad.Add(kv.Key);
             }
             Assert.True(bad.Count == 0, "Unbalanced: " + string.Join(", ", bad.Take(10)));
         }

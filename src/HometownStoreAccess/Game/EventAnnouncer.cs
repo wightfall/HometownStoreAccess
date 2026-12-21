@@ -23,6 +23,7 @@ namespace HometownStoreAccess.Game
         private static readonly Dictionary<GameObject, string> TutorialNotes = new Dictionary<GameObject, string>();
         private static int _deliveryCount = -1;
         private static bool _truckShown;
+        private static string _announcedDeliveryContents;
         private static GamePhase _lastPhase;
         private static string _lastGuideKey, _nextGuideKey;
         private static string _checklist = string.Empty;
@@ -71,11 +72,14 @@ namespace HometownStoreAccess.Game
             TutorialNotes.Clear();
             _deliveryCount = -1;
             _truckShown = false;
+            _announcedDeliveryContents = null;
             _lastPhase = default;
             _rush = _ended = _storageFull = false;
             _lastAlwaysShowInfo = null;
             _dayWord = null;
             _lastGuideKey = null;
+            _nextGuideKey = null;
+            _toldNext = false;
             _checklist = string.Empty;
             TutorialBox.Reset();
             _weather = null;
@@ -91,6 +95,8 @@ namespace HometownStoreAccess.Game
             ShelfCounts.Clear();
             MachineDone.Clear();
         }
+
+        public static void MarkDeliveryAnnounced(string contents) => _announcedDeliveryContents = contents;
 
         private static readonly System.Action ShopPart = () => PollShop(GameControl.Instance);
         private static readonly System.Action TutorialPart = () => PollTutorial();
@@ -173,13 +179,19 @@ namespace HometownStoreAccess.Game
             // morning says the delivery itself (the phase message), so only other arrivals are said here, and
             // none behind the day's summary: the morning follows it.
             int delivery = ResourceManager.Instance.delivery.ItemList.Count;
+            if (delivery == 0) _announcedDeliveryContents = null;
             DeliveryObject truck = UI.SceneCache.Get<DeliveryObject>();
             bool shown = truck != null && truck.isVisible && delivery > 0;
             bool saidInTheMorning = gc.CurrentGamePhase == GamePhase.SummaryPhase
                 || (gc.CurrentGamePhase == GamePhase.Morning && _lastPhase != GamePhase.Morning);
             if (_deliveryCount >= 0 && shown && !_truckShown && !saidInTheMorning && s.AnnounceStock.Value)
             {
-                SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
+                string contents = GameText.Contents(ResourceManager.Instance.delivery);
+                if (contents != _announcedDeliveryContents)
+                {
+                    _announcedDeliveryContents = contents;
+                    SpeechService.Say(Loc.Get("delivery_arrived", contents), false, MsgCategory.Shop);
+                }
             }
             _truckShown = shown;
             _lastPhase = gc.CurrentGamePhase;
@@ -354,7 +366,9 @@ namespace HometownStoreAccess.Game
                     SpeechService.Say(Hints.Add(Loc.Get("phase_morning_begin", TimeControl.Instance.DayPlayerPlay), "hint_morning"), false, MsgCategory.Events);
                     if (ResourceManager.Instance.delivery.ItemList.Count > 0 && Plugin.Settings.AnnounceStock.Value)
                     {
-                        SpeechService.Say(Loc.Get("delivery_arrived", GameText.Contents(ResourceManager.Instance.delivery)), false, MsgCategory.Shop);
+                        string contents = GameText.Contents(ResourceManager.Instance.delivery);
+                        EventAnnouncer.MarkDeliveryAnnounced(contents);
+                        SpeechService.Say(Loc.Get("delivery_arrived", contents), false, MsgCategory.Shop);
                     }
                     break;
                 case GamePhase.Noon:
@@ -629,6 +643,22 @@ namespace HometownStoreAccess.Game
         }
     }
 
+    [HarmonyPatch(typeof(EmployeeObject), nameof(EmployeeObject.ResumeWork))]
+    internal static class EmployeeResumePatch
+    {
+        private static void Prefix(EmployeeObject __instance, out bool __state) =>
+            __state = __instance != null && __instance.IsGoingHome && __instance.EmployeeID != null;
+
+        private static void Postfix(EmployeeObject __instance, bool __state)
+        {
+            if (!__state || Plugin.Settings == null || !Plugin.Settings.AnnounceEmployees.Value) return;
+            if (__instance == null || __instance.IsGoingHome) return;
+            AccessibilityRoot root = AccessibilityRoot.Instance;
+            if (root != null && (!root.InGame || Time.unscaledTime - root.SceneLoadedAt < 2f)) return;
+            SpeechService.Say(Loc.Get("emp_started", GameText.Name(__instance.EmployeeID)), false, MsgCategory.Shop);
+        }
+    }
+
     [HarmonyPatch(typeof(EmployeeObject), nameof(EmployeeObject.SendHome))]
     internal static class EmployeeLeavePatch
     {
@@ -691,7 +721,7 @@ namespace HometownStoreAccess.Game
             if (!empty) EventAnnouncer.QuietCash(a => a < 0);
         }
 
-        private static void Postfix((int cash, bool empty) __state)
+        private static void Postfix(TradePanel __instance, (int cash, bool empty) __state)
         {
             EventAnnouncer.ClearCashQuiet();
             if (__state.empty)
@@ -706,6 +736,15 @@ namespace HometownStoreAccess.Game
             {
                 AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
                 SpeechService.Say(Loc.Get("trade_bought", spent, ResourceManager.Instance.cash), true, MsgCategory.Sales);
+                return;
+            }
+            // Storage-full opens a NotiflyPanel; insufficient cash or stock only logs silently in TradePanel.CheckOut.
+            if (UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfNotifyActive()) return;
+            if (__instance != null && ResourceManager.Instance != null)
+            {
+                bool noCash = !ResourceManager.Instance.CanRemoveCash(__instance.SummaryBasketPrice());
+                AudioCues.Play(Cue.Error);
+                SpeechService.Say(Loc.Get(noCash ? "trade_not_enough_money" : "trade_out_of_stock"), true, MsgCategory.Notices);
             }
         }
     }

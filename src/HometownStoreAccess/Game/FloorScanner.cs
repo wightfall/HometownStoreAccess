@@ -106,9 +106,9 @@ namespace HometownStoreAccess.Game
             }
             else
             {
-                // A customer the scanner went to who has walked on while the cursor stayed: not them again
+                // A customer or employee the scanner went to who has walked on while the cursor stayed: not them again
                 // straight away (they were just said).
-                if (!fromLast && _lastKey != null && _lastKey.StartsWith("cust:", System.StringComparison.Ordinal) && cx == _lastX && cy == _lastY)
+                if (!fromLast && _lastKey != null && (_lastKey.StartsWith("cust:", System.StringComparison.Ordinal) || _lastKey.StartsWith("emp:", System.StringComparison.Ordinal)) && cx == _lastX && cy == _lastY)
                     skip = targets.FindIndex(t => t.Key == _lastKey);
                 next = FloorNav.ScanStep(targets.Select(t => new ScanSpot(t.X, t.Y)).ToList(), current, fromLast, cx, cy, direction, skip);
             }

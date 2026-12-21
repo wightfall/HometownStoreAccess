@@ -31,6 +31,14 @@ namespace HometownStoreAccess.Tests
         [InlineData("COM1", false)]
         [InlineData("LPT9", false)]
         [InlineData("con.txt", false)]
+        [InlineData("CON .txt", false)]
+        [InlineData("NUL .save", false)]
+        [InlineData("PRN", false)]
+        [InlineData("AUX", false)]
+        [InlineData("COM0", true)]
+        [InlineData("COM10", true)]
+        [InlineData("CON1", true)]
+        [InlineData(".hidden", true)]
         public void ValidatesSaveNames(string name, bool expected)
         {
             Assert.Equal(expected, SaveNameValidator.IsValid(name));
@@ -40,8 +48,12 @@ namespace HometownStoreAccess.Tests
         public void RejectsControlCharactersAndOverlongNames()
         {
             Assert.False(SaveNameValidator.IsValid("abc\ndef"));
+            Assert.False(SaveNameValidator.IsValid("abc\0def"));
+            Assert.False(SaveNameValidator.IsValid("abc\tdef"));
+            Assert.False(SaveNameValidator.IsValid("abc\u001Fdef"));
             Assert.False(SaveNameValidator.IsValid(new string('a', SaveNameValidator.MaxLength + 1)));
             Assert.True(SaveNameValidator.IsValid(new string('a', SaveNameValidator.MaxLength)));
+            Assert.True(SaveNameValidator.IsValid("  " + new string('a', SaveNameValidator.MaxLength) + "  "));
         }
     }
 }

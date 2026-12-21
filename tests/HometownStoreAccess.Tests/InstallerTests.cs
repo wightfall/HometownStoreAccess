@@ -414,6 +414,55 @@ namespace HometownStoreAccess.Tests
                 Assert.Contains("install_incomplete", r.Messages);
             }
         }
+
+        [Fact]
+        public void OtherPluginsDetectsBepInExPatchers()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.6"));
+                Directory.CreateDirectory(Path.Combine(game, "BepInEx", "patchers"));
+                string patcher = Path.Combine(game, "BepInEx", "patchers", "SomePatcher.dll");
+                File.WriteAllText(patcher, "patcher");
+                Assert.Contains(patcher, ModInstaller.OtherPlugins(game));
+                InstallResult r = ModInstaller.Uninstall(game, removeBepInEx: true);
+                Assert.True(r.Success);
+                Assert.Contains("bepinex_kept_other_plugins", r.Messages);
+                Assert.True(File.Exists(Path.Combine(game, "winhttp.dll")));
+            }
+        }
+
+        [Fact]
+        public void UninstallRemovesReadOnlyFiles()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.6"));
+                string dll = Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess", "HometownStoreAccess.dll");
+                File.SetAttributes(dll, FileAttributes.ReadOnly);
+                InstallResult r = ModInstaller.Uninstall(game, removeBepInEx: false);
+                Assert.True(r.Success);
+                Assert.False(File.Exists(dll));
+            }
+        }
+
+        [Fact]
+        public void GetStatusClearsInstalledVersionWithoutBepInEx()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                string modDir = Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess");
+                Directory.CreateDirectory(modDir);
+                File.WriteAllText(Path.Combine(modDir, "HometownStoreAccess.dll"), "mod");
+                File.WriteAllText(Path.Combine(modDir, "version.txt"), "1.5.6");
+                InstallStatus s = ModInstaller.GetStatus(game);
+                Assert.Equal(InstallState.NotInstalled, s.State);
+                Assert.Null(s.InstalledVersion);
+            }
+        }
     }
 
     internal static class FakeGame

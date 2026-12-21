@@ -27,7 +27,8 @@ namespace HometownStoreAccess
 
         public static void Failed(string part, Exception e)
         {
-            if (Watch.Failed(part + " " + e.GetType().Name + ": " + e.Message, Time.realtimeSinceStartupAsDouble)) Log.Error(part + " failed: " + e);
+            // Key on part + exception type so dynamic exception messages (IDs, indices) cannot bypass the 60 s log throttle.
+            if (Watch.Failed(part + ":" + e.GetType().Name, Time.realtimeSinceStartupAsDouble)) Log.Error(part + " failed: " + e);
         }
 
         public static void NotLoaded(string what, Exception e)
@@ -39,7 +40,11 @@ namespace HometownStoreAccess
         /// <summary>At the end of a frame: says once that part of the mod does not work.</summary>
         public static void EndFrame(bool welcomed)
         {
-            if (Watch.Due(Time.realtimeSinceStartupAsDouble) || (welcomed && Missing.Count > 0 && Watch.TellNow()))
+            double now = Time.realtimeSinceStartupAsDouble;
+            // Wait until welcome (or 10 s if startup itself broke) so the message speaks in the right language.
+            bool ready = welcomed || now >= 10.0;
+            if (!ready) return;
+            if (Watch.Due(now) || (Missing.Count > 0 && Watch.TellNow()))
             {
                 SpeechService.Say(Loc.Get("mod_not_working", Application.version, Plugin.MadeForGame), false);
             }

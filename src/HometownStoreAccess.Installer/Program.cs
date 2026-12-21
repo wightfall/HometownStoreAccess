@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using HometownStoreAccess.Core;
 using Microsoft.Win32;
@@ -12,6 +13,11 @@ namespace HometownStoreAccess.Installer
 {
     internal static class Program
     {
+        [DllImport("kernel32.dll")]
+        private static extern bool AttachConsole(int dwProcessId);
+
+        private const string UsageText = "Usage: HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:en|th|ja|id|zh] [\"game folder\"]";
+
         /// <summary>
         /// Usage: HometownStoreAccessInstaller.exe [/install | /uninstall] [/removebepinex] [/launch] [/gamelang] [/quiet] [/lang:th] ["game folder"]
         /// Without /install or /uninstall the window opens. Exit code 0 means success.
@@ -20,24 +26,27 @@ namespace HometownStoreAccess.Installer
         [STAThread]
         private static int Main(string[] args)
         {
-            string lang = args.FirstOrDefault(a => a.StartsWith("/lang:", StringComparison.OrdinalIgnoreCase))?.Substring(6);
+            CliOptions opts = InstallerHelpers.ParseArgs(args);
             // An explicit /lang: wins and is remembered; otherwise the language chosen last time, then Windows' language.
-            if (!string.IsNullOrEmpty(lang)) InstallerPrefs.Language = Loc.NormalizeLanguage(lang);
+            if (!string.IsNullOrEmpty(opts.Lang)) InstallerPrefs.Language = Loc.NormalizeLanguage(opts.Lang);
             Loc.SetLanguage(InstallerPrefs.Language ?? CultureInfo.CurrentUICulture.Name);
 
-            bool install = args.Any(a => a.Equals("/install", StringComparison.OrdinalIgnoreCase));
-            bool uninstall = args.Any(a => a.Equals("/uninstall", StringComparison.OrdinalIgnoreCase));
-            bool removeBepInEx = args.Any(a => a.Equals("/removebepinex", StringComparison.OrdinalIgnoreCase));
-            bool quiet = args.Any(a => a.Equals("/quiet", StringComparison.OrdinalIgnoreCase));
-            bool launch = args.Any(a => a.Equals("/launch", StringComparison.OrdinalIgnoreCase));
-            bool gameLanguage = args.Any(a => a.Equals("/gamelang", StringComparison.OrdinalIgnoreCase));
-            string folder = args.FirstOrDefault(a => !a.StartsWith("/", StringComparison.Ordinal))?.Trim().Trim('"');
+            if (opts.Help || opts.Error != null)
+            {
+                AttachConsole(-1);
+                string msg = opts.Error != null ? opts.Error + Environment.NewLine + UsageText : UsageText;
+                Report(msg, opts.Quiet, error: opts.Error != null);
+                return opts.Error != null ? 6 : 0;
+            }
+
+            string folder = opts.Folder;
             // An empty folder (an update started with the folder box empty) means: find the game.
             if (string.IsNullOrWhiteSpace(folder)) folder = DetectGameFolder();
 
-            if (install || uninstall)
+            if (opts.Install || opts.Uninstall)
             {
-                return RunCommandLine(install, folder, removeBepInEx, quiet, launch, gameLanguage);
+                if (opts.Quiet) AttachConsole(-1);
+                return RunCommandLine(opts.Install, folder, opts.RemoveBepInEx, opts.Quiet, opts.Launch, opts.GameLanguage);
             }
 
             Application.EnableVisualStyles();

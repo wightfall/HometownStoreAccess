@@ -100,7 +100,12 @@ namespace HometownStoreAccess.Contexts
 
         private GameObject SafeRoot()
         {
-            try { return _root(); } catch { return null; }
+            try { return _root(); }
+            catch (Exception e)
+            {
+                Health.Failed("Panel " + _id, e);
+                return null;
+            }
         }
     }
 
@@ -194,9 +199,14 @@ namespace HometownStoreAccess.Contexts
 
         private string MessageText() => TextCleaner.Clean(RawMessage());
 
-        private static T Safe<T>(Func<T> f) where T : class
+        private T Safe<T>(Func<T> f) where T : class
         {
-            try { return f(); } catch { return null; }
+            try { return f(); }
+            catch (Exception e)
+            {
+                Health.Failed("Popup " + _id, e);
+                return null;
+            }
         }
     }
 }

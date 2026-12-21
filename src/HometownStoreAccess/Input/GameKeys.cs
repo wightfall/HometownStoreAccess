@@ -32,16 +32,28 @@ namespace HometownStoreAccess.Input
             }
             if (ModInput.Down(KeyCode.P))
             {
-                TogglePause();
+                TogglePause(root);
                 return true;
             }
             if (ModInput.Down(KeyCode.N))
             {
+                if (IsModalScreen(root))
+                {
+                    SpeechService.Say(Loc.Get("not_available_now"), true);
+                    Audio.AudioCues.Play(Audio.Cue.Error);
+                    return true;
+                }
                 GameActions.ClickIfAvailable(ui.nextPhase, Loc.Get("next_phase_unavailable"));
                 return true;
             }
             if (ModInput.Down(KeyCode.B))
             {
+                if (IsModalScreen(root))
+                {
+                    SpeechService.Say(Loc.Get("not_available_now"), true);
+                    Audio.AudioCues.Play(Audio.Cue.Error);
+                    return true;
+                }
                 if (CloseBuildMode()) return true;
                 Transform build = FindHudButton("BuildButton");
                 if (build != null) GameActions.ClickIfAvailable(build.GetComponent<UnityEngine.UI.Button>());
@@ -101,7 +113,15 @@ namespace HometownStoreAccess.Input
             return any != null ? any.transform : null;
         }
 
-        private static void TogglePause()
+        private static bool IsModalScreen(AccessibilityRoot root)
+        {
+            if (GameActions.PopupOpen) return true;
+            ScreenContext c = root?.Contexts?.Current;
+            // Summary (70), tutorial letter (77), dialog (80), rewards (85), options/pause (90), save slots (94), popups (99-100).
+            return c != null && c.Priority >= 70;
+        }
+
+        private static void TogglePause(AccessibilityRoot root)
         {
             GameControl gc = GameControl.Instance;
             if (gc.CurrentGamePhase != GamePhase.Noon)
@@ -109,9 +129,15 @@ namespace HometownStoreAccess.Input
                 SpeechService.Say(Loc.Get("pause_only_open"), true);
                 return;
             }
-            PhaseMaininterface hud = UIPanelManager.Instance.phaseMaininterface;
             TimeControl tc = TimeControl.Instance;
             if (tc == null) return;
+            if (IsModalScreen(root) || tc.IsHaveToStopTime())
+            {
+                SpeechService.Say(Loc.Get("not_available_now"), true);
+                Audio.AudioCues.Play(Audio.Cue.Error);
+                return;
+            }
+            PhaseMaininterface hud = UIPanelManager.Instance.phaseMaininterface;
             if (Time.timeScale == 0f) tc.SetTimeScaleX1();
             else tc.SetTimeScalePause();
             if (hud == null) SpeechService.Say(StatusText.SpeedText(), true);

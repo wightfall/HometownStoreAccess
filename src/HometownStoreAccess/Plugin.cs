@@ -14,7 +14,7 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.5";
+        public const string Version = "1.5.6";
 
         /// <summary>The game version this release was made for and tested with.</summary>
         public const string MadeForGame = "0.8.1";
@@ -38,8 +38,25 @@ namespace HometownStoreAccess
                 Harmony = new Harmony(Guid);
                 // One class at a time: a patch whose game method is gone (after a game update) is skipped and
                 // said in the log, and every other patch still applies.
-                foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly))
+                Type[] types;
+                try
                 {
+                    types = typeof(Plugin).Assembly.GetTypes();
+                }
+                catch (System.Reflection.ReflectionTypeLoadException rtle)
+                {
+                    types = rtle.Types;
+                    if (rtle.LoaderExceptions != null)
+                    {
+                        foreach (Exception le in rtle.LoaderExceptions)
+                        {
+                            if (le != null) Health.NotLoaded("Assembly type load", le);
+                        }
+                    }
+                }
+                foreach (Type type in types)
+                {
+                    if (type == null) continue;
                     try
                     {
                         Harmony.CreateClassProcessor(type).Patch();

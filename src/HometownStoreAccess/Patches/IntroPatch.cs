@@ -44,6 +44,7 @@ namespace HometownStoreAccess.Patches
         private static bool Prefix(TransitionInMainMenu __instance, Action onComplete)
         {
             SpeechService.Say(Loc.Get("loading_game"), true);
+            AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
             AnnouncedAt = Time.unscaledTime;
             if (__instance == null || Plugin.Settings == null || !Plugin.Settings.SkipIntro.Value) return true;
             try

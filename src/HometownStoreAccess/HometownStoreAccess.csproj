@@ -57,10 +57,14 @@
     </PropertyGroup>
     <ItemGroup>
       <BuiltInTranslation Include="$(MSBuildThisFileDirectory)..\..\translations\*.txt" />
+      <ManualHtml Include="$(MSBuildThisFileDirectory)..\..\docs\manual-*.html" />
     </ItemGroup>
-    <MakeDir Directories="$(PluginDeployDir);$(PluginDeployDir)\translations" />
+    <MakeDir Directories="$(PluginDeployDir);$(PluginDeployDir)\translations;$(PluginDeployDir)\docs;$(PluginDeployDir)\lang" />
     <Copy SourceFiles="$(TargetDir)HometownStoreAccess.dll;$(TargetDir)HometownStoreAccess.Core.dll;$(TargetDir)prism.dll" DestinationFolder="$(PluginDeployDir)" />
     <Copy SourceFiles="@(BuiltInTranslation)" DestinationFolder="$(PluginDeployDir)\translations" />
-    <Message Importance="high" Text="Deployed to $(PluginDeployDir)" />
+    <Copy SourceFiles="@(ManualHtml)" DestinationFolder="$(PluginDeployDir)\docs" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\docs\TRANSLATING.md" DestinationFiles="$(PluginDeployDir)\lang\README.txt" />
+    <WriteLinesToFile File="$(PluginDeployDir)\version.txt" Lines="$(Version)" Overwrite="true" />
+    <Message Importance="high" Text="Deployed $(Version) to $(PluginDeployDir)" />
   </Target>
 </Project>

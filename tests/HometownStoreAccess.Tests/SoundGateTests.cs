@@ -102,5 +102,38 @@ namespace HometownStoreAccess.Tests
             Assert.False(g.Pending);
             Assert.Empty(Tick(g, 20));
         }
+
+        [Fact]
+        public void MultipleDueCuesFireInFifoOrder()
+        {
+            var g = new SoundGate<string>();
+            int mark = g.Mark;
+            g.Request("first", mark, 10, 0.1f);
+            g.Request("second", mark, 10, 0.2f);
+            g.Request("third", mark, 11, 0.3f);
+            var due12 = Tick(g, 12);
+            Assert.Equal(2, due12.Count);
+            Assert.Equal("first", due12[0].Key);
+            Assert.Equal("second", due12[1].Key);
+            Assert.True(g.Pending);
+            var due13 = Tick(g, 13);
+            Assert.Single(due13);
+            Assert.Equal("third", due13[0].Key);
+            Assert.False(g.Pending);
+        }
+
+        [Fact]
+        public void OwnSourceSoundCanCancelPendingCue_AndClearKeepsSameFrameDedup()
+        {
+            var g = new SoundGate<string>();
+            g.Request("place", g.Mark, 10);
+            Assert.True(g.GameSound(7, 10, sharedSource: false, cancelsPending: true));
+            Assert.Empty(Tick(g, 12));
+            Assert.False(g.Pending);
+
+            Assert.True(g.GameSound(9, 20, sharedSource: true));
+            g.Clear();
+            Assert.False(g.GameSound(9, 20, sharedSource: true));
+        }
     }
 }

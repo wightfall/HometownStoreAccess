@@ -263,7 +263,17 @@ namespace HometownStoreAccess.Contexts
                     // game's Travel button does for the place you stand on. Places that open no screen
                     // (the temple) keep the game's own button: there is nothing to go back into.
                     LocationProfile here = prof;
-                    items.Add(new ActionItem(() => Loc.Get("map_go_in_again"), () => ltm.ReadLocationProfile(here.locationTradeID), "travel_here")
+                    Button travelBtn = p.travelToLocationButton;
+                    items.Add(new ActionItem(() => Loc.Get("map_go_in_again"), () =>
+                    {
+                        MapBoardNavigation board = Board;
+                        if ((board != null && board._isMoving) || !travelBtn.IsInteractable())
+                        {
+                            SpeechService.Say(Loc.Get("state_unavailable"), true);
+                            return;
+                        }
+                        ltm.ReadLocationProfile(here.locationTradeID);
+                    }, "travel_here")
                     {
                         Group = info,
                         TargetObject = p.travelToLocationButton.gameObject,
@@ -290,7 +300,7 @@ namespace HometownStoreAccess.Contexts
             UiScan.AddControl(items, p.endOfTheDayButton, map);
             Transform close = p.transform.Find("CloseMap");
             Button closeButton = close != null ? close.GetComponent<Button>() : null;
-            if (closeButton != null)
+            if (closeButton != null && UiUtil.IsShown(closeButton.gameObject) && closeButton.IsInteractable())
             {
                 // The game's close button skips travel while moving, else closes a place's details, else closes the map.
                 items.Add(new ActionItem(() =>
@@ -491,6 +501,7 @@ namespace HometownStoreAccess.Contexts
             if (ModInput.Down(KeyCode.W) && (_walkMode || ModInput.Ctrl))
             {
                 _walkMode = !_walkMode;
+                if (!_walkMode) _visit = false;
                 SpeechService.Say(_walkMode ? Hints.Add(Loc.Get("walk_mode_on", Here()), "hint_walk") : Loc.Get("walk_off"), true);
                 return true;
             }

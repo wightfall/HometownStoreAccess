@@ -188,17 +188,24 @@ namespace HometownStoreAccess.UI
         public override string Key => _key ?? ("btn:" + (_sel != null ? _sel.GetInstanceID().ToString() : Label()));
         public override string Label() => _label != null ? _label() : UiUtil.LabelFor(_sel != null ? _sel.gameObject : null);
         // The game's "!" badge on a button (a new event, a new building) is part of what the button shows.
-        public override string Value() => TextCleaner.Join(", ", ValueFunc?.Invoke(), _sel != null && UiUtil.HasBadge(_sel.gameObject) ? Loc.Get("map_new") : null);
+        public override string Value()
+        {
+            string val = ValueFunc?.Invoke();
+            bool badge = _sel != null && UiUtil.HasBadge(_sel.gameObject);
+            if (!badge) return val;
+            return string.IsNullOrEmpty(val) ? Loc.Get("map_new") : TextCleaner.Join(", ", val, Loc.Get("map_new"));
+        }
         public override string Detail() => DetailFunc?.Invoke();
-        public override bool Enabled => _sel != null && _sel.IsInteractable();
+        public override bool Enabled => _sel != null && (_sel.isActiveAndEnabled || UiUtil.LockedByOpeningPopup(_sel as Button)) && _sel.IsInteractable();
         public override GameObject Target => _sel != null ? _sel.gameObject : null;
 
         public override bool Activate()
         {
             if (_sel == null) return false;
-            if (!_sel.IsInteractable())
+            if (!Enabled)
             {
-                Speech.SpeechService.Say(Loc.Get("state_unavailable"));
+                string unavailable = Loc.Get("state_unavailable");
+                Speech.SpeechService.Say(Game.TutorialBox.Waiting ? Hints.Add(unavailable, "tg_next") : unavailable);
                 return true;
             }
             UiUtil.Click(_sel.gameObject);

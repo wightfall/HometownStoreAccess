@@ -20,8 +20,56 @@ namespace HometownStoreAccess.Core
             else if (s.StartsWith("Portrait", StringComparison.OrdinalIgnoreCase)) s = s.Substring("Portrait".Length);
             s = s.Trim(' ', '_', '-');
             int cut = s.IndexOf('_');
-            character = (cut < 0 ? s : s.Substring(0, cut)).Trim();
-            variant = cut < 0 ? string.Empty : s.Substring(cut + 1).Trim(' ', '_');
+            if (cut >= 0)
+            {
+                character = s.Substring(0, cut).Trim();
+                variant = s.Substring(cut + 1).Trim(' ', '_');
+                return;
+            }
+            // Non-underscored variants in Game 0.8.1 (e.g., "Portrait_HomelessNoDog", "Portrait_KidProcessed", "Portrait_Monkey 1", "Portrait_MonkU").
+            if (SplitNonUnderscored(s, out character, out variant)) return;
+            character = s.Trim();
+            variant = string.Empty;
+        }
+
+        private static readonly (string prefix, string variant)[] CompactVariants =
+        {
+            ("Homeless", "NoDog"),
+            ("Kid", "Processed"),
+            ("Monk", "U"),
+        };
+
+        private static bool SplitNonUnderscored(string s, out string character, out string variant)
+        {
+            for (int i = 0; i < CompactVariants.Length; i++)
+            {
+                var cv = CompactVariants[i];
+                if (string.Equals(s, cv.prefix + cv.variant, StringComparison.OrdinalIgnoreCase))
+                {
+                    character = cv.prefix;
+                    variant = cv.variant;
+                    return true;
+                }
+            }
+            // Trailing space + digits (e.g., "Monkey 1").
+            int sp = s.LastIndexOf(' ');
+            if (sp > 0 && sp < s.Length - 1)
+            {
+                bool allDigits = true;
+                for (int i = sp + 1; i < s.Length; i++)
+                {
+                    if (!char.IsDigit(s[i])) { allDigits = false; break; }
+                }
+                if (allDigits)
+                {
+                    character = s.Substring(0, sp).Trim();
+                    variant = s.Substring(sp + 1);
+                    return true;
+                }
+            }
+            character = null;
+            variant = null;
+            return false;
         }
 
         /// <summary>
@@ -69,9 +117,16 @@ namespace HometownStoreAccess.Core
                 case "smile": return "face_smile";
                 case "surprised": return "face_surprised";
                 case "normal": return "face_calm";
+                case "laugh": return "face_laugh";
+                case "glasses": return "face_glasses";
+                case "old": return "face_old";
+                case "points": return "face_points";
+                case "processed": return "face_possessed";
                 // The otaku after his makeover.
                 case "betterthinglasse":
                 case "betterthinglasses": return "face_better_glasses";
+                case "betterthickglasse":
+                case "betterthickglasses": return "face_better_thick_glasses";
                 default: return null;
             }
         }
@@ -175,16 +230,18 @@ namespace HometownStoreAccess.Core
 
         /// <summary>
         /// As <see cref="NameOf(string)"/>, with another judge of who the player and the narrator are (a list of
-        /// one conversation knows too little for that).
+        /// one conversation knows too little for that). When several speakers tie in this conversation,
+        /// <paramref name="preferred"/> breaks the tie in favor of the character's known global name.
         /// </summary>
-        public string NameOf(string character, Func<string, bool> isGeneric)
+        public string NameOf(string character, Func<string, bool> isGeneric, string preferred = null)
         {
             if (string.IsNullOrEmpty(character) || !_heard.TryGetValue(character, out Dictionary<string, int> heard)) return null;
             string best = null;
             int most = 0;
             foreach (KeyValuePair<string, int> kv in heard)
             {
-                if (kv.Value > most && !isGeneric(kv.Key))
+                if (isGeneric(kv.Key)) continue;
+                if (kv.Value > most || (kv.Value == most && preferred != null && string.Equals(kv.Key, preferred, StringComparison.Ordinal)))
                 {
                     best = kv.Key;
                     most = kv.Value;

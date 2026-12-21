@@ -64,29 +64,65 @@ namespace HometownStoreAccess
         /// <summary>Game text translations shipped with the mod (the player's own files in lang go on top).</summary>
         public static string BuiltInFolder => Path.Combine(Plugin.PluginDirectory, "translations");
 
+        private static readonly Dictionary<string, List<string>> BuiltInPaths = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, LangFile> BuiltIn = new Dictionary<string, LangFile>(StringComparer.OrdinalIgnoreCase);
-        private static bool _builtInLoaded;
-        // Marks of the English lines the built-in translations were made for (see LineMark).
-        private static LangFile _marks = new LangFile();
+        private static bool _builtInIndexed;
+        // Marks of the English lines the built-in translations were made for (see LineMark), loaded on demand.
+        private static LangFile _marks;
 
         public const string MarksFile = "english.marks.txt";
 
-        private static void LoadBuiltIn()
+        private static void IndexBuiltIn()
         {
-            _builtInLoaded = true;
+            _builtInIndexed = true;
+            BuiltInPaths.Clear();
             BuiltIn.Clear();
+            _marks = null;
             if (!Directory.Exists(BuiltInFolder)) return;
-            string marks = Path.Combine(BuiltInFolder, MarksFile);
-            _marks = File.Exists(marks) ? LangFile.Load(marks) : new LangFile();
             foreach (string file in Directory.GetFiles(BuiltInFolder, "*.game.txt"))
             {
                 string name = Path.GetFileName(file);
                 string code = LangFile.GameTextLanguage(name.Substring(0, name.Length - ".game.txt".Length));
+                if (!BuiltInPaths.TryGetValue(code, out List<string> list))
+                {
+                    list = new List<string>(1);
+                    BuiltInPaths[code] = list;
+                }
+                list.Add(file);
+            }
+        }
+
+        private static LangFile EnsureBuiltIn(string code)
+        {
+            if (!_builtInIndexed) IndexBuiltIn();
+            if (string.IsNullOrEmpty(code)) return null;
+            if (BuiltIn.TryGetValue(code, out LangFile loaded)) return loaded;
+            if (!BuiltInPaths.TryGetValue(code, out List<string> files)) return null;
+            LangFile combined = null;
+            foreach (string file in files)
+            {
+                string name = Path.GetFileName(file);
                 LangFile f = LangFile.Load(file);
                 foreach (string err in f.Errors) Log.Warn("translations/" + name + ": " + err);
-                BuiltIn[code] = BuiltIn.TryGetValue(code, out LangFile earlier) ? LangFile.Merge(earlier, f) : f;
+                combined = combined == null ? f : LangFile.Merge(combined, f);
                 Log.Info("Loaded built-in game translation " + name + " (" + f.Entries.Count + " entries)");
             }
+            if (combined != null) BuiltIn[code] = combined;
+            return combined;
+        }
+
+        private static void EnsureAllBuiltIn()
+        {
+            if (!_builtInIndexed) IndexBuiltIn();
+            foreach (string code in BuiltInPaths.Keys) EnsureBuiltIn(code);
+        }
+
+        private static LangFile EnsureMarks()
+        {
+            if (_marks != null) return _marks;
+            string marks = Path.Combine(BuiltInFolder, MarksFile);
+            _marks = File.Exists(marks) ? LangFile.Load(marks) : new LangFile();
+            return _marks;
         }
 
         public static string DisplayName(string code)
@@ -99,7 +135,7 @@ namespace HometownStoreAccess
             return code;
         }
 
-        public static bool HasGameText(string code) => code != null && GameFiles.ContainsKey(code);
+        public static bool HasGameText(string code) => code != null && (GameFiles.ContainsKey(code) || BuiltInPaths.ContainsKey(code));
 
         public static string BaseLocaleOf(string code) => GameFiles.TryGetValue(code, out LangFile f) ? f.BaseLocale : "en";
 
@@ -109,6 +145,7 @@ namespace HometownStoreAccess
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string l in Loc.AvailableLanguages) if (Loc.IsExternalOnly(l)) set.Add(l);
             foreach (string l in GameFiles.Keys) if (!Loc.SupportedLanguages.Contains(l, StringComparer.OrdinalIgnoreCase)) set.Add(l);
+            foreach (string l in BuiltInPaths.Keys) if (!Loc.SupportedLanguages.Contains(l, StringComparer.OrdinalIgnoreCase)) set.Add(l);
             return set.OrderBy(x => x);
         }
 
@@ -118,9 +155,9 @@ namespace HometownStoreAccess
             // goes in the frame it is ready, so the first screen is already in the player's language
             // (for Thai and English, which need none of it there, only after that screen has been read).
             bool deferred = GameLanguage.StartupWorkDeferred;
-            bool waiting = _builtInLoaded && (!_templatesWritten || _gameTextDirty) && !deferred;
+            bool waiting = _builtInIndexed && (!_templatesWritten || _gameTextDirty) && !deferred;
             // Start-up (and re-applying game text) reads the folder at once; afterwards a worker does.
-            bool startup = !_builtInLoaded || !_templatesWritten || _gameTextDirty;
+            bool startup = !_builtInIndexed || !_templatesWritten || _gameTextDirty;
             bool found = !startup && TakeScanResult();
             if (!found && Time.unscaledTime < _nextPoll && !(waiting && LocalizationReady())) return;
             _nextPoll = Time.unscaledTime + (startup ? 2f : 3f);
@@ -147,11 +184,11 @@ namespace HometownStoreAccess
                 }
                 bool debug = Log.DebugEnabled;
                 System.Diagnostics.Stopwatch sw = debug ? System.Diagnostics.Stopwatch.StartNew() : null;
-                if (!_builtInLoaded)
+                if (!_builtInIndexed)
                 {
-                    LoadBuiltIn();
+                    IndexBuiltIn();
                     changed = true;
-                    if (sw != null) Log.Debug("Built-in translations loaded in " + sw.ElapsedMilliseconds + " ms");
+                    if (sw != null) Log.Debug("Built-in translations indexed in " + sw.ElapsedMilliseconds + " ms");
                 }
                 if (changed) Reload();
                 if (!_templatesWritten && LocalizationReady() && !deferred)
@@ -177,7 +214,7 @@ namespace HometownStoreAccess
         public static void MarkGameTextDirty() => _gameTextDirty = true;
 
         /// <summary>Game text from translation files is still waiting to go into the game's tables.</summary>
-        public static bool GameTextPending => _gameTextDirty || !_builtInLoaded;
+        public static bool GameTextPending => _gameTextDirty || !_builtInIndexed;
 
         private static bool LocalizationReady()
         {
@@ -287,7 +324,8 @@ namespace HometownStoreAccess
                 {
                     string code = LangFile.GameTextLanguage(name.Substring(0, name.Length - ".game.txt".Length));
                     // The player's file goes on top of the built-in translation of the same language.
-                    GameFiles[code] = GameFiles.TryGetValue(code, out LangFile under) ? LangFile.Merge(under, f) : f;
+                    LangFile under = GameFiles.TryGetValue(code, out LangFile existing) ? existing : EnsureBuiltIn(code);
+                    GameFiles[code] = under != null ? LangFile.Merge(under, f) : f;
                     Log.Info("Loaded game translation " + name + " (" + f.Entries.Count + " entries, base " + f.BaseLocale + ")");
                 }
             }
@@ -450,11 +488,20 @@ namespace HometownStoreAccess
             _activeEntryCount = 0;
             _unplacedCount = 0;
             string lang = ActiveGameTextLanguage();
-            if (lang != null && GameFiles.TryGetValue(lang, out LangFile file))
+            LangFile file = null;
+            LangFile shipped = null;
+            if (lang != null)
+            {
+                shipped = EnsureBuiltIn(lang);
+                if (!GameFiles.TryGetValue(lang, out file)) file = shipped;
+            }
+            if (lang != null && file != null)
             {
                 var tables = new Dictionary<string, StringTable>(StringComparer.Ordinal);
                 var english = new Dictionary<string, StringTable>(StringComparer.Ordinal);
-                BuiltIn.TryGetValue(lang, out LangFile shipped);
+                Locale enLocale = null;
+                try { enLocale = LocalizationSettings.AvailableLocales?.Locales?.FirstOrDefault(l => l.Identifier.Code.StartsWith("en", StringComparison.OrdinalIgnoreCase)); }
+                catch { enLocale = null; }
                 int rewritten = 0, gamesOwn = 0;
                 foreach (var kv in file.Entries)
                 {
@@ -480,7 +527,7 @@ namespace HometownStoreAccess
                                 continue;
                             }
                         }
-                        else if (!StillTheLine(kv.Key, EnglishText(english, tableName, key)))
+                        else if (!StillTheLine(kv.Key, EnglishText(english, enLocale, tableName, key)))
                         {
                             rewritten++;
                             continue;
@@ -517,14 +564,15 @@ namespace HometownStoreAccess
             RefreshGameText();
         }
 
-        /// <summary>The game's English text of an entry; the tables already looked up are kept in <paramref name="seen"/>.</summary>
-        private static string EnglishText(Dictionary<string, StringTable> seen, string tableName, string key)
+        /// <summary>The game's English text of an entry; reuses preloaded fallback tables before calling Unity.</summary>
+        private static string EnglishText(Dictionary<string, StringTable> seen, Locale en, string tableName, string key)
         {
+            string cached = Patches.GameTextFallbackPatch.EnglishText(tableName, key);
+            if (cached != null) return cached;
             if (!seen.TryGetValue(tableName, out StringTable table))
             {
                 try
                 {
-                    Locale en = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l.Identifier.Code.StartsWith("en"));
                     table = en != null ? LocalizationSettings.StringDatabase.GetTable(tableName, en) : null;
                 }
                 catch
@@ -538,11 +586,12 @@ namespace HometownStoreAccess
 
         /// <summary>A built-in translation's English line is still (nearly) the one it was made for; true when that cannot be told.</summary>
         private static bool StillTheLine(string entry, string english) =>
-            string.IsNullOrEmpty(english) || !_marks.Entries.TryGetValue(entry, out string mark) || LineMark.Fits(mark, english);
+            string.IsNullOrEmpty(english) || !EnsureMarks().Entries.TryGetValue(entry, out string mark) || LineMark.Fits(mark, english);
 
         /// <summary>Every entry the built-in translations hold, with the game's own English text (for diagnostics).</summary>
         private static IEnumerable<KeyValuePair<string, string>> EnglishOfBuiltIn()
         {
+            EnsureAllBuiltIn();
             var known = new HashSet<string>(BuiltIn.Values.SelectMany(f => f.Entries.Keys), StringComparer.Ordinal);
             return ExistingGameEntries("en").Where(e => known.Contains(e.Key));
         }
@@ -905,6 +954,17 @@ namespace HometownStoreAccess
             return null;
         }
 
+        public static void Shutdown()
+        {
+            if (!_subscribed) return;
+            _subscribed = false;
+            try { LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged; }
+            catch { }
+        }
+
+        private static float _nextLabelsCheck;
+        private static bool _lastLabelsLoading;
+
         /// <summary>
         /// The screen's localized labels are still loading their text for the current language: right after a
         /// language switch they keep the previous language's text until then (asking them to redraw does
@@ -912,13 +972,20 @@ namespace HometownStoreAccess
         /// </summary>
         public static bool LabelsLoading()
         {
+            if (Time.unscaledTime < _nextLabelsCheck) return _lastLabelsLoading;
+            _nextLabelsCheck = Time.unscaledTime + 0.1f;
+            _lastLabelsLoading = false;
             try
             {
                 foreach (LocalizeStringEvent lse in UnityEngine.Object.FindObjectsByType<LocalizeStringEvent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 {
                     if (lse == null || !lse.isActiveAndEnabled || lse.StringReference == null) continue;
                     var handle = lse.StringReference.CurrentLoadingOperationHandle;
-                    if (handle.IsValid() && !handle.IsDone) return true;
+                    if (handle.IsValid() && !handle.IsDone)
+                    {
+                        _lastLabelsLoading = true;
+                        return true;
+                    }
                 }
             }
             catch (Exception e)
@@ -989,6 +1056,7 @@ namespace HometownStoreAccess
         {
             Log.Debug("Game language changed to " + locale?.Identifier.Code + " (frame " + Time.frameCount + ", " + Time.realtimeSinceStartup.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s)");
             _switchPendingUntil = -1f;
+            _nextLabelsCheck = 0f;
             _fallbackPending = true;
             Game.GameText.ForgetTexts();
             SyncModLanguage();

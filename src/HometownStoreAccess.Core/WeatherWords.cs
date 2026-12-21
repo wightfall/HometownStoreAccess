@@ -1,7 +1,7 @@
 namespace HometownStoreAccess.Core
 {
     /// <summary>
-    /// How the weather looks (game 1.7.12). The game rolls rain at strength 20-100 and fog at 30-100 and
+    /// How the weather looks (game 0.7.12). The game rolls rain at strength 20-100 and fog at 30-100 and
     /// draws it denser the stronger it is: the mod says light, moderate or heavy rain (thin, moderate or
     /// thick fog, as some languages word them differently).
     /// </summary>

@@ -135,7 +135,7 @@ namespace HometownStoreAccess.UI
         public static bool ClickThen(GameObject go, System.Action after)
         {
             if (go == null || !go.activeInHierarchy) return false;
-            // A popup that is still opening (game 1.7.12) switches its buttons off for up to half a second,
+            // A popup that is still opening (game 0.7.12) switches its buttons off for up to half a second,
             // and a click then does nothing: the click waits for the button instead.
             if (LockedByOpeningPopup(go.GetComponent<Button>()))
             {
@@ -193,7 +193,7 @@ namespace HometownStoreAccess.UI
         private static float _pendingUntil;
 
         /// <summary>True when the button is one a popup switched off while its opening animation runs.</summary>
-        private static bool LockedByOpeningPopup(Button b)
+        public static bool LockedByOpeningPopup(Button b)
         {
             if (b == null || b.enabled) return false;
             // The popup around the button first (panels the game creates while playing are not in the

@@ -27,11 +27,12 @@ namespace HometownStoreAccess.Core
         /// <summary>A part failed. True when this failure should go into the log.</summary>
         public bool Failed(string what, double now)
         {
+            string key = what ?? string.Empty;
             if (double.IsNaN(_last) || now - _last > GapSeconds) _since = now;
             _last = now;
-            if (_nextLog.TryGetValue(what, out double next) && now < next) return false;
+            if (_nextLog.TryGetValue(key, out double next) && now < next) return false;
             if (_nextLog.Count >= MaxRemembered) _nextLog.Clear();
-            _nextLog[what] = now + LogAgainAfterSeconds;
+            _nextLog[key] = now + LogAgainAfterSeconds;
             return true;
         }
 

@@ -31,7 +31,8 @@ namespace HometownStoreAccess.Patches
             InAutoSave = false;
             InManualSave = false;
             FailedInCurrentSave = false;
-            SaveOverwriteWarningPatch.Reset();
+            // SaveOverwriteWarningPatch.Hooked is intentionally kept: GlobeOption/SaveSlotPanel is DontDestroyOnLoad,
+            // so clearing Hooked on scene load would stack duplicate onValueChanged listeners on the same input field.
         }
     }
 
@@ -378,8 +379,6 @@ namespace HometownStoreAccess.Patches
     internal static class SaveOverwriteWarningPatch
     {
         private static readonly HashSet<int> Hooked = new HashSet<int>();
-
-        public static void Reset() => Hooked.Clear();
 
         private static void Postfix(SaveSlotPanel __instance)
         {

@@ -25,6 +25,7 @@ namespace HometownStoreAccess.UI
         private static readonly Dictionary<Type, int> TypeMissCount = new Dictionary<Type, int>();
         private static readonly Dictionary<Type, Array> Lists = new Dictionary<Type, Array>();
         private static readonly Dictionary<Type, float> ListUntil = new Dictionary<Type, float>();
+        private static readonly Dictionary<Type, int> ListMissCount = new Dictionary<Type, int>();
         private static readonly List<GameObject> RootBuffer = new List<GameObject>(32);
 
         /// <summary>Number of full scene searches since the scene loaded (for the perf command).</summary>
@@ -50,6 +51,7 @@ namespace HometownStoreAccess.UI
             TypeMissCount.Clear();
             Lists.Clear();
             ListUntil.Clear();
+            ListMissCount.Clear();
             Searches = 0;
         }
 
@@ -153,7 +155,18 @@ namespace HometownStoreAccess.UI
             Searches++;
             T[] found = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             Lists[type] = found;
-            ListUntil[type] = now + EmptyListRetry;
+            if (found.Length == 0)
+            {
+                ListMissCount.TryGetValue(type, out int misses);
+                float wait = TypeBackoff[Math.Min(misses, TypeBackoff.Length - 1)];
+                ListMissCount[type] = misses + 1;
+                ListUntil[type] = now + wait;
+            }
+            else
+            {
+                ListMissCount.Remove(type);
+                ListUntil[type] = now + EmptyListRetry;
+            }
             return found;
         }
 
@@ -162,6 +175,7 @@ namespace HometownStoreAccess.UI
         {
             Lists.Clear();
             ListUntil.Clear();
+            ListMissCount.Clear();
             TypeMissUntil.Clear();
             TypeMissCount.Clear();
             NameMissUntil.Clear();

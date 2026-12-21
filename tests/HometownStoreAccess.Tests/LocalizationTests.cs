@@ -8,7 +8,7 @@ namespace HometownStoreAccess.Tests
 {
     public class LocalizationTests
     {
-        private static readonly Regex Placeholder = new Regex(@"\{(\d+)\}");
+        private static readonly Regex Placeholder = new Regex(@"\{(\d+)(?:[,:][^}]*)?\}");
 
         public static IEnumerable<object[]> OtherLanguages()
         {
@@ -98,12 +98,18 @@ namespace HometownStoreAccess.Tests
         [Fact]
         public void GetFormatsAndFallsBack()
         {
-            Loc.SetLanguage("en");
-            Assert.Equal("12 baht", Loc.Get("money_baht", 12));
-            Assert.Equal("no_such_key", Loc.Get("no_such_key"));
-            Loc.SetLanguage("th");
-            Assert.NotEqual("money_baht", Loc.Get("money_baht", 12));
-            Loc.SetLanguage("en");
+            try
+            {
+                Loc.SetLanguage("en");
+                Assert.Equal("12 baht", Loc.Get("money_baht", 12));
+                Assert.Equal("no_such_key", Loc.Get("no_such_key"));
+                Loc.SetLanguage("th");
+                Assert.NotEqual("money_baht", Loc.Get("money_baht", 12));
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
         }
     }
 }
