@@ -76,6 +76,41 @@ namespace HometownStoreAccess.Speech
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int prism_backend_initialize(IntPtr backend);
 
+        // The voice, speed (0 to 1) and volume (0 to 1) of Windows speech; screen readers keep their own.
+        public const ulong FeatureSetVolume = 1UL << 10;
+        public const ulong FeatureSetRate = 1UL << 12;
+        public const ulong FeatureSetVoice = 1UL << 21;
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern ulong prism_backend_get_features(IntPtr backend);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_get_rate(IntPtr backend, out float rate);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_set_rate(IntPtr backend, float rate);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_get_volume(IntPtr backend, out float volume);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_set_volume(IntPtr backend, float volume);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_count_voices(IntPtr backend, out UIntPtr count);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_get_voice_name(IntPtr backend, UIntPtr voice, out IntPtr name);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_get_voice_language(IntPtr backend, UIntPtr voice, out IntPtr language);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_get_voice(IntPtr backend, out UIntPtr voice);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int prism_backend_set_voice(IntPtr backend, UIntPtr voice);
+
         public const int PrismOk = 0;
         public const int PrismErrorAlreadyInitialized = 15;
 

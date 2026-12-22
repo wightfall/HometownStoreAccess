@@ -9,6 +9,10 @@ namespace HometownStoreAccess
         public readonly ConfigEntry<bool> LogSpeech;
         public readonly ConfigEntry<string> ModLanguage;
 
+        public readonly ConfigEntry<string> WindowsVoice;
+        public readonly ConfigEntry<string> WindowsSpeed;
+        public readonly ConfigEntry<string> WindowsVolume;
+
         public readonly ConfigEntry<bool> AnnounceCustomers;
         public readonly ConfigEntry<bool> AnnounceSales;
         public readonly ConfigEntry<bool> AnnounceGoodsTaken;
@@ -36,6 +40,10 @@ namespace HometownStoreAccess
         public readonly ConfigEntry<bool> CameraFollowsCursor;
         public readonly ConfigEntry<bool> ControllerEnabled;
         public readonly ConfigEntry<bool> ControllerRumble;
+        public readonly ConfigEntry<string> ControllerHold;
+        public readonly ConfigEntry<string> ControllerRepeat;
+        public readonly ConfigEntry<string> ReplyWait;
+        public readonly ConfigEntry<string> CustomerGroup;
         public readonly ConfigEntry<bool> WrapAround;
         public readonly ConfigEntry<bool> SkipIntro;
 
@@ -71,6 +79,11 @@ namespace HometownStoreAccess
             GameLocale = config.Bind("Speech", "GameLocale", "",
                 "Game language chosen through the mod (any of the game's languages, e.g. ja, id, zh-HK). Empty = use the game's own setting.");
 
+            WindowsVoice = config.Bind("Speech", "WindowsVoice", "Auto",
+                "Voice of Windows speech (OneCore, SAPI), used when no screen reader runs. Auto: a voice that speaks the mod's language. Or a voice's name, as in the mod settings.");
+            WindowsSpeed = config.Bind("Speech", "WindowsSpeed", "Auto", "Speed of Windows speech: Auto (its own), or 0 to 100. A screen reader keeps its own.");
+            WindowsVolume = config.Bind("Speech", "WindowsVolume", "Auto", "Volume of Windows speech: Auto (its own), or 10 to 100. A screen reader keeps its own.");
+
             AnnounceCustomers = config.Bind("Announcements", "Customers", true, "Announce customers coming in and getting upset.");
             AnnounceSales = config.Bind("Announcements", "Sales", true, "Announce money received when a customer pays at the cashier.");
             ShowUnmetWishes = config.Bind("Announcements", "UnmetWishes", true, "Gather the goods customers asked for and did not find during the shop day (the game's \"why don't you have...\" lines): a line on the map and \"asked for\" on a shop's goods, for the evening's shopping.");
@@ -97,6 +110,10 @@ namespace HometownStoreAccess
             CameraFollowsCursor = config.Bind("Controls", "CameraFollowsCursor", true, "Keep the camera centred on the keyboard shop-floor cursor (arrow keys then move the cursor instead of the camera).");
             ControllerEnabled = config.Bind("Controls", "Controller", true, "Enable Xbox-compatible (XInput) controller support. Other controllers work through Steam Input.");
             ControllerRumble = config.Bind("Controls", "ControllerRumble", true, "Short controller vibration for errors and blocked placement.");
+            ControllerHold = config.Bind("Controls", "ControllerHold", "0.6", "How long a controller button is held for its second action, in seconds (0.3 to 3).");
+            ControllerRepeat = config.Bind("Controls", "ControllerRepeat", "Normal", "How fast a held direction on the controller repeats: Off, Slow, Normal or Fast.");
+            ReplyWait = config.Bind("Controls", "ReplyWait", "0.5", "Seconds that Enter waits before it can choose a reply in a conversation, so one press too many chooses nothing (0 to 5).");
+            CustomerGroup = config.Bind("Announcements", "CustomerGroup", "1", "Customers who come in or leave within this many seconds are said in one message (0 to 10; 0 says each at once).");
             WrapAround = config.Bind("Controls", "WrapAround", true,
                 "Wrap around at the ends of lists: Down on the last item goes to the first, Page Down in the last group goes to the first group, and left and right on a choice go round its values. Off: the focus stops at the ends with the edge sound.");
             SkipIntro = config.Bind("Controls", "SkipIntro", true,
@@ -114,6 +131,9 @@ namespace HometownStoreAccess
         }
 
         public ConfigEntry<float> CueVolume(Audio.Cue cue) => _cueVolumes[cue];
+
+        /// <summary>A number setting kept as text (one of the values on the settings screen, or typed in the file).</summary>
+        public static float Seconds(ConfigEntry<string> entry, float min, float max) => Core.SettingNumber.Read(entry.Value, (string)entry.DefaultValue, min, max);
 
         /// <summary>
         /// For the test commands: sets the option with this key (in any section) from text; returns its new
@@ -148,6 +168,7 @@ namespace HometownStoreAccess
             if (string.Equals(key, "LogSpeech", System.StringComparison.OrdinalIgnoreCase)) Speech.SpeechService.LogSpeech = LogSpeech.Value;
             else if (string.Equals(key, "Verbose", System.StringComparison.OrdinalIgnoreCase)) Log.DebugEnabled = DebugLogging.Value;
             else if (string.Equals(key, "Backend", System.StringComparison.OrdinalIgnoreCase)) Speech.SpeechService.SetPreferred(SpeechBackend.Value);
+            else if (key.StartsWith("Windows", System.StringComparison.OrdinalIgnoreCase)) Speech.SpeechService.ApplyVoice();
             else if (string.Equals(key, "ModLanguage", System.StringComparison.OrdinalIgnoreCase)) GameLanguage.SyncModLanguage();
         }
 

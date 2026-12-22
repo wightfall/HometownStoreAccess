@@ -52,6 +52,7 @@ namespace HometownStoreAccess.Contexts
                 // A different shop: start again with every product.
                 _profile = p.locationProfile;
                 _filter.Cycle.Reset();
+                ClearGameFilters(p);
             }
         }
 
@@ -166,6 +167,16 @@ namespace HometownStoreAccess.Contexts
             if (close != null) UiScan.AddControl(items, close.GetComponent<Button>(), basket, () => Loc.Get("label_close"));
         }
 
+        /// <summary>The game keeps the search text and the category of the last shop: this one would seem to lack goods.</summary>
+        private static void ClearGameFilters(TradePanel p)
+        {
+            bool search = p.searchInputField != null && p.searchInputField.text.Length > 0;
+            if (!search && p.selectedCategories.Count == 0) return;
+            if (search) p.searchInputField.SetTextWithoutNotify(string.Empty);
+            p.selectedCategories.Clear();
+            p.Refresh();
+        }
+
         /// <summary>Keeps the game's type tab and category filter in step with the mod's category.</summary>
         private static void SyncGameTabs(string option)
         {
@@ -230,8 +241,8 @@ namespace HometownStoreAccess.Contexts
             var (stock, price, inBasket) = Data(p, item, shelf);
             // Goods customers asked for and did not find today (setting UnmetWishes).
             string wish = UnmetWishes.ForProduct(item);
-            if (stock <= 0 && inBasket == 0) return TextCleaner.Join(", ", Loc.Get("trade_sold_out", Mathf.CeilToInt(price)), wish);
-            return TextCleaner.Join(", ", Loc.Get("goods_value", Mathf.CeilToInt(price), inBasket, stock), wish);
+            if (stock <= 0 && inBasket == 0) return TextCleaner.Join(", ", Loc.Get("trade_sold_out", PriceText.Each(price)), wish);
+            return TextCleaner.Join(", ", Loc.Get("goods_value", PriceText.Each(price), inBasket, stock), wish);
         }
 
         private static string ProductDetail(TradePanel p, Item item, Building shelf)

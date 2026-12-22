@@ -14,7 +14,7 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.7";
+        public const string Version = "1.5.8";
 
         /// <summary>The game version this release was made for and tested with.</summary>
         public const string MadeForGame = "0.8.1";
@@ -28,6 +28,7 @@ namespace HometownStoreAccess
             Log.Init(Logger);
             PluginDirectory = Path.GetDirectoryName(Info.Location);
             Settings = new ModSettings(Config);
+            Input.Controller.UseSettings(Settings);
             Log.DebugEnabled = Settings.DebugLogging.Value;
 
             SpeechService.LogSpeech = Settings.LogSpeech.Value;

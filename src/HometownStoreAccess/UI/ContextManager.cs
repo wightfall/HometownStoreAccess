@@ -42,6 +42,7 @@ namespace HometownStoreAccess.UI
         private float _nextRebuild;
         // The language the list's section names were made in.
         private string _builtLanguage;
+        private string _builtStamp;
         private bool _announceFocusAfterRebuild;
         // When the announcement was asked for: a list that is empty for a moment (a screen changing)
         // is given a second to fill before "nothing here" is said.
@@ -146,9 +147,10 @@ namespace HometownStoreAccess.UI
                 Rebuild(false);
                 if (t1 != 0) Diagnostics.Perf.Stop("contexts.rebuild:" + Current.Id, t1);
             }
-            else if (_builtLanguage != null && !string.Equals(_builtLanguage, Loc.Language, StringComparison.Ordinal))
+            else if (_builtLanguage != null && (!string.Equals(_builtLanguage, Loc.Language, StringComparison.Ordinal) || !string.Equals(_builtStamp, Current.ListStamp, StringComparison.Ordinal)))
             {
                 // Another language, chosen on this very screen (the mod settings): the names of its sections too.
+                // Another speech output: its own settings.
                 Rebuild(false);
                 _lastAnnouncedGroup = Focused?.Group;
             }
@@ -401,6 +403,7 @@ namespace HometownStoreAccess.UI
             _keys.Clear();
             _groups.Clear();
             _builtLanguage = Loc.Language;
+            _builtStamp = Current.ListStamp;
             try
             {
                 Current.Build(_items);

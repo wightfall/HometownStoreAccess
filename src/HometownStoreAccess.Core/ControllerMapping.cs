@@ -95,8 +95,28 @@ namespace HometownStoreAccess.Core
         private readonly List<PadAction> _actions = new List<PadAction>(8);
         private PadState _previous;
 
-        /// <summary>Holding Back or Start this long (seconds) gives their second action.</summary>
+        /// <summary>Holding a button this long (seconds) gives its second action.</summary>
         public const double LongPress = 0.6;
+
+        /// <summary>The player's own time for that (a setting).</summary>
+        public double HoldTime { get; set; } = LongPress;
+
+        /// <summary>How a held direction repeats: seconds until the first repeat, and between repeats.</summary>
+        public void SetRepeat(string speed)
+        {
+            double delay = 0.4, interval = 0.12;
+            switch ((speed ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "off": delay = interval = double.PositiveInfinity; break;
+                case "slow": delay = 0.8; interval = 0.3; break;
+                case "fast": delay = 0.3; interval = 0.07; break;
+            }
+            foreach (KeyRepeater r in new[] { _up, _down, _left, _right, _older, _newer })
+            {
+                r.InitialDelay = delay;
+                r.RepeatInterval = interval;
+            }
+        }
 
         private double _backDownAt = -1, _startDownAt = -1, _ltDownAt = -1, _rtDownAt = -1;
         private bool _backLongFired, _startLongFired, _ltLongFired, _rtLongFired;
@@ -207,14 +227,14 @@ namespace HometownStoreAccess.Core
             TapOrHold((state.Buttons & button) != 0, (_previous.Buttons & button) != 0, now, ref downAt, ref longFired, tap, hold, actions);
         }
 
-        private static void TapOrHold(bool isDown, bool wasDown, double now, ref double downAt, ref bool longFired, PadAction tap, PadAction hold, List<PadAction> actions)
+        private void TapOrHold(bool isDown, bool wasDown, double now, ref double downAt, ref bool longFired, PadAction tap, PadAction hold, List<PadAction> actions)
         {
             if (isDown && !wasDown)
             {
                 downAt = now;
                 longFired = false;
             }
-            else if (isDown && !longFired && downAt >= 0 && now - downAt >= LongPress)
+            else if (isDown && !longFired && downAt >= 0 && now - downAt >= HoldTime)
             {
                 longFired = true;
                 actions.Add(hold);
