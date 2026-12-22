@@ -104,7 +104,7 @@ off with **Skip the logo intro and shorten the loading fade** in the settings).
   the key list, and holding Start opens the mod settings. See [Controller](#controller).
 
 A new game starts with a letter: first choose whether you want the tutorial, then press Enter on
-**Open letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
+**Open the letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
 tutorial runs on the first day. Grandma's instructions stand in a small note box while the game goes
 on around it. The mod reads each line as it appears, and **Enter** (A on a controller; Space too, as
 in the game) goes to the next one, also while build mode, a shelf or the map is open. On the last
@@ -406,7 +406,7 @@ These two keys work only during a conversation. On a controller, hold the left t
 | Up, Down | Go through the places, with distance and compass direction from you |
 | Enter | Details of a place, then its Travel button. Each trip costs one travel point. |
 | Ctrl+W | Walk mode on or off |
-| Arrows (walk mode) | Walk the roads step by step. Crossroads and places are announced and a beacon sounds when you arrive. |
+| Arrows (walk mode) | Walk the roads step by step. Crossroads and places are announced, and a place has its own sound. |
 | Enter (walk mode) | Visit the place you are standing on |
 | I (walk mode) | Where you are and the nearest place |
 | W (walk mode) | Leave walk mode |
@@ -567,23 +567,23 @@ You can listen to each cue in the key list (Shift+F1, then the sound cues sectio
 
 | Cue | Meaning |
 | --- | --- |
-| Move | Moving in a list |
-| Wrap | The list wrapped around, or a category changed |
-| Edge | End of a list (when wrapping around is off) or of a value, or a wall |
+| Move in a list | Moving in a list |
+| List wraps around, or category change | The list wrapped around, or a category changed |
+| End of a list, or a wall | End of a list (when wrapping around is off) or of a value, or a wall |
 | Activate | An item was activated |
 | Error | Something did not work |
-| Place OK | A building was placed |
-| Place blocked | A building cannot go here |
-| Cursor tick | One step of the shop floor cursor. The pitch is lower in the back room. |
-| Building here | The cursor is on a building |
-| Customer arrives | A customer walked in |
-| Customer angry | A customer did not find what they wanted |
-| Step | One step on the map in walk mode |
-| Arrive | Arrived somewhere, or the shop closed |
-| Beacon | Reached a place on the map |
-| Open, Close | A panel opened or closed |
+| Building placed | A building was placed |
+| Cannot place here | A building cannot go here |
+| Floor cursor step | One step of the shop floor cursor. The pitch is lower in the back room. |
+| Building under the cursor | The cursor is on a building |
+| Customer comes in | A customer walked in |
+| Customer upset | A customer did not find what they wanted |
+| Map step | One step on the map in walk mode |
+| Arrived, or shop closed | Arrived somewhere, or the shop closed |
+| Place reached on the map | Reached a place on the map |
+| Panel opens, Panel closes | A panel opened or closed |
 
-Activate, Place OK and Open play only when the game makes no sound of its own for the action. Most
+Activate, Building placed, Panel opens and Panel closes play only when the game makes no sound of its own for the action. Most
 game buttons click, shelves, storage, machines and the truck open with the game's own sound, and
 placing a building has one too, so you hear that sound instead of the mod's. When the game would
 play the same sound twice at once (closing a shelf or the truck closes both halves of the screen),
@@ -801,6 +801,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `points <n>` | Sets today's travel points. |
 | `goto <place>` | Does what arriving at the place does: uses a travel point if you move, checks the events, and opens the shop, lottery or vehicle screen. Your token on the map does not move. |
 | `open lottery`, `open vehicle`, `open characters` | Opens the lottery, the vehicle shop or the character collection. |
+| `lottery`, `lottery <0-99>` | Writes today's winning lottery number, the hint and your tickets to the log; with a number, makes that the winning number of today's draw (with a new hint), to test a winning ticket. |
 
 **Events, story and rewards**
 
@@ -839,6 +840,8 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
   temple (or `goto Temple`): every task is done and the event ends.
 - **Rewards and conversations:** `reward trade VillageHead`, `reward item Candy`; `dialog` lists
   the conversations with replies, `dialog <name>` plays one.
+- **A winning lottery ticket:** `lottery 42` and `open lottery`. Scratch the card, choose 42, buy the
+  ticket and check the results.
 - **The controller:** `pad a`, `pad back 240` (holds Back: the key list), `pad rt 240` (holds the
   right trigger: the current goal). After a `pad` command the instructions name the controller's
   buttons (F1 or `pad back` tells), and a real key press brings back the keyboard keys.

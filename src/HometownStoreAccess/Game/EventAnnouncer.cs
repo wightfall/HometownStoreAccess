@@ -703,7 +703,7 @@ namespace HometownStoreAccess.Game
     {
         private static void Postfix(int amount)
         {
-            if (!Plugin.Settings.AnnounceCashChanges.Value || amount == 0 || EventAnnouncer.TakeCashQuiet(amount)) return;
+            if (!Plugin.Settings.AnnounceCashChanges.Value || amount == 0 || EventAnnouncer.TakeCashQuiet(amount) || GameQuirks.IsLotteryPrize(amount)) return;
             // The game gives its starting money as the scene loads, before a save sets the real amount.
             AccessibilityRoot root = AccessibilityRoot.Instance;
             // (It does so before Unity reports the scene as loaded, while the mod still thinks it is in the menu.)

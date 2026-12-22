@@ -746,6 +746,23 @@ namespace HometownStoreAccess.Diagnostics
                     else if (arg == "characters") UIPanelManager.Instance.ToggleCharacterCollectionPanel();
                     else Log.Warn("open: lottery, vehicle or characters");
                     break;
+                case "lottery":
+                {
+                    // lottery: today's winning number | lottery <0-99>: makes that the winning number, with a new hint
+                    LotteryPanel lot = UIPanelManager.Instance.lotteryPanel;
+                    if (arg.Length > 0)
+                    {
+                        if (!int.TryParse(arg, out int win) || win < 0 || win > 99) { Log.Warn("lottery: give a number from 0 to 99"); break; }
+                        if (lot.isDrawnToday) { Log.Warn("lottery: today's number is already drawn"); break; }
+                        lot.winningNumberValue = win;
+                        (lot.hintBound, lot.hintIsMoreThan) = LotteryPanel.GenerateHint(win);
+                        // (A card already scratched shows the new hint.)
+                        if (lot.gameObject.activeInHierarchy) lot.Setup();
+                    }
+                    Log.Info("[lottery] winning number " + lot.winningNumberValue.ToString("00") + ", hint " + (lot.hintIsMoreThan ? "more than " : "less than ") + lot.hintBound.ToString("00")
+                        + ", drawn " + lot.isDrawnToday + ", tickets " + string.Join(" ", lot.boughtNumbers.OrderBy(x => x).Select(x => x.ToString("00")).ToArray()));
+                    break;
+                }
                 case "table":
                 {
                     // table MainMenu Continue Game: how the selected locale resolves one table and entry
@@ -975,7 +992,7 @@ namespace HometownStoreAccess.Diagnostics
             "cash <n>: add money | item <name> [n]: goods into storage | truck <name> [n]: goods onto the delivery truck | stock <item> [n]: goods onto a shelf | blueprint <name> [n]: buildings | buildings: building names",
             "trades: every shop's stock today | trade <shop>: open a shop | places: every map place | points <n>: travel points | goto <place>: arrive at a place | unlock <place>|all",
             "journals: every event and its tasks | journal <name>: start an event | journal check: check the events now | events / event <name>: story events | dialog [name]: conversations",
-            "reward money|item|blueprint|customer|employee|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters",
+            "reward money|item|blueprint|customer|employee|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters | lottery [0-99]: log or set today's winning number",
             "looks: every reward in the game data that gives a customer new looks, and each customer's looks",
             "employee [name]: every employee, or hire one",
             "spawn <customer> [n]: customers come into the shop now | leave <n> or cust:<id>: that customer walks out",

@@ -1062,6 +1062,7 @@ namespace HometownStoreAccess
             SyncModLanguage();
             LanguageFiles.MarkGameTextDirty();
             LanguageFiles.ApplyGameText();
+            Game.GameQuirks.OnLanguageChanged();
             bool quiet = _quietChange || !Ready || Time.unscaledTime < _selectedAnnouncedUntil;
             _quietChange = false;
             if (quiet) return;

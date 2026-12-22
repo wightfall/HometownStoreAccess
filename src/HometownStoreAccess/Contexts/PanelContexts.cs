@@ -727,7 +727,9 @@ namespace HometownStoreAccess.Contexts
                     var parts = new List<string> { Loc.Get("lottery_winning", WinningNumber(lp)) };
                     TMP_Text bubble = lp.messageBubble != null ? lp.messageBubble.GetComponentInChildren<TMP_Text>() : null;
                     if (bubble != null) parts.Add(UiUtil.Text(bubble));
-                    foreach (LotteryTicketRow row in CurrentTicketRows(lp))
+                    // (The winning ticket first: it could stand after many that lost.)
+                    string won = lp.winningNumberValue.ToString("00");
+                    foreach (LotteryTicketRow row in CurrentTicketRows(lp).OrderBy(r => UiUtil.Text(r.numberText).Contains(won) ? 0 : 1))
                     {
                         parts.Add(TextCleaner.Join(", ", UiUtil.Text(row.numberText), UiUtil.Text(row.statusText)));
                     }

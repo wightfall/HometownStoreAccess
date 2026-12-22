@@ -40,6 +40,8 @@ namespace HometownStoreAccess.UI
         // Contexts whose screen closed (not just covered by another one) since they were left.
         private readonly HashSet<string> _closedSinceLeft = new HashSet<string>();
         private float _nextRebuild;
+        // The language the list's section names were made in.
+        private string _builtLanguage;
         private bool _announceFocusAfterRebuild;
         // When the announcement was asked for: a list that is empty for a moment (a screen changing)
         // is given a second to fill before "nothing here" is said.
@@ -143,6 +145,12 @@ namespace HometownStoreAccess.UI
                 long t1 = Diagnostics.Perf.Start();
                 Rebuild(false);
                 if (t1 != 0) Diagnostics.Perf.Stop("contexts.rebuild:" + Current.Id, t1);
+            }
+            else if (_builtLanguage != null && !string.Equals(_builtLanguage, Loc.Language, StringComparison.Ordinal))
+            {
+                // Another language, chosen on this very screen (the mod settings): the names of its sections too.
+                Rebuild(false);
+                _lastAnnouncedGroup = Focused?.Group;
             }
             long t2 = Diagnostics.Perf.Start();
             try { Current.Tick(); } catch (Exception e) { Health.Failed("Screen " + Current.Id + " update", e); }
@@ -392,6 +400,7 @@ namespace HometownStoreAccess.UI
             _items.Clear();
             _keys.Clear();
             _groups.Clear();
+            _builtLanguage = Loc.Language;
             try
             {
                 Current.Build(_items);
