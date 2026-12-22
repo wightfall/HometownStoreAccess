@@ -144,9 +144,83 @@ namespace HometownStoreAccess.Speech
             _asksBackend = true;
             BackendName = newName;
             Log.Info("Speech backend: " + BackendName);
+            ReadVoices();
+            ApplyVoice();
             if (announce)
             {
                 Say(preferredFailed ? Loc.Get("speech_backend_unavailable", _preferredBackend, BackendName) : Loc.Get("speech_backend_changed", BackendName), true);
+            }
+        }
+
+        // Windows speech (OneCore, SAPI): what it offers, and what it was set to when it was made. Empty for
+        // screen readers, which keep their own voice, speed and volume.
+        private static readonly System.Collections.Generic.List<SpeechVoice> _voices = new System.Collections.Generic.List<SpeechVoice>();
+        private static int _ownVoice = -1, _voiceNow = -1;
+        private static float _ownRate = -1f, _ownVolume = -1f;
+        private static string _voiceLanguage;
+        private static readonly System.Collections.Generic.HashSet<string> _toldNoVoice = new System.Collections.Generic.HashSet<string>();
+
+        /// <summary>The voices to choose from; none while a screen reader speaks.</summary>
+        public static System.Collections.Generic.IReadOnlyList<SpeechVoice> Voices => _voices;
+        public static bool HasRate => _ownRate >= 0f;
+        public static bool HasVolume => _ownVolume >= 0f;
+
+        private static void ReadVoices()
+        {
+            _voices.Clear();
+            _ownVoice = _voiceNow = -1;
+            _ownRate = _ownVolume = -1f;
+            try
+            {
+                ulong can = PrismNative.prism_backend_get_features(_backend);
+                if ((can & PrismNative.FeatureSetRate) != 0 && PrismNative.prism_backend_get_rate(_backend, out float rate) == PrismNative.PrismOk) _ownRate = rate;
+                if ((can & PrismNative.FeatureSetVolume) != 0 && PrismNative.prism_backend_get_volume(_backend, out float volume) == PrismNative.PrismOk) _ownVolume = volume;
+                if ((can & PrismNative.FeatureSetVoice) == 0 || PrismNative.prism_backend_count_voices(_backend, out UIntPtr count) != PrismNative.PrismOk) return;
+                for (int i = 0; i < (int)count; i++)
+                {
+                    PrismNative.prism_backend_get_voice_name(_backend, (UIntPtr)(uint)i, out IntPtr name);
+                    PrismNative.prism_backend_get_voice_language(_backend, (UIntPtr)(uint)i, out IntPtr language);
+                    _voices.Add(new SpeechVoice(PrismNative.FromUtf8(name), PrismNative.FromUtf8(language)));
+                }
+                if (PrismNative.prism_backend_get_voice(_backend, out UIntPtr own) == PrismNative.PrismOk) _ownVoice = _voiceNow = (int)own;
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Reading the speech voices: " + e.Message);
+            }
+        }
+
+        /// <summary>Gives Windows speech the voice, speed and volume of the settings (nothing for a screen reader).</summary>
+        public static void ApplyVoice()
+        {
+            _voiceLanguage = Loc.Language;
+            ModSettings s = Plugin.Settings;
+            if (_backend == IntPtr.Zero || s == null) return;
+            try
+            {
+                if (_voices.Count > 0)
+                {
+                    int voice = VoicePick.Choose(_voices, _ownVoice, s.WindowsVoice.Value, Loc.Language);
+                    if (voice >= 0 && voice != _voiceNow && PrismNative.prism_backend_set_voice(_backend, (UIntPtr)(uint)voice) == PrismNative.PrismOk)
+                    {
+                        _voiceNow = voice;
+                        Log.Info("Speech voice: " + _voices[voice].Name + " (" + _voices[voice].Language + ")");
+                    }
+                    if (_voiceNow >= 0 && !VoicePick.Speaks(_voices[_voiceNow], Loc.Language))
+                    {
+                        Log.Warn("The voice " + _voices[_voiceNow].Name + " may not speak the mod's language (" + Loc.Language + ").");
+                        // With no voice at all for it, everything would be silent: say so once, in English, which
+                        // nearly every Windows voice can read.
+                        bool automatic = !_voices.Exists(v => string.Equals(v.Name, s.WindowsVoice.Value, StringComparison.OrdinalIgnoreCase));
+                        if (automatic && _toldNoVoice.Add(Loc.Language)) Say(string.Format(Loc.EnglishText("speech_no_voice"), VoicePick.EnglishName(Loc.Language)), false);
+                    }
+                }
+                if (HasRate) PrismNative.prism_backend_set_rate(_backend, VoicePick.Percent(s.WindowsSpeed.Value) ?? _ownRate);
+                if (HasVolume) PrismNative.prism_backend_set_volume(_backend, VoicePick.Percent(s.WindowsVolume.Value) ?? _ownVolume);
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Setting the speech voice: " + e.Message);
             }
         }
 
@@ -249,6 +323,8 @@ namespace HometownStoreAccess.Speech
             {
                 SelectBackend(true, replace, announceFailure: false);
             }
+            // (Another language of the mod may need another Windows voice.)
+            if (!string.Equals(_voiceLanguage, Loc.Language, StringComparison.Ordinal)) ApplyVoice();
             Flush(now);
         }
 

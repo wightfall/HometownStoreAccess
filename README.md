@@ -49,8 +49,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.7."). Beside
-it, the read-only **What's new in version 1.5.7** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.8."). Beside
+it, the read-only **What's new in version 1.5.8** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead. You can also press **Open game
 folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Alt+B Browse, Alt+U
 Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
@@ -602,12 +602,15 @@ setting on or off. Each section starts with a heading of its own: Page Up and Pa
 headings, so you hear the section name alone, and Down goes to its first setting.
 
 - **Speech and language:** game language (every language the game has, plus your translation
-  files), language of the mod, speech output (Auto, NVDA, JAWS, OneCore, SAPI and others), say
+  files), language of the mod, speech output (Auto, NVDA, JAWS, OneCore, SAPI and others), the
+  voice, speed and volume of Windows speech (only listed while no screen reader speaks; Automatic
+  takes a voice that speaks the mod's language), say
   position in lists, write speech to the log file, detailed log for bug reports
 - **Announcements:** customers coming in and getting upset (when the game shows their angry face, as
   they leave without most of what they wanted; their line in the message box says why), customers
   leaving the shop (customers
-  who come in or leave together are said in one message), sales at the cashier, customers taking
+  who come in or leave together are said in one message: within 1 second, or as long as you choose),
+  sales at the cashier, customers taking
   goods from shelves (off by default: the red "-2 Candy" the game shows over the customer, with
   their name; the sale at the cashier is said either way), goods customers asked for and did not
   find (on the map and in shops, see Town map), empty shelves,
@@ -626,7 +629,10 @@ headings, so you hear the section name alone, and Down goes to its first setting
 - **Sound cues:** sound cues on or off, menu sounds, the overall sound cue volume
 - **Volume of each sound cue:** a section of its own, so Page Down skips it
 - **Controls:** wrap around at the ends of lists, skip the logo intro and shorten the loading fade,
-  camera follows the shop cursor, controller support, controller vibration
+  the wait before Enter can choose a reply in a conversation (0.5 seconds, so that one press too many
+  chooses nothing), camera follows the shop cursor, controller support, controller vibration, how
+  long a controller button is held for its second action (0.6 seconds), and how fast a held direction
+  repeats (off, slow, normal, fast)
 - **Reset all settings to defaults:** press Enter twice. A game language chosen in the mod goes back
   to the game's own choice as well.
 
@@ -669,6 +675,9 @@ For any other language, you can translate both the mod and the game text with pl
   reader is not picked up, set the speech output to it in the settings (F5). When the output you
   choose cannot start (it is not installed or not running), the mod says so and uses the best one
   available.
+- **Without a screen reader, messages in your language are silent:** Windows has no voice for that
+  language. The mod says so once, in English. Add a voice in Windows Settings, Time and language,
+  Speech, then start the game again.
 - **Speech is too chatty:** turn off announcements you do not need in the settings, for example
   every change of money.
 - **"Part of Hometown Store Access is not working":** a game update has changed something the mod

@@ -159,8 +159,9 @@ namespace HometownStoreAccess.Contexts
             {
                 LocationTradeManager lt = LocationTradeManager.Instance;
                 LocationProfile prof = lt.GetLocationProfile(loc.LocationID);
-                // (Standing on it, the distance already says "you are here".)
-                if (prof != null && lt.CurrentAtLocationProfile == prof && !TokenOn(n)) parts.Add(Loc.Get("map_you_are_here"));
+                // Where the token stands, the distance says "you are here". The game still counts the last shop as the
+                // current one after the token has left it for a road sign, so this is only for a map without a token.
+                if (prof != null && lt.CurrentAtLocationProfile == prof && TokenCoord(Board) == null) parts.Add(Loc.Get("map_you_are_here"));
                 foreach (Journal j in EventJournalManager.Instance.CurrentJournals)
                 {
                     if (MarksPlace(j, loc.LocationID)) { parts.Add(Loc.Get("map_quest")); break; }
@@ -256,12 +257,12 @@ namespace HometownStoreAccess.Contexts
                     foreach (TradeItemSet t in prof.currentItemList.Where(t => t.item != null))
                     {
                         TradeItemSet set = t;
-                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.item), set.amount, Mathf.CeilToInt(set.pricePerUnit)), "good:" + set.item.name, () => GameText.ItemDetails(set.item)) { Group = info });
+                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.item), set.amount, PriceText.Each(set.pricePerUnit)), "good:" + set.item.name, () => GameText.ItemDetails(set.item)) { Group = info });
                     }
                     foreach (TradeShelfSet t in prof.currentShelfList.Where(t => t.shelf != null))
                     {
                         TradeShelfSet set = t;
-                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.shelf), set.amount, Mathf.CeilToInt(set.pricePerUnit)), "goodb:" + set.shelf.name, () => GameText.BuildingInfo(set.shelf)) { Group = info });
+                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.shelf), set.amount, PriceText.Each(set.pricePerUnit)), "goodb:" + set.shelf.name, () => GameText.BuildingInfo(set.shelf)) { Group = info });
                     }
                 }
                 LocationTradeManager ltm = LocationTradeManager.Instance;

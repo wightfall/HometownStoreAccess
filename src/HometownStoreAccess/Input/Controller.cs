@@ -71,6 +71,20 @@ namespace HometownStoreAccess.Input
         }
 
         private static readonly ControllerMapping Mapping = new ControllerMapping();
+
+        /// <summary>Takes the hold time and the repeat speed from the settings, now and whenever they change.</summary>
+        public static void UseSettings(ModSettings s)
+        {
+            void Apply()
+            {
+                Mapping.HoldTime = ModSettings.Seconds(s.ControllerHold, 0.3f, 3f);
+                Mapping.SetRepeat(s.ControllerRepeat.Value);
+            }
+            s.ControllerHold.SettingChanged += (o, e) => Apply();
+            s.ControllerRepeat.SettingChanged += (o, e) => Apply();
+            Apply();
+        }
+
         private static volatile bool _useLegacyDll;
         private static bool _disabled;
         private static int _padIndex = -1;

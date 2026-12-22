@@ -20,6 +20,14 @@ namespace HometownStoreAccess.Patches
         public static bool InManualSave;
         public static bool FailedInCurrentSave;
 
+        /// <summary>The names of the saves in the list (without ".save").</summary>
+        public static List<string> Names(SaveSlotPanel panel)
+        {
+            var names = new List<string>();
+            foreach (string file in panel.saveFiles ?? Array.Empty<string>()) names.Add(Path.GetFileNameWithoutExtension(file));
+            return names;
+        }
+
         public static void GentleSaveList()
         {
             ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
@@ -80,7 +88,26 @@ namespace HometownStoreAccess.Patches
                 SpeechService.Say(Loc.Get("save_invalid_name", trimmed), true, MsgCategory.Notices);
                 return false;
             }
+            // Game bug: it looks for a taken name with exact letters, but to Windows "autosave" is the file
+            // "AutoSave", which was then overwritten without a question. With the save's own name in the box,
+            // the game asks before it overwrites.
+            string existing = SaveNames.Existing(SaveFlow.Names(__instance), trimmed.Length == 0 ? "Save Game" : trimmed);
+            if (existing != null && existing != trimmed) __instance.inputNameField.SetTextWithoutNotify(existing);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Game bug: free names were looked for with exact letters. Renaming to a name that differs from another
+    /// save's only in capital letters then never found a free one, and the game crashed.
+    /// </summary>
+    [HarmonyPatch(typeof(SaveSlotPanel), nameof(SaveSlotPanel.GetUniqueSaveName))]
+    internal static class UniqueSaveNamePatch
+    {
+        private static bool Prefix(SaveSlotPanel __instance, string baseName, ref string __result)
+        {
+            __result = SaveNames.Unique(SaveFlow.Names(__instance), baseName);
+            return false;
         }
     }
 
@@ -302,7 +329,32 @@ namespace HometownStoreAccess.Patches
                     return false;
                 }
                 newFileName = trimmed;
-                if (newFileName == _oldName) return true;
+                if (newFileName == _oldName)
+                {
+                    // Nothing to do, but the finalizer counts this call too.
+                    _depth++;
+                    return true;
+                }
+                if (string.Equals(newFileName, _oldName, StringComparison.OrdinalIgnoreCase) && File.Exists(SaveSystem.SaveFileNamePath(_oldName)))
+                {
+                    // Only capital letters change: to Windows it is the same file, so the game would take the
+                    // new name for a taken one. (An error is reported by the finalizer.)
+                    _depth++;
+                    string from = SaveSystem.SaveFileNamePath(_oldName);
+                    string between = from + ".renaming";
+                    File.Move(from, between);
+                    try
+                    {
+                        File.Move(between, SaveSystem.SaveFileNamePath(newFileName));
+                    }
+                    catch
+                    {
+                        File.Move(between, from);
+                        throw;
+                    }
+                    __instance._currentSaveFileName = newFileName;
+                    return false;
+                }
                 try
                 {
                     if (string.IsNullOrEmpty(_oldName) || !File.Exists(SaveSystem.SaveFileNamePath(_oldName)))
@@ -329,7 +381,12 @@ namespace HometownStoreAccess.Patches
             // An inner call (the game looking for a unique name): the outer one decides.
             if (_depth > 0) return __exception;
             bool renamed = __instance != null && _oldName != __instance._currentSaveFileName;
-            if (renamed) Rebuild(__instance);
+            if (renamed)
+            {
+                // (With a taken name the save got a number: the name box says the name it really has.)
+                if (__instance.titleSaveNameText != null) __instance.titleSaveNameText.SetTextWithoutNotify(__instance._currentSaveFileName);
+                Rebuild(__instance);
+            }
             // Renaming onto an existing name makes the game move the file twice; the second move fails after
             // the file already has its unique name. Nothing is lost, so that error is not passed on.
             if (__exception is IOException && renamed)

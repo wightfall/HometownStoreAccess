@@ -118,6 +118,19 @@ namespace HometownStoreAccess.Game
     }
 
     /// <summary>
+    /// Game bug (0.8.1): a save made after the day's draw is loaded with the Buy button on, although a ticket
+    /// bought then can never pay. The button is on only until the draw, as on the day itself.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(LotteryPanel), "Setup")]
+    internal static class LotteryBuyAfterDrawPatch
+    {
+        private static void Postfix(LotteryPanel __instance)
+        {
+            if (__instance.buyButton != null) __instance.buyButton.interactable = !__instance.isDrawnToday;
+        }
+    }
+
+    /// <summary>
     /// Game bug (0.8.1): the preview of a storage unit takes the unit's slots away from the storage when it is
     /// cancelled, although they are only added once the unit is placed. The storage is then smaller than it
     /// should be until the save is loaded again, and goods in it can keep the shop from opening. The limit is put back.

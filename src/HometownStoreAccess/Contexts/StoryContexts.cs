@@ -414,7 +414,7 @@ namespace HometownStoreAccess.Contexts
         }
 
         // When the replies appeared: Enter does nothing for a moment.
-        private const float RepliesGuard = 0.5f;
+        private static float RepliesGuard => ModSettings.Seconds(Plugin.Settings.ReplyWait, 0f, 5f);
         private float _repliesAt = -10f;
 
         // When the player last went on to the next line.

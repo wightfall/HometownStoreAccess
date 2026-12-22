@@ -152,6 +152,7 @@ namespace HometownStoreAccess.Contexts
         public override bool StartsOnHeading => true;
         public override bool NeedsPeriodicRebuild => false;
         public override bool IsActive() => Overlay.Open == Overlay.Kind.Settings;
+        public override string ListStamp => SpeechService.BackendName;
         public override string Title() => Loc.Get("ctx_mod_settings");
         public override string Intro() => Hints.Get("hint_settings");
 
@@ -162,6 +163,10 @@ namespace HometownStoreAccess.Contexts
             items.Add(new GameLanguageItem { Group = speech });
             items.Add(new ChoiceItem(() => Loc.Get("set_mod_language"), ModLanguageChoices, s.ModLanguage, "modlang") { Group = speech });
             items.Add(new ChoiceItem(() => Loc.Get("set_backend"), BackendChoices, s.SpeechBackend, "backend", onChanged: () => SpeechService.SetPreferred(s.SpeechBackend.Value)) { Group = speech });
+            // Windows speech only: a screen reader has its own voice, speed and volume.
+            if (SpeechService.Voices.Count > 0) items.Add(new ChoiceItem(() => Loc.Get("set_voice"), VoiceChoices, s.WindowsVoice, "voice", onChanged: SpeechService.ApplyVoice) { Group = speech });
+            if (SpeechService.HasRate) items.Add(new ChoiceItem(() => Loc.Get("set_voice_speed"), () => Percents(0), s.WindowsSpeed, "voice_speed", onChanged: SpeechService.ApplyVoice) { Group = speech });
+            if (SpeechService.HasVolume) items.Add(new ChoiceItem(() => Loc.Get("set_voice_volume"), () => Percents(10), s.WindowsVolume, "voice_volume", onChanged: SpeechService.ApplyVoice) { Group = speech });
             items.Add(Toggle(s.AnnouncePosition, "set_position", speech));
             items.Add(Toggle(s.LogSpeech, "set_log_speech", speech, () => SpeechService.LogSpeech = s.LogSpeech.Value));
             // For bug reports. (The other [Debug] settings, test commands and the game's developer
@@ -171,6 +176,7 @@ namespace HometownStoreAccess.Contexts
             string ann = Loc.Get("set_group_announce");
             items.Add(Toggle(s.AnnounceCustomers, "set_customers", ann));
             items.Add(Toggle(s.AnnounceCustomersLeaving, "set_customers_leaving", ann));
+            items.Add(new ChoiceItem(() => Loc.Get("set_customer_group"), () => SecondsList("0", "1", "2", "3", "5", "10"), s.CustomerGroup, "customer_group") { Group = ann });
             items.Add(Toggle(s.AnnounceSales, "set_sales", ann));
             items.Add(Toggle(s.AnnounceGoodsTaken, "set_goods_taken", ann));
             items.Add(Toggle(s.ShowUnmetWishes, "set_unmet_wishes", ann));
@@ -204,9 +210,12 @@ namespace HometownStoreAccess.Contexts
             string controls = Loc.Get("set_group_controls");
             items.Add(Toggle(s.WrapAround, "set_wrap", controls));
             items.Add(Toggle(s.SkipIntro, "set_skip_intro", controls));
+            items.Add(new ChoiceItem(() => Loc.Get("set_reply_wait"), () => SecondsList("0", "0.5", "1", "2", "3", "5"), s.ReplyWait, "reply_wait") { Group = controls });
             items.Add(Toggle(s.CameraFollowsCursor, "set_camera", controls));
             items.Add(Toggle(s.ControllerEnabled, "set_controller", controls));
             items.Add(Toggle(s.ControllerRumble, "set_rumble", controls));
+            items.Add(new ChoiceItem(() => Loc.Get("set_pad_hold"), () => SecondsList("0.3", "0.4", "0.6", "0.8", "1", "1.5", "2", "3"), s.ControllerHold, "pad_hold") { Group = controls });
+            items.Add(new ChoiceItem(() => Loc.Get("set_pad_repeat"), RepeatChoices, s.ControllerRepeat, "pad_repeat") { Group = controls });
 
             string actions = Loc.Get("group_actions");
             items.Add(new ActionItem(() => Loc.Get("set_reset"), ResetAll, "reset") { Group = actions, DetailFunc = () => Hints.Get("hint_reset") });
@@ -249,6 +258,35 @@ namespace HometownStoreAccess.Contexts
             return list;
         }
 
+        private static List<KeyValuePair<string, string>> VoiceChoices()
+        {
+            var list = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Auto", Loc.Get("set_auto")) };
+            foreach (SpeechVoice v in SpeechService.Voices) list.Add(new KeyValuePair<string, string>(v.Name, TextCleaner.Join(", ", v.Name, v.Language)));
+            return list;
+        }
+
+        private static List<KeyValuePair<string, string>> Percents(int from)
+        {
+            var list = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Auto", Loc.Get("set_auto")) };
+            for (int p = from; p <= 100; p += 10) list.Add(new KeyValuePair<string, string>(p.ToString(), p + "%"));
+            return list;
+        }
+
+        private static List<KeyValuePair<string, string>> SecondsList(params string[] values)
+        {
+            var list = new List<KeyValuePair<string, string>>();
+            foreach (string v in values) list.Add(new KeyValuePair<string, string>(v, v == "0" ? Loc.Get("state_off") : Loc.Get(v == "1" ? "set_second" : "set_seconds", v)));
+            return list;
+        }
+
+        private static List<KeyValuePair<string, string>> RepeatChoices() => new List<KeyValuePair<string, string>>
+        {
+            new KeyValuePair<string, string>("Off", Loc.Get("state_off")),
+            new KeyValuePair<string, string>("Slow", Loc.Get("set_slow")),
+            new KeyValuePair<string, string>("Normal", Loc.Get("set_normal")),
+            new KeyValuePair<string, string>("Fast", Loc.Get("set_fast")),
+        };
+
         private void ResetAll()
         {
             if (Time.unscaledTime > _resetArmedUntil)
@@ -263,6 +301,7 @@ namespace HometownStoreAccess.Contexts
             SpeechService.LogSpeech = Plugin.Settings.LogSpeech.Value;
             Log.DebugEnabled = Plugin.Settings.DebugLogging.Value;
             SpeechService.SetPreferred(Plugin.Settings.SpeechBackend.Value);
+            SpeechService.ApplyVoice();
             if (hadGameLanguage) GameLanguage.BackToGameLanguage();
             GameLanguage.SyncModLanguage();
             SpeechService.Say(Loc.Get("set_reset_done"), true);

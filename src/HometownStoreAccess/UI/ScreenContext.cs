@@ -58,6 +58,9 @@ namespace HometownStoreAccess.UI
         /// </summary>
         public virtual bool NeedsPeriodicRebuild => true;
 
+        /// <summary>For a list without that: it is built again when this changes.</summary>
+        public virtual string ListStamp => null;
+
         /// <summary>
         /// When true (the default), each named section starts with a heading item of its own when the
         /// list has two sections or more: Page Up / Page Down land on the heading alone, and items are

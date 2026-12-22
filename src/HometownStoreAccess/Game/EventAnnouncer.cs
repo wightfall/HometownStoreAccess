@@ -33,8 +33,8 @@ namespace HometownStoreAccess.Game
         // The time-of-day word the screen shows while the shop is open (its text key), once seen.
         private static string _dayWord;
 
-        // Customers often come in and leave a few at a time: those within a second are said in one message.
-        private const float GroupWindow = 1.0f;
+        // Customers often come in and leave a few at a time: those within a second (a setting) are said in one message.
+        private static float GroupWindow => ModSettings.Seconds(Plugin.Settings.CustomerGroup, 0f, 10f);
         private static readonly List<string> Arrivals = new List<string>();
         private static readonly List<string> Departures = new List<string>();
         private static float _arrivalsSince, _departuresSince;
