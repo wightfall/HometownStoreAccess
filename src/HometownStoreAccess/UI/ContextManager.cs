@@ -29,6 +29,14 @@ namespace HometownStoreAccess.UI
         private static readonly List<NavItem> HeadingResult = new List<NavItem>();
         private readonly NavCursor _cursor = new NavCursor();
         private readonly Dictionary<string, string> _rememberedFocus = new Dictionary<string, string>();
+        // The list of a screen when another one covered it, and where the focus was: for when the focused
+        // entry is gone on the way back (a save that was deleted in the question on top).
+        private sealed class LeftList
+        {
+            public List<string> Keys, Groups;
+            public int Index;
+        }
+        private readonly Dictionary<string, LeftList> _leftLists = new Dictionary<string, LeftList>();
         // Contexts whose screen closed (not just covered by another one) since they were left.
         private readonly HashSet<string> _closedSinceLeft = new HashSet<string>();
         private float _nextRebuild;
@@ -104,6 +112,7 @@ namespace HometownStoreAccess.UI
             _prevGroups.Clear();
             _cursor.Reset(_keys);
             _rememberedFocus.Clear();
+            _leftLists.Clear();
             _closedSinceLeft.Clear();
             _later = null;
             _lastAnnouncedGroup = null;
@@ -237,6 +246,8 @@ namespace HometownStoreAccess.UI
                     active = false;
                 }
                 if (profiling) Diagnostics.Perf.Stop("active:" + c.Id, t);
+                // Closed while another screen was on top of it (the map, under the summary at the end of the day).
+                if (!active && c != Current && _rememberedFocus.ContainsKey(c.Id)) _closedSinceLeft.Add(c.Id);
                 if (active && (best == null || c.Priority > best.Priority)) best = c;
             }
             return best;
@@ -251,8 +262,18 @@ namespace HometownStoreAccess.UI
                 SafeExit(Current);
                 bool stillOpen;
                 try { stillOpen = Current.IsActive(); } catch { stillOpen = false; }
-                if (!stillOpen) _closedSinceLeft.Add(Current.Id);
-                else _closedSinceLeft.Remove(Current.Id);
+                _leftLists.Remove(Current.Id);
+                if (!stillOpen)
+                {
+                    _closedSinceLeft.Add(Current.Id);
+                    // Closed with its Close entry: the next visit starts at the top, not on Close.
+                    if (IsCloseEntry(Focused)) _rememberedFocus.Remove(Current.Id);
+                }
+                else
+                {
+                    _closedSinceLeft.Remove(Current.Id);
+                    _leftLists[Current.Id] = new LeftList { Keys = new List<string>(_keys), Groups = new List<string>(_groups), Index = _cursor.Index };
+                }
             }
             Current = next;
             _items.Clear();
@@ -271,6 +292,13 @@ namespace HometownStoreAccess.UI
             if (index < 0)
             {
                 try { index = Current.InitialFocus(_items); } catch (Exception e) { Log.Debug("InitialFocus " + Current.Id + " threw " + e.Message); }
+            }
+            // No start of its own (the map starts on the place you are at): the entry is gone and the screen
+            // was only covered, so its nearest neighbour, never the top of the list, where the next Delete
+            // would be for another save.
+            if (index < 0 && remembered != null && !newVisit && _leftLists.TryGetValue(Current.Id, out LeftList left))
+            {
+                index = NavCursor.NearestSurvivor(left.Keys, left.Groups, left.Index, _keys, IsHeadingKey);
             }
             _cursor.Reset(_keys, preferFirst: true);
             if (index > 0) _cursor.MoveTo(index, _keys);
@@ -345,6 +373,13 @@ namespace HometownStoreAccess.UI
                 if (changed && Current.UsesListNavigation) AnnounceFocus(includeGroup: true, interrupt: false);
             }
             ApplyVisualFocus();
+        }
+
+        private static bool IsCloseEntry(NavItem item)
+        {
+            if (item == null) return false;
+            GameObject target = item.Target;
+            return target != null && target.name.StartsWith("Close", StringComparison.Ordinal) || item.Key == "close";
         }
 
         private static bool IsHeadingKey(string key) => key != null && key.StartsWith(HeadingItem.KeyPrefix, StringComparison.Ordinal);

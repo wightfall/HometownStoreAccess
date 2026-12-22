@@ -592,6 +592,25 @@ namespace HometownStoreAccess.Diagnostics
                     else GameProgressionControl.Instance.ForceRunEvent(found);
                     break;
                 }
+                case "employee":
+                {
+                    // employee: every employee of the game | employee <name>: hires them, as a reward does (test saves only)
+                    EmployeeManager em = EmployeeManager.Instance;
+                    if (em == null) { Log.Warn("employee: not in this scene"); break; }
+                    if (arg.Length > 0)
+                    {
+                        Employee hire = FindAsset<Employee>(arg);
+                        if (hire == null) { Log.Warn("employee: nothing matches " + arg); break; }
+                        em.UnlockEmployee(hire);
+                    }
+                    foreach (EmployeeProfile ep in em.employeeProfilesList)
+                    {
+                        if (ep.employeeID == null) continue;
+                        EmployeeObject eo = em.GetEmployeeObject(ep);
+                        Log.Info("[employee] " + ep.employeeID.name + " '" + Game.GameText.Name(ep.employeeID) + "', " + ep.employeeID.role + ", hired " + ep.unlocked + ", working " + ep.isWorking + ", in the shop " + (eo != null));
+                    }
+                    break;
+                }
                 case "hooks":
                     Hooks();
                     break;
@@ -953,6 +972,7 @@ namespace HometownStoreAccess.Diagnostics
             "journals: every event and its tasks | journal <name>: start an event | journal check: check the events now | events / event <name>: story events | dialog [name]: conversations",
             "reward money|item|blueprint|customer|employee|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters",
             "looks: every reward in the game data that gives a customer new looks, and each customer's looks",
+            "employee [name]: every employee, or hire one",
             "spawn <customer> [n]: customers come into the shop now | leave <n> or cust:<id>: that customer walks out",
             "achievements: the game's Steam achievements | achievement <name or number>: say its announcement (unlocks nothing) | achievement lock <name or number>: lock it again on Steam",
             "cues: every sound cue's length, peak and volume | cues play: also plays them one by one",

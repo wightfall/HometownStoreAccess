@@ -156,6 +156,8 @@ namespace HometownStoreAccess.Core
 
             // Text entry
             ["edit_start"] = "Editing. Current text: {0}.",
+            ["edit_start_selected"] = "Editing. Current text, all selected: {0}.",
+            ["edit_end"] = "end of text",
             ["edit_done"] = "Finished editing: {0}.",
             ["edit_deleted"] = "{0} deleted",
             ["char_space"] = "space",
@@ -451,7 +453,7 @@ namespace HometownStoreAccess.Core
             ["speed_x3"] = "Fast speed",
             ["speed_other"] = "Speed {0} times",
             ["pause_only_open"] = "Time only runs while the shop is open.",
-            ["next_phase_unavailable"] = "Not available yet. Before closing time you can still skip the day from the toolbar.",
+            ["next_phase_unavailable"] = "Not available yet. It can be used after closing time.",
             ["journal_completed"] = "Event completed: {0}.",
             ["store_level_up"] = "Your shop grew to level {0}! All buildings went back into your blueprints, place them again.",
 

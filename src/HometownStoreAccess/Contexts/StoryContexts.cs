@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DG.Tweening;
+using HometownStoreAccess.Audio;
 using HometownStoreAccess.Core;
 using HometownStoreAccess.Game;
 using HometownStoreAccess.Input;
@@ -881,7 +882,9 @@ namespace HometownStoreAccess.Contexts
                 return;
             }
             bool animating = cur.animationSequence != null && cur.animationSequence.IsPlaying();
+            int mark = AudioCues.GameSoundMark;
             cur.AgreeToCongratulation();
+            AudioCues.PlayUnlessGame(Cue.Activate, mark);
             if (animating && cur != null && cur == Panel) cur.AgreeToCongratulation();
         }
 

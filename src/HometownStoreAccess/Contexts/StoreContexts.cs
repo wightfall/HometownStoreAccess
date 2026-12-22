@@ -97,12 +97,16 @@ namespace HometownStoreAccess.Contexts
                 else if (FloorCursor.OnDelivery) text = TextCleaner.Join(". ", Loc.Get("delivery_truck"), Loc.Get("contents", GameText.Contents(ResourceManager.Instance.delivery)));
                 else if (b != null) text = GameText.BuildingDetails(b);
                 else text = FloorCursor.Describe();
-                text = TextCleaner.Join(". ", text, CustomerInfo.AtCursor());
+                // The scanner went to a customer or an employee: first that person (who may have walked on
+                // since), then what stands in the cell.
+                Component person = Placement.Active ? null : FloorScanner.PersonAtScan();
+                string first = person is EmployeeObject worker ? GameText.EmployeeDetails(worker) : person is CustomerObject visitor ? CustomerInfo.Describe(visitor, true) : null;
+                text = TextCleaner.Join(". ", first, text, CustomerInfo.AtCursor(person as CustomerObject));
                 if (FloorCursor.Row != null)
                 {
                     foreach (EmployeeObject emp in FloorCursor.Floor.EmployeesAt(FloorCursor.Row, FloorCursor.X))
                     {
-                        text = TextCleaner.Join(". ", text, GameText.EmployeeDetails(emp));
+                        if (emp != person) text = TextCleaner.Join(". ", text, GameText.EmployeeDetails(emp));
                     }
                 }
                 SpeechService.Say(text, true);
@@ -372,7 +376,19 @@ namespace HometownStoreAccess.Contexts
             if (_hadTemp && !temp)
             {
                 // Escape (the game's own key) cancelled placing or moving: nothing changed.
-                if (Time.unscaledTime - Placement.PlacedAt > 0.5f) SpeechService.Say(Loc.Get("place_cancelled"), true);
+                if (Time.unscaledTime - Placement.PlacedAt > 0.5f)
+                {
+                    SpeechService.Say(Loc.Get("place_cancelled"), true);
+                    if (Placement.LiftedFrom.HasValue)
+                    {
+                        // The building stands where it was: the cursor goes back to it, so that the next key
+                        // (Delete, Enter) is not for whatever is at the spot that was only being looked at.
+                        FloorCursor.SetPosition(Placement.LiftedFrom.Value.X, Placement.LiftedFrom.Value.Y);
+                        FloorCursor.Refresh();
+                        SpeechService.Say(FloorCursor.Describe(), false);
+                    }
+                }
+                Placement.LiftedFrom = null;
             }
             if (_hadTemp && !temp && mode == GameplayMode.BuildMode)
             {
@@ -505,8 +521,9 @@ namespace HometownStoreAccess.Contexts
                 }
                 else
                 {
-                    SpeechService.Say(Loc.Get("group_blueprints"), true);
-                    AccessibilityRoot.Instance.Contexts.AnnounceFocus(includeGroup: false, interrupt: false);
+                    // The section the focus is in (it may be on a tool), then the entry.
+                    AccessibilityRoot.Instance.Contexts.ForgetSection();
+                    AccessibilityRoot.Instance.Contexts.AnnounceFocus(includeGroup: true, interrupt: true);
                 }
                 return true;
             }
@@ -605,10 +622,13 @@ namespace HometownStoreAccess.Contexts
             return TextCleaner.Join(". ", parts.ToArray());
         }
 
-        public static string AtCursor()
+        public static string AtCursor(CustomerObject except = null)
         {
             var parts = new List<string>();
-            foreach (CustomerObject c in FloorCursor.Floor.CustomersAt(FloorCursor.Row, FloorCursor.X)) parts.Add(Describe(c, false));
+            foreach (CustomerObject c in FloorCursor.Floor.CustomersAt(FloorCursor.Row, FloorCursor.X))
+            {
+                if (c != except) parts.Add(Describe(c, false));
+            }
             return parts.Count == 0 ? string.Empty : TextCleaner.Join(". ", parts.ToArray());
         }
     }

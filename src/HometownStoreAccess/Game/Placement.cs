@@ -16,6 +16,9 @@ namespace HometownStoreAccess.Game
         /// <summary>When the mod last placed a building (unscaled time), to tell a placement from a cancel.</summary>
         public static float PlacedAt = -100f;
 
+        /// <summary>The cell a placed building was lifted from: the cursor goes back there when moving it is cancelled.</summary>
+        public static ScanSpot? LiftedFrom;
+
         private static Vector3 _lastMouse;
 
         /// <summary>True when the keyboard, not the mouse, positions the ghost building.</summary>

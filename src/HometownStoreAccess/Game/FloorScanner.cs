@@ -41,6 +41,21 @@ namespace HometownStoreAccess.Game
             public string Label;
         }
 
+        /// <summary>The customer or employee the scanner went to last, while the cursor has not been moved since; else null.</summary>
+        public static Component PersonAtScan()
+        {
+            if (_lastKey == null || FloorCursor.Row == null || FloorCursor.X != _lastX || FloorCursor.Row.Y != _lastY) return null;
+            foreach (EmployeeObject e in StoreFloor.EmployeesOnScreen())
+            {
+                if (_lastKey == "emp:" + e.GetInstanceID()) return e;
+            }
+            foreach (CustomerObject c in Contexts.CustomerInfo.InOrderOfArrival())
+            {
+                if (_lastKey == "cust:" + c.GetInstanceID()) return c;
+            }
+            return null;
+        }
+
         public static string CategoryName(Category c) => Loc.Get("scan_" + c.ToString().ToLowerInvariant());
 
         public static void ChangeCategory(int direction)
@@ -142,9 +157,14 @@ namespace HometownStoreAccess.Game
             _lastY = FloorCursor.Row != null ? FloorCursor.Row.Y : FloorCursor.Y;
             // Taken to the other row of a shop with two rows: which one first, as Page Up and Page Down say.
             string row = before != null && FloorCursor.Row != null && before.Y != FloorCursor.Row.Y ? StoreFloor.RowName(FloorCursor.Row) : null;
+            if (Placement.Active)
+            {
+                // (Its own cue says whether the building fits there: one sound for one step.)
+                Placement.Moved(row);
+                return;
+            }
             AudioCues.Play(wrapped ? Cue.Wrap : Cue.BuildingHere, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
-            if (Placement.Active) Placement.Moved(row);
-            else SpeechService.Say(TextCleaner.Join(", ", row, target.Label, Position(next, targets.Count)), true);
+            SpeechService.Say(TextCleaner.Join(", ", row, target.Label, Position(next, targets.Count)), true);
         }
 
         /// <summary>"2 of 5", as lists say it: only with the setting Announce list positions.</summary>

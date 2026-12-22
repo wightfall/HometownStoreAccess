@@ -76,6 +76,7 @@ namespace HometownStoreAccess.Game
             BuildingObject temp = BuildingSystem.Instance.currentTempBuilding;
             if (temp == null) return false;
             Placement.Begin(temp);
+            Placement.LiftedFrom = null;
             return true;
         }
 
@@ -87,9 +88,11 @@ namespace HometownStoreAccess.Game
             if (gc.CurrentGameplayMode != GameplayMode.MoveMode) gc.ChangeMode(GameplayMode.MoveMode);
             Vector3 offset = new Vector3(b.ID.sizeX - 1, 0f, 0f);
             gc.beforeMovePosition = b.transform.position - offset;
+            var from = new ScanSpot(FloorCursor.X, FloorCursor.Row != null ? FloorCursor.Row.Y : FloorCursor.Y);
             BuildingSystem.Instance.MoveBuilding(b);
             if (BuildingSystem.Instance.currentTempBuilding == null) return false;
             Placement.Begin(BuildingSystem.Instance.currentTempBuilding);
+            Placement.LiftedFrom = from;
             return true;
         }
 

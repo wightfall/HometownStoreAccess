@@ -140,6 +140,7 @@ to repeat. On the shop floor and in walk mode, letters work without Ctrl.
 | Shift+F1 | Key list and sound cue preview |
 | F5 | Mod settings |
 | Escape | Back, close, or open the pause menu, as in the game. In a text box, Escape only stops editing. |
+| Left, Right, Home, End (in a text box) | Move the cursor and read the character there, or "end of text" |
 
 A list with more than one section starts each named section with a heading line of its own, such as
 "Basket, 3 items, heading": the main menu, the options, the map, the shops, shelves, the credits, the
@@ -272,7 +273,7 @@ later (another day, or a customer in the shop).
 | Page Up, Page Down | In a shop with two floors (shop levels 3 to 5), the upper row (the back room) or the lower row (the shop floor); the row is said first |
 | Home, End | The two ends of the shop |
 | Enter | Open what is under the cursor: shelf, storage, machine, cashier, or the delivery truck at the far left |
-| I | Full details of the cell |
+| I | Full details of the cell; after the scanner went to a customer or an employee, that person first |
 | Tab | Switch to the toolbar (the game's on-screen buttons) |
 
 From shop level 3 the back room is upstairs: a row of its own above the shop floor, with the stairs
@@ -779,6 +780,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `cash <n>` | Adds money; a minus sign takes it away. |
 | `item <name> [n]` | Puts goods into the storage. |
 | `truck <name> [n]` | Puts goods onto the delivery truck (in the morning, opening the shop then asks first, as the game does). |
+| `employee [name]` | Every employee of the game, hired or not; with a name, hires that one. |
 | `spawn <customer> [n]` | That many customers of that kind come into the shop now (open the shop first). |
 | `leave <n>`, `leave cust:<id>` | The n-th customer in the shop (in the order they came in), or the customer with that id (as the scanner's detailed log names them), walks out. |
 | `stock <item> [n]` | Puts goods straight onto the first placed shelf that can hold them. When no placed shelf can, the log names the shelves that can. Events that ask for goods on shelves count these. |

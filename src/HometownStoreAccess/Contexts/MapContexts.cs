@@ -32,6 +32,8 @@ namespace HometownStoreAccess.Contexts
         public override string Id => "map";
         public override int Priority => 60;
         public override bool UsesListNavigation => !_walkMode;
+        /// <summary>A new evening starts on the place you are at, not on the End of the day of the evening before.</summary>
+        public override bool ResetFocusOnNewVisit => true;
 
         private static SelectLocationPanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance.GetSelectLocationPanel() : null;
         private static Content_Map CurrentMap => Panel != null ? Panel.currentMap : null;
@@ -538,11 +540,18 @@ namespace HometownStoreAccess.Contexts
             return Nodes().FirstOrDefault(n => n.spawnCoordinate.x == at.Value.X && n.spawnCoordinate.y == at.Value.Y);
         }
 
+        /// <summary>"At ...", with the key that goes in. Your own shop cannot be entered from the map.</summary>
+        private static string At(Content_SelectForMap n)
+        {
+            string at = Loc.Get("walk_at", NodeName(n));
+            return IsPlace(n) ? Hints.Add(at, "hint_visit") : at;
+        }
+
         private static string Here()
         {
             MapBoardNavigation b = Board;
             Content_SelectForMap n = b != null ? NodeAtToken(b) : null;
-            if (n != null) return Hints.Add(Loc.Get("walk_at", NodeName(n)), "hint_visit");
+            if (n != null) return At(n);
             // Nearest place by path distance.
             GridPoint? from = TokenCoord(b);
             if (!from.HasValue) return string.Empty;
@@ -585,7 +594,7 @@ namespace HometownStoreAccess.Contexts
             if (n != null)
             {
                 AudioCues.Play(Cue.Beacon, PanOf(b.playerToken));
-                SpeechService.Say(Hints.Add(Loc.Get("walk_at", NodeName(n)), "hint_visit"), true);
+                SpeechService.Say(At(n), true);
             }
             else if (MapGeometry.NeighboursOf(walk, target).Count > 2)
             {

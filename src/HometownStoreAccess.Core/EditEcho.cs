@@ -19,6 +19,13 @@ namespace HometownStoreAccess.Core
             return t.Length == 0 ? Loc.Get("state_empty") : t;
         }
 
+        /// <summary>What the caret stands before after an arrow key: the character, or the end of the text.</summary>
+        public static string AtCaret(string text, int caret)
+        {
+            if (string.IsNullOrEmpty(text)) return Loc.Get("state_empty");
+            return caret < 0 || caret >= text.Length ? Loc.Get("edit_end") : SpeakChar(text[caret]);
+        }
+
         public static string SpeakChar(char c)
         {
             return c == ' ' ? Loc.Get("char_space") : c.ToString();
