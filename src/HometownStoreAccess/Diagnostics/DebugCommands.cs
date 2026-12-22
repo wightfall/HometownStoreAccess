@@ -38,7 +38,7 @@ namespace HometownStoreAccess.Diagnostics
         public static void Poll()
         {
             if (Time.realtimeSinceStartup < _nextPoll) return;
-            _nextPoll = Time.realtimeSinceStartup + 0.2f;
+            _nextPoll = Time.realtimeSinceStartup + 0.05f;
             string file = CommandFile;
             if (!File.Exists(file)) return;
             string[] lines;
@@ -446,6 +446,8 @@ namespace HometownStoreAccess.Diagnostics
                     foreach (DialogEvent d in Resources.FindObjectsOfTypeAll<DialogEvent>())
                     {
                         if (arg.Length == 0) { if (d.responses.Count > 0) Log.Info("[dialog] " + d.name + " (" + d.responses.Count + " replies)"); continue; }
+                        // (The whole name first: some names are the start of others.)
+                        if (string.Equals(d.name, arg, StringComparison.OrdinalIgnoreCase)) { found = d; break; }
                         if (found == null && d.name.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0) found = d;
                     }
                     if (arg.Length == 0) break;
@@ -586,7 +588,8 @@ namespace HometownStoreAccess.Diagnostics
                     RunEventType found = null;
                     foreach (RunEventType e in Resources.LoadAll<RunEventType>(""))
                     {
-                        if (e.name.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0) { found = e; break; }
+                        if (string.Equals(e.name, arg, StringComparison.OrdinalIgnoreCase)) { found = e; break; }
+                        if (found == null && e.name.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0) found = e;
                     }
                     if (found == null) Log.Warn("event: nothing matches " + arg);
                     else GameProgressionControl.Instance.ForceRunEvent(found);
@@ -629,7 +632,9 @@ namespace HometownStoreAccess.Diagnostics
                     if (!int.TryParse(arg, out int pts)) { Log.Warn("points: give a number"); break; }
                     LocationTradeManager.Instance.currentTravelPoint = pts;
                     SelectLocationPanel slp = UIPanelManager.Instance.GetSelectLocationPanel();
-                    if (slp != null && slp.gameObject.activeInHierarchy) slp.Refresh();
+                    // (Not while you are walking: a refresh stops the walk half-way, and the game never ends it.)
+                    bool walking = slp != null && slp.currentMap != null && slp.currentMap.mapBoardNavigation != null && slp.currentMap.mapBoardNavigation._isMoving;
+                    if (slp != null && slp.gameObject.activeInHierarchy && !walking) slp.Refresh();
                     Log.Info("[points] " + pts + " of " + LocationTradeManager.Instance.maxTravelPoint);
                     break;
                 }

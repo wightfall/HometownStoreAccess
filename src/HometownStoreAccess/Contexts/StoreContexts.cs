@@ -188,7 +188,13 @@ namespace HometownStoreAccess.Contexts
                     items.Add(new ActionItem(() => UiUtil.LabelFor(speed.gameObject), () =>
                     {
                         if (speed.IsInteractable()) UiUtil.Click(speed.gameObject);
-                        else Speech.SpeechService.Say(Loc.Get("state_current"), true);
+                        else if (StatusText.IsCurrentSpeed(speed, ui.phaseMaininterface)) Speech.SpeechService.Say(Loc.Get("state_current"), true);
+                        else
+                        {
+                            // The button is still marked from before closing time, but time runs at normal speed.
+                            AudioCues.Play(Cue.Error);
+                            Speech.SpeechService.Say(Loc.Get("pause_only_open"), true);
+                        }
                     }, "speed:" + speed.name)
                     {
                         // From the real game speed: once the shop has closed the game runs at normal speed
@@ -393,16 +399,18 @@ namespace HometownStoreAccess.Contexts
             if (_hadTemp && !temp && mode == GameplayMode.BuildMode)
             {
                 // The ghost was placed or cancelled: back to the blueprint list, on the blueprint just
-                // used (or the first one left when that was the last of it).
+                // used, or the one next to it when that was the last of it (said once, below).
                 _floorMode = false;
                 ContextManager cm = AccessibilityRoot.Instance.Contexts;
+                cm.DropFocusAnnouncement();
                 cm.Refresh(false);
                 int at = -1;
                 for (int i = 0; i < cm.Items.Count && at < 0; i++)
                 {
                     if (_placingKey != null && cm.Items[i].Key == _placingKey) at = i;
                 }
-                for (int i = 0; i < cm.Items.Count && at < 0; i++)
+                bool onBlueprint = cm.Focused?.Key != null && cm.Focused.Key.StartsWith("bp:");
+                for (int i = 0; i < cm.Items.Count && at < 0 && !onBlueprint; i++)
                 {
                     if (cm.Items[i].Key != null && cm.Items[i].Key.StartsWith("bp:")) at = i;
                 }

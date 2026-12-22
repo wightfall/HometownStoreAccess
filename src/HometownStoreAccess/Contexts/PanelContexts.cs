@@ -175,13 +175,13 @@ namespace HometownStoreAccess.Contexts
                         // Its switch belongs to the row above (not counted on its own).
                         items.Add(new ActionItem(() => Loc.Get("fixed_working"), () =>
                         {
-                            if (!working.IsInteractable()) { SpeechService.Say(Loc.Get("state_unavailable"), true); return; }
                             UiUtil.ClickThen(working.gameObject, () => SpeechService.Say(working.isOn ? Loc.Get("state_checked") : Loc.Get("state_unchecked"), true));
                         }, "emp:" + id + ":working")
                         {
                             PartOfPrevious = true,
                             ValueFunc = () => working.isOn ? Loc.Get("state_checked") : Loc.Get("state_unchecked"),
                             RoleFunc = () => Loc.Get("role_checkbox"),
+                            EnabledFunc = () => working.IsInteractable(),
                             TargetObject = working.gameObject,
                         });
                     }
@@ -611,9 +611,15 @@ namespace HometownStoreAccess.Contexts
                 var skin = t.GetComponent<SkinPrefab>();
                 if (skin == null || !t.gameObject.activeInHierarchy) continue;
                 SkinPrefab sp = skin;
-                items.Add(new ButtonItem(sp.button, () => SkinName(sp.skinImage.sprite), "skin:" + sp.GetInstanceID())
+                // (Choosing one only frames its picture: said here. Confirm puts it on the cashier.)
+                items.Add(new ActionItem(() => SkinName(sp.skinImage.sprite), () => UiUtil.ClickThen(sp.button.gameObject, () =>
+                {
+                    if (p._selectedSprite == sp.skinImage.sprite) SpeechService.Say(Loc.Get("state_selected"), true);
+                }), "skin:" + sp.GetInstanceID())
                 {
                     Group = skins,
+                    EnabledFunc = () => sp.button.IsInteractable(),
+                    TargetObject = sp.button.gameObject,
                     ValueFunc = () => p._selectedSprite == sp.skinImage.sprite ? Loc.Get("state_selected") : null,
                 });
             }
@@ -775,7 +781,8 @@ namespace HometownStoreAccess.Contexts
             }
             else
             {
-                items.Add(new TextItem(() => UiUtil.Text(p.hintText), "hint") { Group = scratch });
+                // (The card's own key: the hint was said when it was scratched, not again as a new entry.)
+                items.Add(new TextItem(() => UiUtil.Text(p.hintText), "scratch") { Group = scratch });
             }
             if (p.buyPanel != null && p.buyPanel.activeInHierarchy)
             {
@@ -823,11 +830,6 @@ namespace HometownStoreAccess.Contexts
                 {
                     items.Add(new ActionItem(() => UiUtil.Text(p.buyButtonLabel), () =>
                     {
-                        if (!p.buyButton.interactable)
-                        {
-                            SpeechService.Say(Loc.Get("not_available_now"), true);
-                            return;
-                        }
                         string number = UiUtil.Text(p.selectNumberText);
                         string moneyBefore = UiUtil.Text(p.currentMoney);
                         // The ticket message says the money left.
@@ -840,7 +842,7 @@ namespace HometownStoreAccess.Contexts
                             if (moneyAfter != moneyBefore) SpeechService.Say(Loc.Get("lottery_bought", number, moneyAfter), true, MsgCategory.Shop);
                         });
                         if (!clicked) EventAnnouncer.ClearCashQuiet();
-                    }, "buy") { Group = buy, TargetObject = p.buyButton.gameObject });
+                    }, "buy") { Group = buy, TargetObject = p.buyButton.gameObject, EnabledFunc = () => p.buyButton.interactable });
                 }
                 items.Add(new TextItem(() => Loc.Get("lottery_money", UiUtil.Text(p.currentMoney)), "money") { Group = buy });
             }

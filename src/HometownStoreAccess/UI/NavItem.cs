@@ -110,6 +110,8 @@ namespace HometownStoreAccess.UI
         public Func<string> ValueFunc;
         public Func<string> RoleFunc;
         public Func<string> DetailFunc;
+        /// <summary>Whether it can be used now (always, when not given): said with the name, and Enter then says so with the error sound.</summary>
+        public Func<bool> EnabledFunc;
         public Action OnActivate;
         public Action OnActivateAlt;
         public Action OnActivateThird;
@@ -136,6 +138,7 @@ namespace HometownStoreAccess.UI
         public override string Value() => ValueFunc?.Invoke();
         public override string Role() => RoleFunc?.Invoke();
         public override string Detail() => DetailFunc?.Invoke();
+        public override bool Enabled => EnabledFunc == null || EnabledFunc();
         public override GameObject Target => TargetObject;
 
         public override bool Activate()

@@ -201,6 +201,9 @@ namespace HometownStoreAccess.UI
         /// <summary>Asks the next rebuild to re-announce focus when the focused item vanished (after an action).</summary>
         public void AnnounceFocusIfChanged() => AskFocusAnnouncement();
 
+        /// <summary>The screen says the focus itself after what it is about to do: nothing more after the next rebuild.</summary>
+        public void DropFocusAnnouncement() => _announceFocusAfterRebuild = false;
+
         private void AskFocusAnnouncement()
         {
             if (!_announceFocusAfterRebuild) _announceAskedAt = Time.unscaledTime;

@@ -26,6 +26,11 @@ namespace HometownStoreAccess.Contexts
         private bool _wasMoving;
         private string _lastInfoKey;
         private Content_Map _lastMap;
+        // A road led to another area: where you stand there is still to be said.
+        private bool _sayHere;
+        private float _areaChangedAt;
+        // Walk mode: the step being made ends on a place (its sound has been played).
+        private static bool _ontoPlace;
         // The place whose details were opened last (its list key).
         private string _detailsNode;
 
@@ -55,6 +60,7 @@ namespace HometownStoreAccess.Contexts
             _wasMoving = false;
             _lastInfoKey = Panel?.previousShowTarget;
             _lastMap = CurrentMap;
+            _sayHere = false;
             _detailsNode = null;
         }
 
@@ -268,16 +274,11 @@ namespace HometownStoreAccess.Contexts
                     Button travelBtn = p.travelToLocationButton;
                     items.Add(new ActionItem(() => Loc.Get("map_go_in_again"), () =>
                     {
-                        MapBoardNavigation board = Board;
-                        if ((board != null && board._isMoving) || !travelBtn.IsInteractable())
-                        {
-                            SpeechService.Say(Loc.Get("state_unavailable"), true);
-                            return;
-                        }
                         ltm.ReadLocationProfile(here.locationTradeID);
                     }, "travel_here")
                     {
                         Group = info,
+                        EnabledFunc = () => (Board == null || !Board._isMoving) && travelBtn.IsInteractable(),
                         TargetObject = p.travelToLocationButton.gameObject,
                     });
                 }
@@ -431,23 +432,34 @@ namespace HometownStoreAccess.Contexts
                 _wasMoving = b._isMoving;
                 AudioCues.Play(Cue.Arrive);
                 SpeechService.Say(Title(), false, MsgCategory.Events);
-                // The places of the old map are gone: start where you stand in the new one (the road
-                // sign you came by), as after every other trip.
+                _sayHere = true;
+                _areaChangedAt = Time.unscaledTime;
+                return;
+            }
+            // The places of the old area are gone, and those of the new one appear once the game has changed
+            // the picture: start where you stand (the road sign you came by) and say it, as when the map opens.
+            if (_sayHere && HereKey() != null)
+            {
+                _sayHere = false;
                 ContextManager cm = AccessibilityRoot.Instance.Contexts;
                 cm.Refresh(false);
                 int here = InitialFocus(cm.Items);
-                cm.MoveToSilently(here >= 0 ? here : 0);
-                return;
+                if (here >= 0) cm.MoveToSilently(here);
+                cm.DropFocusAnnouncement();
+                if (_walkMode) SpeechService.Say(Here(), false, MsgCategory.Events);
+                else if (here >= 0) cm.AnnounceFocus(includeGroup: false, interrupt: false);
             }
             // Steps of the token while it walks.
             if (b._currentIndex != _lastIndex)
             {
                 _lastIndex = b._currentIndex;
-                if (b._isMoving || _wasMoving) AudioCues.Play(Cue.Step, PanOf(b.playerToken));
+                // One sound a step: the end of a trip has its own, and in walk mode a step onto a place was
+                // heard as it began.
+                if (_walkMode ? !_ontoPlace : b._isMoving) AudioCues.Play(Cue.Step, PanOf(b.playerToken));
             }
             if (_wasMoving && !b._isMoving)
             {
-                AudioCues.Play(Cue.Arrive);
+                if (!_walkMode) AudioCues.Play(Cue.Arrive);
                 GridPoint? at = TokenCoord(b);
                 Content_SelectForMap here = at.HasValue ? Nodes().FirstOrDefault(n => n.spawnCoordinate.x == at.Value.X && n.spawnCoordinate.y == at.Value.Y) : null;
                 if (here != null && !_walkMode) SpeechService.Say(Loc.Get("map_arrived", NodeName(here)), false, MsgCategory.Events);
@@ -500,6 +512,12 @@ namespace HometownStoreAccess.Contexts
 
         public override bool HandleInput()
         {
+            // The area is still changing: the Travel button of the road sign you came by is not for the new one.
+            if (_sayHere && Time.unscaledTime - _areaChangedAt < 3f && (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter)))
+            {
+                SpeechService.Say(Loc.Get("map_traveling"), false);
+                return true;
+            }
             if (ModInput.Down(KeyCode.W) && (_walkMode || ModInput.Ctrl))
             {
                 _walkMode = !_walkMode;
@@ -589,8 +607,13 @@ namespace HometownStoreAccess.Contexts
                 return;
             }
             GridPoint target = neighbours[pick];
+            // A step is not a trip: the game still listens for the arrival of the last one, and would make it
+            // again (for another travel point) after every step.
+            Content_Map map = CurrentMap;
+            if (map != null) map._currentTarget = null;
             b.MoveToCoordinate(target.X, target.Y);
             Content_SelectForMap n = Nodes().FirstOrDefault(x => x.spawnCoordinate.x == target.X && x.spawnCoordinate.y == target.Y);
+            _ontoPlace = n != null;
             if (n != null)
             {
                 AudioCues.Play(Cue.Beacon, PanOf(b.playerToken));

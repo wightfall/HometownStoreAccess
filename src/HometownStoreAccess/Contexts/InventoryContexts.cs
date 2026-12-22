@@ -110,11 +110,6 @@ namespace HometownStoreAccess.Contexts
             if (button == null || to == null || !UiUtil.IsShown(button.gameObject)) return;
             items.Add(new ActionItem(label, () =>
             {
-                if (!button.IsInteractable())
-                {
-                    SpeechService.Say(Loc.Get("state_unavailable"), true);
-                    return;
-                }
                 Dictionary<Item, int> before = to.SummaryItemDictionary();
                 UiUtil.ClickThen(button.gameObject, () =>
                 {
@@ -131,6 +126,7 @@ namespace HometownStoreAccess.Contexts
             }, "all:" + button.GetInstanceID())
             {
                 Group = group,
+                EnabledFunc = () => button.IsInteractable(),
                 TargetObject = button.gameObject,
             });
         }

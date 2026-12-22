@@ -364,7 +364,8 @@ batch, and what its input and output hold.
 
 ### Dialog
 
-Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter;
+Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter
+(it does nothing for half a second after the replies appear, so one Enter too many chooses nothing);
 each reply also says what it leads to when the game shows that. The conversation's other buttons are
 at the end of the list, and Enter presses them:
 
@@ -459,7 +460,7 @@ The screen has these sections, and Page Up and Page Down move between them:
 - **Basket**: what you are buying (change amounts here too), the total and what money is left,
   then Check out and Close.
 
-The goods go into your delivery truck at once. When you close the map the truck is in front of your
+Buildings go straight to the list in build mode. The goods go into your delivery truck at once. When you close the map the truck is in front of your
 shop with them, also in the evening, and you hear it arrive (see [Shop floor](#shop-floor)).
 
 What a shop sells is chosen by the game: it changes from day to day (some goods are picked at
@@ -729,7 +730,7 @@ use them only on a test save:
 To turn them on, close the game and set `TestHooks = true` in the `[Debug]` section of
 `BepInEx\config\com.wightfall.hometownstoreaccess.cfg` (`Verbose = true` adds detail to the log).
 Then every line written to `BepInEx\hsa_cmd.txt` in the game folder runs as a command: the mod
-reads the file five times a second, runs each line and deletes the file. For example, in a command
+reads the file 20 times a second, runs each line and deletes the file. For example, in a command
 prompt in the game folder:
 
 ```

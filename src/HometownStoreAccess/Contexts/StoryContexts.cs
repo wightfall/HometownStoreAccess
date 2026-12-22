@@ -37,7 +37,8 @@ namespace HometownStoreAccess.Contexts
         public override bool GuardsEnterOnExit => true;
         public override bool ReservesSpace => true;
         public override bool ResetFocusOnEnter => true;
-        public override bool AnnounceFocusOnEnter => false;
+        // (With the lines not read by themselves, the screen still says that a conversation has opened.)
+        public override bool AnnounceFocusOnEnter => !Plugin.Settings.ReadDialogAutomatically.Value;
         // The first reply must be the first item (Enter picks it): no heading in front of it.
         public override bool HeadingItems => false;
 
@@ -117,7 +118,7 @@ namespace HometownStoreAccess.Contexts
             }
         }
 
-        public override string Title() => null;
+        public override string Title() => Plugin.Settings.ReadDialogAutomatically.Value ? null : Loc.Get("dialog_waiting");
 
         public override string Intro()
         {
@@ -412,6 +413,10 @@ namespace HometownStoreAccess.Contexts
             return name.Length > 0 ? Loc.Get("dialog_line", name, text) : text;
         }
 
+        // When the replies appeared: Enter does nothing for a moment.
+        private const float RepliesGuard = 0.5f;
+        private float _repliesAt = -10f;
+
         // When the player last went on to the next line.
         private float _advancedAt = -10f;
         private static float _skippedAt = -10f;
@@ -456,6 +461,7 @@ namespace HometownStoreAccess.Contexts
                 _lastResponseCount = responses;
                 if (responses > 0)
                 {
+                    _repliesAt = Time.unscaledTime;
                     SpeechService.Say(Loc.Get("dialog_choose", responses), false);
                     ContextManager cm = AccessibilityRoot.Instance.Contexts;
                     cm.Refresh(announceFocus: false);
@@ -483,6 +489,7 @@ namespace HometownStoreAccess.Contexts
             if (p == null) return;
             string answers = Loc.Get("group_responses");
             bool any = false;
+            int replies = 0;
             if (p.answerParent != null)
             foreach (Transform t in p.answerParent)
             {
@@ -490,7 +497,9 @@ namespace HometownStoreAccess.Contexts
                 if (r == null || !t.gameObject.activeInHierarchy || p._shownDialog == null) continue;
                 any = true;
                 ContentRespond resp = r;
-                items.Add(new ButtonItem(resp.Button, () => UiUtil.Text(resp._title), "resp:" + resp.GetInstanceID())
+                int number = ++replies;
+                // (A reply the game has no text for is an empty button on the screen: its number, so it is not silent.)
+                items.Add(new ButtonItem(resp.Button, () => { string said = UiUtil.Text(resp._title); return said.Length > 0 || !string.IsNullOrEmpty(ResponseOutcome(resp)) ? said : Loc.Get("dialog_reply_empty", number); }, "resp:" + resp.GetInstanceID())
                 {
                     Group = answers,
                     // The game shows the outcome of a reply ("Received 100 baht") on hover: say it with the reply.
@@ -563,7 +572,13 @@ namespace HometownStoreAccess.Contexts
 
         public override bool HandleInput()
         {
-            if (!(ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter)) || ResponseCount(Panel) != 0) return false;
+            if (!(ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter))) return false;
+            if (ResponseCount(Panel) != 0)
+            {
+                // One Enter too many through the lines must not pick a reply (some cost money) before it is
+                // heard: with the mouse a reply is only ever picked on purpose.
+                return _lastResponseCount == 0 || Time.unscaledTime - _repliesAt < RepliesGuard;
+            }
             // Enter on the Log or Skip button presses that button; anywhere else it moves the conversation on.
             NavItem f = AccessibilityRoot.Instance.Contexts.Focused;
             if (f != null && f.Group == Loc.Get("group_dialog_tools") && f.Key != "line") return false;

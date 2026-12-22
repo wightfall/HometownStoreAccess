@@ -398,7 +398,11 @@ namespace HometownStoreAccess.Game
 
         private static void Postfix(float __state)
         {
-            if (!Mathf.Approximately(__state, Time.timeScale)) SpeechService.Say(StatusText.SpeedText(), true);
+            if (Mathf.Approximately(__state, Time.timeScale)) return;
+            // After closing time the game sets the speed back to normal in the next frame: nothing pauses.
+            TimeControl tc = TimeControl.Instance;
+            bool closed = tc != null && GameControl.Instance != null && GameControl.Instance.CurrentGamePhase == GamePhase.Noon && GameText.ShopClosed(tc);
+            SpeechService.Say(closed ? Loc.Get("pause_only_open") : StatusText.SpeedText(), true);
         }
     }
 
@@ -711,17 +715,20 @@ namespace HometownStoreAccess.Game
     [HarmonyPatch(typeof(TradePanel), nameof(TradePanel.CheckOut))]
     internal static class TradeCheckoutPatch
     {
-        private static void Prefix(TradePanel __instance, out (int cash, bool empty) __state)
+        private static void Prefix(TradePanel __instance, out (int cash, bool empty, string bought, int sound) __state)
         {
             bool empty = __instance != null
                 && (__instance.basketItem == null || __instance.basketItem.Count == 0)
                 && (__instance.basketShelf == null || __instance.basketShelf.Count == 0);
-            __state = (ResourceManager.Instance.cash, empty);
+            // Goods come with the truck; buildings go straight to the build mode list.
+            bool goods = __instance != null && __instance.basketItem != null && __instance.basketItem.Count > 0;
+            bool buildings = __instance != null && __instance.basketShelf != null && __instance.basketShelf.Count > 0;
+            __state = (ResourceManager.Instance.cash, empty, !buildings ? "trade_bought" : goods ? "trade_bought_both" : "trade_bought_buildings", AudioCues.GameSoundMark);
             // The purchase message says what is left: not the payment again.
             if (!empty) EventAnnouncer.QuietCash(a => a < 0);
         }
 
-        private static void Postfix(TradePanel __instance, (int cash, bool empty) __state)
+        private static void Postfix(TradePanel __instance, (int cash, bool empty, string bought, int sound) __state)
         {
             EventAnnouncer.ClearCashQuiet();
             if (__state.empty)
@@ -735,7 +742,7 @@ namespace HometownStoreAccess.Game
             if (spent > 0)
             {
                 AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
-                SpeechService.Say(Loc.Get("trade_bought", spent, ResourceManager.Instance.cash), true, MsgCategory.Sales);
+                SpeechService.Say(Loc.Get(__state.bought, spent, ResourceManager.Instance.cash), true, MsgCategory.Sales);
                 return;
             }
             // Storage-full opens a NotiflyPanel; insufficient cash or stock only logs silently in TradePanel.CheckOut.
@@ -743,7 +750,8 @@ namespace HometownStoreAccess.Game
             if (__instance != null && ResourceManager.Instance != null)
             {
                 bool noCash = !ResourceManager.Instance.CanRemoveCash(__instance.SummaryBasketPrice());
-                AudioCues.Play(Cue.Error);
+                // (The game closes the shop with its own sound: no second one.)
+                AudioCues.PlayUnlessGame(Cue.Error, __state.sound);
                 SpeechService.Say(Loc.Get(noCash ? "trade_not_enough_money" : "trade_out_of_stock"), true, MsgCategory.Notices);
             }
         }

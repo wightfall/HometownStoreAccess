@@ -37,4 +37,48 @@ namespace HometownStoreAccess.Game
             }
         }
     }
+    /// <summary>
+    /// Game bug (0.8.1): the preview of a storage unit takes the unit's slots away from the storage when it is
+    /// cancelled, although they are only added once the unit is placed. The storage is then smaller than it
+    /// should be until the save is loaded again, and goods in it can keep the shop from opening. The limit is put back.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(StorageObject), "OnDestroy")]
+    internal static class StoragePreviewPatch
+    {
+        private static void Prefix(StorageObject __instance, out int __state)
+        {
+            __state = -1;
+            if (__instance == null || __instance.AlreadyAddStorageSlot || ResourceManager.Instance == null || ResourceManager.Instance.storage == null) return;
+            __state = ResourceManager.Instance.storage.slotLimit;
+        }
+
+        private static void Postfix(int __state)
+        {
+            if (__state >= 0 && ResourceManager.Instance != null && ResourceManager.Instance.storage != null) ResourceManager.Instance.storage.slotLimit = __state;
+        }
+    }
+
+    /// <summary>
+    /// Game bug (0.8.1): Travel to the place or road sign the token already stands on does nothing the first time.
+    /// The game reports the arrival at once, before it has begun to listen for it. It is reported a frame later.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(Content_Map), nameof(Content_Map.NavigatePlayerTo))]
+    internal static class TravelWhereYouStandPatch
+    {
+        private static bool Prefix(Content_Map __instance, Content_SelectForMap target)
+        {
+            var board = __instance.mapBoardNavigation;
+            if (board == null || target == null || board._isMoving || !__instance.isActiveAndEnabled) return true;
+            if (board.pathCoordinates.IndexOf(target.spawnCoordinate) != board._currentIndex) return true;
+            __instance._currentTarget = target;
+            __instance.StartCoroutine(ArriveNextFrame(__instance, target));
+            return false;
+        }
+
+        private static System.Collections.IEnumerator ArriveNextFrame(Content_Map map, Content_SelectForMap target)
+        {
+            yield return null;
+            if (map._currentTarget == target) map.OnArrived?.Invoke(target);
+        }
+    }
 }
