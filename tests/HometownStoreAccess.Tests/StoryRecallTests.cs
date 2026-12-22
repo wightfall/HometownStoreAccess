@@ -66,7 +66,7 @@ namespace HometownStoreAccess.Tests
                 Loc.SetLanguage("th");
                 Assert.Equal(Loc.Get("fixed_next_day"), FixedText.Translate("Next Day"));
                 Assert.Equal(Loc.Get("fixed_day", "3"), FixedText.Translate("Day 3"));
-                // Game 1.7.12 translates the storage overview itself: its old English row is left alone.
+                // Game 0.7.12 translates the storage overview itself: its old English row is left alone.
                 Assert.Equal("Storage 4 / Shelf 2", FixedText.Translate("Storage 4 / Shelf 2"));
                 Assert.Equal("Storage", FixedText.Translate("Storage"));
                 Assert.Equal(Loc.Get("fixed_employees"), FixedText.Translate("Employees"));

@@ -153,7 +153,21 @@ namespace HometownStoreAccess.UI
             return done;
         }
 
+        /// <summary>
+        /// True while the mod clicks something: a sound the game plays then belongs to that click, also one that
+        /// is a background sound at other times (the cash register, when you pay in a shop).
+        /// </summary>
+        public static bool Clicking { get; private set; }
+
         private static bool ClickNow(GameObject go)
+        {
+            bool outer = Clicking;
+            Clicking = true;
+            try { return SendClick(go); }
+            finally { Clicking = outer; }
+        }
+
+        private static bool SendClick(GameObject go)
         {
             EventSystem es = EventSystem.current;
             if (es == null)

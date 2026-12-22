@@ -12,7 +12,7 @@ namespace HometownStoreAccess.Game
 
         /// <summary>
         /// One of the game's text tables, found by its name when the mod runs. A game update that adds a
-        /// table renumbers the ones after it (1.7.12 added StorageSummary before Vehicle_Name), and a number
+        /// table renumbers the ones after it (0.7.12 added StorageSummary before Vehicle_Name), and a number
         /// built into the mod would then read the wrong table.
         /// </summary>
         public static LocalizationTable Table(string name)
@@ -25,7 +25,7 @@ namespace HometownStoreAccess.Game
             return t;
         }
 
-        /// <summary>The weather of the shop's scene (game 1.7.12), or null (an older game, the main menu).</summary>
+        /// <summary>The weather of the shop's scene (game 0.7.12), or null (an older game, the main menu).</summary>
         public static WeatherManager Weather() => UI.SceneCache.Get<WeatherManager>();
 
         /// <summary>"Clear", "Light rain", "Heavy fog"...</summary>

@@ -19,10 +19,12 @@ namespace HometownStoreAccess.Contexts
         private readonly bool _includeTexts;
         private readonly Func<GameObject, bool> _skip;
         private readonly string _helpKey;
+        private readonly bool _readOnOpen;
 
-        public PanelContext(string id, int priority, Func<GameObject> root, Func<string> title, bool includeTexts = false, Func<GameObject, bool> skip = null, string helpKey = "help_panel")
+        public PanelContext(string id, int priority, Func<GameObject> root, Func<string> title, bool includeTexts = false, Func<GameObject, bool> skip = null, string helpKey = "help_panel", bool readOnOpen = false)
         {
             _helpKey = helpKey;
+            _readOnOpen = readOnOpen;
             _id = id;
             _priority = priority;
             _root = root;
@@ -42,6 +44,17 @@ namespace HometownStoreAccess.Contexts
         }
 
         public override string Title() => _title?.Invoke();
+
+        /// <summary>A message the game puts in front of the player is read as it opens (without the names of its buttons).</summary>
+        public override string Intro()
+        {
+            if (!_readOnOpen) return null;
+            var found = new List<NavItem>();
+            UiScan.Add(found, SafeRoot(), string.Empty, true, _skip);
+            var lines = new List<string>();
+            foreach (NavItem item in found) if (item is TextItem) lines.Add(item.Label());
+            return TextCleaner.Join(" ", lines.ToArray());
+        }
 
         public override void Build(List<NavItem> items)
         {

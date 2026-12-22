@@ -17,7 +17,7 @@ namespace HometownStoreAccess.Tests
             "Customer_Name", "Customer_Description", "Product_Name", "Product_Description", "Shelf_Name", "Shelf_Description",
             "Journal_Name", "Dialog_Name", "Dialog_Description", "Dialog_Response_Name", "Dialog_Response_Description",
             "MessageBox_Description",
-            // Game 1.7.12: the storage list's texts.
+            // Game 0.7.12: the storage list's texts.
             "StorageSummary",
         };
 

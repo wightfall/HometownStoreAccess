@@ -84,13 +84,17 @@ namespace HometownStoreAccess.Audio
         {
             if (Pool.Count == 0 || Plugin.Settings == null || !Plugin.Settings.AudioCues.Value) return;
             if (IsMenuCue(cue) && !Plugin.Settings.MenuSounds.Value) return;
+            if (IsAnswer(cue)) Gate.Answered();
             PlayClip(cue, pan, pitch, volume);
         }
+
+        /// <summary>The cues that say how a key press went: no Activate, Open or Close cue on top of one of these.</summary>
+        private static bool IsAnswer(Cue c) => c == Cue.Edge || c == Cue.Error || c == Cue.Wrap || c == Cue.Move || c == Cue.PlaceBlocked;
 
         private static readonly Core.SoundGate<Cue> Gate = new Core.SoundGate<Cue>();
         private static readonly List<KeyValuePair<Cue, float>> Due = new List<KeyValuePair<Cue, float>>();
 
-        /// <summary>How many game sounds have played: take it just before an action, for <see cref="PlayUnlessGame"/>.</summary>
+        /// <summary>How many sounds have answered an action: take it just before one, for <see cref="PlayUnlessGame"/>.</summary>
         public static int GameSoundMark => Gate.Mark;
 
         /// <summary>
@@ -126,7 +130,7 @@ namespace HometownStoreAccess.Audio
             if (!Gate.Pending) return;
             Due.Clear();
             Gate.Tick(Time.frameCount, UI.UiUtil.ClickPending, Due);
-            foreach (var d in Due) Play(d.Key, d.Value);
+            foreach (var d in Due) PlayClip(d.Key, d.Value, 1f, 1f);
         }
 
         /// <summary>Plays a cue for the key list or the volume settings, even if cues are switched off.</summary>

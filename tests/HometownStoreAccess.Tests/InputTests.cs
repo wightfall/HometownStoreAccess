@@ -234,6 +234,16 @@ namespace HometownStoreAccess.Tests
 
     public class EditEchoTests
     {
+        [Theory]
+        [InlineData("My shop", 0, "M")]
+        [InlineData("My shop", 2, "space")]
+        [InlineData("My shop", 7, "end of text")]
+        [InlineData("", 0, "empty")]
+        public void SaysWhatTheCaretStandsBefore(string text, int caret, string expected)
+        {
+            Assert.Equal(expected, EditEcho.AtCaret(text, caret));
+        }
+
         [Fact]
         public void TypedCharacterIsSpoken()
         {

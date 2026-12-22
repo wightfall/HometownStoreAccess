@@ -179,7 +179,7 @@
       <a class="lang-pill" href="manual-th.html" hreflang="th"><span lang="th">ภาษาไทย</span> (Thai Manual)</a>
     </div>
     <h1>Hometown Store Access — Complete Player Manual</h1>
-    <p class="subtitle">Version 1.5.6 &middot; For Hometown Store Demo 0.8.1 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
+    <p class="subtitle">Version 1.5.7 &middot; For Hometown Store Demo 0.8.1 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
   </header>
 
   <nav class="toc" aria-label="Table of contents">
@@ -245,7 +245,7 @@
 
       <h3>Manual Installation (ZIP)</h3>
       <ol>
-        <li>Download <code>HometownStoreAccess-1.5.6.zip</code> from Releases.</li>
+        <li>Download <code>HometownStoreAccess-1.5.7.zip</code> from Releases.</li>
         <li>Extract everything directly into the game folder so that <code>winhttp.dll</code> sits next to <code>HometownStore.exe</code>.</li>
         <li>Launch the game from Steam. The first startup takes a few extra seconds while BepInEx initializes.</li>
       </ol>
@@ -263,7 +263,7 @@
       <h3>Starting a New Game &amp; Tutorial</h3>
       <ol>
         <li>Select <strong>New game</strong> from the Main Menu. First, choose whether you want to play the tutorial.</li>
-        <li>You receive an opening letter. Press <kbd>Enter</kbd> on <strong>Open letter</strong>, read through the letter with <kbd>Up</kbd> and <kbd>Down</kbd>, and press <kbd>Enter</kbd> on the letter to continue.</li>
+        <li>You receive an opening letter. Press <kbd>Enter</kbd> on <strong>Open the letter</strong>, read through the letter with <kbd>Up</kbd> and <kbd>Down</kbd>, and press <kbd>Enter</kbd> on the letter to continue.</li>
         <li>During Day 1, the game runs a guided tutorial. Grandma's instructions stand in a small note box while the game goes on around it, and the mod reads each line aloud. Press <kbd>Enter</kbd> (controller: <kbd>A</kbd>; <kbd>Space</kbd> works too) to go to the next line, also while build mode, a shelf or the map is open. On the last line, the one that says what to do, <kbd>Enter</kbd> works as usual again, and the mod adds a keyboard or controller key hint.</li>
         <li>Press <kbd>J</kbd> (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside lists; controller: hold <kbd>RT</kbd>) at any time to hear the tutorial's current line and key hint again, or your active events.</li>
         <li>When the tutorial asks you to place starter buildings, the checklist reads each building by name and marks placed ones as <em>done</em> (for example: <em>"Cashier, done, Wooden storage"</em>).</li>
@@ -288,9 +288,9 @@
             <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> — Third action (move 1 item, delete save).</li>
           </ul>
         </li>
-        <li><strong>Wrapping around:</strong> By default, moving past the bottom wraps to the top with the <em>Wrap</em> cue. Turn off <strong>Wrap around at the ends of lists</strong> in <kbd>F5</kbd> to stop at list edges with the <em>Edge</em> cue instead.</li>
+        <li><strong>Wrapping around:</strong> By default, moving past the bottom wraps to the top with the <em>List wraps around</em> cue. Turn off <strong>Wrap around at the ends of lists</strong> in <kbd>F5</kbd> to stop at list edges with the <em>End of a list, or a wall</em> cue instead.</li>
         <li><strong>Categories:</strong> On screens with categories (Shops, Build Mode, All Stock, Shelves/Storage/Truck, Event Journal), press <kbd>Ctrl</kbd>+<kbd>Up</kbd> / <kbd>Ctrl</kbd>+<kbd>Down</kbd> from anywhere on the screen — or use <kbd>Left</kbd> / <kbd>Right</kbd> on the <strong>Category</strong> combo box at the top — to filter the list.</li>
-        <li><strong>Text boxes (search, save names):</strong> Press <kbd>Enter</kbd> on an edit box to start typing. Press <kbd>Enter</kbd> when finished, or <kbd>Escape</kbd> to stop editing without closing the screen behind it (press <kbd>Escape</kbd> a second time to close the screen).</li>
+        <li><strong>Text boxes (search, save names):</strong> Press <kbd>Enter</kbd> on an edit box to start typing. Press <kbd>Enter</kbd> when finished, or <kbd>Escape</kbd> to stop editing without closing the screen behind it (press <kbd>Escape</kbd> a second time to close the screen). When all the text is selected, the mod says so, and typing replaces it. <kbd>Left</kbd>, <kbd>Right</kbd>, <kbd>Home</kbd>, and <kbd>End</kbd> read the character at the cursor, or <em>end of text</em>.</li>
       </ul>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
@@ -387,7 +387,7 @@
         </tbody>
       </table>
       <div class="tip">
-        <strong>Controller tips:</strong> Buttons with both Tap and Hold (<kbd>X</kbd>, <kbd>Y</kbd>, <kbd>LB</kbd>, <kbd>RB</kbd>, <kbd>Start</kbd>, <kbd>Back</kbd>, <kbd>LT</kbd>, <kbd>RT</kbd>, <kbd>LS</kbd>, <kbd>RS</kbd>) trigger on release for Tap or once the hold threshold is reached for Hold. Holding <kbd>X</kbd> on an item that has no third action plays the <em>Edge</em> cue instead of accidentally firing <kbd>A</kbd>. On the shop floor, press <kbd>RB</kbd> to reach the Toolbar (Next phase, Build mode, Game speed, All stock, Customers, Event journal, Character collection).
+        <strong>Controller tips:</strong> Buttons with both Tap and Hold (<kbd>X</kbd>, <kbd>Y</kbd>, <kbd>LB</kbd>, <kbd>RB</kbd>, <kbd>Start</kbd>, <kbd>Back</kbd>, <kbd>LT</kbd>, <kbd>RT</kbd>, <kbd>LS</kbd>, <kbd>RS</kbd>) trigger on release for Tap or once the hold threshold is reached for Hold. Holding <kbd>X</kbd> on an item that has no third action plays the <em>End of a list, or a wall</em> cue instead of accidentally firing <kbd>A</kbd>. On the shop floor, press <kbd>RB</kbd> to reach the Toolbar (Next phase, Build mode, Game speed, All stock, Customers, Event journal, Character collection).
       </div>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
@@ -430,7 +430,7 @@
       <p>Every day in <em>Hometown Store</em> moves through three phases. Press <kbd>N</kbd> (or select Next phase on the Toolbar) to advance when ready:</p>
       <ol>
         <li><strong>Morning (Before opening):</strong> Stock shelves from storage or the delivery truck, place or rearrange buildings in Build mode (<kbd>B</kbd>), configure machines, and check goals (<kbd>J</kbd>) and restock status (<kbd>S</kbd>). Press <kbd>N</kbd> to open the shop.</li>
-        <li><strong>Shop Open:</strong> Customers walk in, browse shelves, pick up goods, talk in speech bubbles, and pay at the cashier. Use <kbd>P</kbd> to pause/resume and <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> for speed. The time of day progresses from <em>Morning</em> &rarr; <em>Daylight</em> (at 15%) &rarr; <em>Evening</em> (at 90%, shortly before closing). When all customers finish and leave, the shop closes automatically.</li>
+        <li><strong>Shop Open:</strong> Customers walk in, browse shelves, pick up goods, talk in speech bubbles, and pay at the cashier. Use <kbd>P</kbd> to pause/resume and <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> for speed. While the key list or the mod settings are open, time stands still and then goes on as before. The time of day progresses from <em>Morning</em> &rarr; <em>Daylight</em> (at 15%) &rarr; <em>Evening</em> (at 90%, shortly before closing). When all customers finish and leave, the shop closes automatically.</li>
         <li><strong>Evening (Town Map &amp; End of Day):</strong> Press <kbd>N</kbd> to open the Town Map, spend travel points visiting shops, the lottery stand, the vehicle shop, or event locations, and return with <strong>End of the day</strong>.</li>
       </ol>
       <h3>Daily Summary &amp; Shop Upgrades</h3>
@@ -442,7 +442,7 @@
 
     <section id="shop-floor" aria-labelledby="h-shop-floor">
       <h2 id="h-shop-floor">9. Shop Floor, Two-Floor Shops &amp; Scanner</h2>
-      <p>Your shop floor is navigated as a row of numbered cells from left to right. The <strong>Delivery truck</strong> parks outside at the far left (cell 1 when present). Moving with <kbd>Left</kbd> and <kbd>Right</kbd> plays a stereo-panned <em>Cursor tick</em> (lower pitch in the back room) and a <em>Building here</em> tone when you step onto a building.</p>
+      <p>Your shop floor is navigated as a row of numbered cells from left to right. The <strong>Delivery truck</strong> parks outside at the far left (cell 1 when present). Moving with <kbd>Left</kbd> and <kbd>Right</kbd> plays a stereo-panned <em>Floor cursor step</em> sound (lower pitch in the back room) and a <em>Building under the cursor</em> sound when you step onto a building.</p>
       <table>
         <caption>Shop Floor Controls</caption>
         <thead>
@@ -456,7 +456,7 @@
           <tr><th scope="row"><kbd>Page Up</kbd>, <kbd>Page Down</kbd></th><td>On two-floor shops (levels 3–5): switch between the Upper row (Back room) and Lower row (Shop floor)</td></tr>
           <tr><th scope="row"><kbd>Home</kbd>, <kbd>End</kbd></th><td>Jump to the far left or far right of the current row</td></tr>
           <tr><th scope="row"><kbd>Enter</kbd></th><td>Open the shelf, storage, machine, cashier, or delivery truck under the cursor</td></tr>
-          <tr><th scope="row"><kbd>I</kbd></th><td>Read full details of the cell (building tooltip, contents, customers, and employees here)</td></tr>
+          <tr><th scope="row"><kbd>I</kbd></th><td>Read full details of the cell (building tooltip, contents, customers, and employees here); after the scanner went to a person, that person is read first</td></tr>
           <tr><th scope="row"><kbd>Tab</kbd> (controller: <kbd>RB</kbd>)</th><td>Switch between the shop floor and the Toolbar</td></tr>
         </tbody>
       </table>
@@ -538,7 +538,7 @@
       <h3>Machines</h3>
       <ol>
         <li>Open a machine with <kbd>Enter</kbd> to review its active recipe, batch cost, and full-day cost. Activate <strong>Change recipe</strong> to open the recipe list, which focuses the active recipe and reads each recipe's cost per batch and full-day cost at maximum daily limit.</li>
-        <li>Adjust <strong>Daily limit</strong> with <kbd>Left</kbd>/<kbd>Right</kbd> (hold <kbd>Shift</kbd> for 10, or use the game's <strong>Minus 10</strong> and <strong>Plus 10</strong> buttons right below it). Exceeding the recipe cap plays the <em>Edge</em> cue and reads <em>"Daily limit reached"</em>.</li>
+        <li>Adjust <strong>Daily limit</strong> with <kbd>Left</kbd>/<kbd>Right</kbd> (hold <kbd>Shift</kbd> for 10, or use the game's <strong>Minus 10</strong> and <strong>Plus 10</strong> buttons right below it). Exceeding the recipe cap plays the <em>End of a list, or a wall</em> cue and reads <em>"Daily limit reached"</em>.</li>
         <li>Transfer ingredients from storage into <strong>Input</strong>, and collect finished goods from <strong>Output</strong> back to storage with <kbd>Enter</kbd>.</li>
         <li>On the shop floor, a machine announces <em>"working"</em> while crafting plus its current input and output contents, and announces when production finishes.</li>
       </ol>
@@ -554,20 +554,20 @@
       <p>In the evening, press <kbd>N</kbd> to open the Town Map. Each place announces its name, distance and compass direction from your current location, whether you are already there, whether it is <strong>new</strong>, and whether it has an <strong>event</strong> from your Event Journal (money-gated events are marked only once you have enough cash).</p>
       <ul>
         <li>Press <kbd>Enter</kbd> on a place to open its details (including any active events there) and its <strong>Travel</strong> button. Moving to another place costs 1 travel point; returning to the shop, lottery, or vehicle shop you are already standing at says <strong>Go in again</strong> and costs <strong>0</strong> travel points (even with 0 points left).</li>
-        <li>While your character is traveling between places, the map's Close button becomes <strong>Skip travel</strong> so you can skip the travel animation instantly.</li>
+        <li>While your character is travelling between places, the map's Close button becomes <strong>Skip travel</strong> so you can skip the travel animation instantly.</li>
         <li>Road signs take you to connected map areas and announce if the destination area has a new place or an active event.</li>
         <li><strong>Map section (at the end of the list):</strong> Shows remaining travel points, phase, money, everything you bought today, <strong>Customers asked for, not found</strong> (unmet customer wishes from today's shift, sorted most-requested first), <strong>End of the day</strong> (when you still have travel points, the game asks first), <strong>Close map</strong> (or <strong>Close the place's details</strong>), plus quick buttons for Customers, Event Journal, Daily Summary, Settings, and All Stock.</li>
       </ul>
 
       <h3>Walk Mode (<kbd>Ctrl</kbd>+<kbd>W</kbd> or Controller <kbd>LS</kbd>)</h3>
-      <p>Toggle Walk mode on the Town Map to explore the roads step by step using the arrow keys. You hear a <em>Step</em> cue on each step, announcements for crossroads and nearby places, and a <em>Beacon</em> cue when you arrive at a location. Press <kbd>Enter</kbd> to visit where you stand, <kbd>I</kbd> to hear your location and nearest place, and <kbd>W</kbd> to exit Walk mode.</p>
+      <p>Toggle Walk mode on the Town Map to explore the roads step by step using the arrow keys. You hear a <em>Map step</em> cue on each step, announcements for crossroads and nearby places, and a <em>Place reached on the map</em> cue when you arrive at a location. Press <kbd>Enter</kbd> to visit where you stand, <kbd>I</kbd> to hear your location and nearest place, and <kbd>W</kbd> to exit Walk mode.</p>
 
       <h3>Shops on the Map</h3>
       <p>Each shop screen has three sections (<kbd>Page Up</kbd>/<kbd>Page Down</kbd>):</p>
       <ul>
         <li><strong>Filters:</strong> Category combo box (<kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> cycles All products, Goods, each goods category, Buildings, each building category) and Search box.</li>
         <li><strong>Goods &amp; Buildings:</strong> Shows price, remaining stock (or <em>sold out</em>), and <em>asked for: N</em> if customers wanted that item today. Press <kbd>Right</kbd> or <kbd>Enter</kbd> to add 1 to basket (<kbd>Shift</kbd>+<kbd>Right</kbd> or <kbd>Shift</kbd>+<kbd>Enter</kbd> adds 10), <kbd>Left</kbd> to remove 1. Press <kbd>Ctrl</kbd>+<kbd>I</kbd> for customer retail price, profit per unit, compatible shelves, and which of your own shelves can hold it.</li>
-        <li><strong>Basket:</strong> Review or adjust items in your basket, read the total cost and remaining balance, then press <strong>Check out</strong>. Checking out with an empty basket plays the <em>Edge</em> cue and announces <em>"Your basket is empty."</em>; if you do not have enough money or stock runs out, the mod plays the <em>Error</em> cue and announces why. Purchased goods go straight to your delivery truck and buildings go to your blueprints.</li>
+        <li><strong>Basket:</strong> Review or adjust items in your basket, read the total cost and remaining balance, then press <strong>Check out</strong>. Checking out with an empty basket closes the shop as the game does, and the mod announces <em>"Your basket is empty."</em>; if you do not have enough money or stock runs out, the mod announces why (the game has its own closing sound). Purchased goods go straight to your delivery truck and buildings go straight to the list in build mode.</li>
       </ul>
 
       <h3>Lottery Stand</h3>
@@ -588,7 +588,7 @@
       <ul>
         <li>Lines are spoken in full automatically as soon as they appear (no waiting for the typewriter animation). Press <kbd>Enter</kbd> or <kbd>Space</kbd> to advance.</li>
         <li>Visual-only cues are spoken before the line: characters appearing or leaving, facial expression changes, shaking portraits on strong reactions, and story CG pictures (configurable in <kbd>F5</kbd>).</li>
-        <li>When replies appear, the mod queues the first reply cleanly after the speaker's line so the final sentence is never cut off. Use <kbd>Up</kbd>/<kbd>Down</kbd> and <kbd>Enter</kbd> to pick a reply; any previewed consequence shown by the game is spoken alongside the reply.</li>
+        <li>When replies appear, the mod queues the first reply cleanly after the speaker's line so the final sentence is never cut off. Use <kbd>Up</kbd>/<kbd>Down</kbd> and <kbd>Enter</kbd> to pick a reply (it does nothing for half a second after the replies appear, so one press too many chooses nothing); any previewed consequence shown by the game is spoken alongside the reply.</li>
         <li>At the end of the dialog list are the conversation's other buttons: <strong>Skip</strong> (goes straight to the replies, or ends the conversation when there are none), <strong>Fast forward</strong> (makes the letters appear faster), <strong>Auto</strong> (goes on to the next line by itself once the line has been said), <strong>Dialog log</strong> (opens on the newest line; <kbd>Up</kbd> reads earlier lines, <kbd>Escape</kbd> closes), and <strong>Options</strong>. The mod says whether Fast forward and Auto are on or off.</li>
         <li>Press <kbd>\</kbd> to repeat the current line, or <kbd>Shift</kbd>+<kbd>\</kbd> to hear the whole conversation so far.</li>
       </ul>
@@ -603,7 +603,7 @@
       <p>Accessible from the Toolbar (<kbd>Tab</kbd> on shop floor, <kbd>RB</kbd> on controller) and from the Town Map. The <strong>Event journal</strong> and <strong>Build mode</strong> buttons say <em>"new"</em> while the game shows its mark for something new on them, until you open them.</p>
       <ul>
         <li><strong>All Stock (Storage Summary):</strong> Starts with total item count, storage slots used, and items waiting on the delivery truck, followed by every product broken down into storage, shelves, and delivery quantities. Use <kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to filter by goods category and <kbd>Ctrl</kbd>+<kbd>I</kbd> to hear exactly which shelves hold that item and where they stand.</li>
-        <li><strong>Customers &amp; Employees:</strong> Lists every regular customer with their reputation tier, budget range, trust level and progress points, and desired items. Press <kbd>Enter</kbd> on a customer to favorite/unfavorite them, <kbd>Ctrl</kbd>+<kbd>I</kbd> for full details including number of looks, or <kbd>Page Down</kbd> to switch between <strong>Customer groups</strong> and <strong>Employees</strong>. Customer trust level-ups are always announced live in-game even if chatter bubbles are muted.</li>
+        <li><strong>Customers &amp; Employees:</strong> Lists every regular customer with their reputation tier, budget range, trust level and progress points, and desired items. Press <kbd>Enter</kbd> on a customer to mark or unmark them as a favourite, <kbd>Ctrl</kbd>+<kbd>I</kbd> for full details including number of looks, or <kbd>Page Down</kbd> to switch between <strong>Customer groups</strong> and <strong>Employees</strong>. Customer trust level-ups are always announced live in-game even if chatter bubbles are muted.</li>
         <li><strong>Event Journal:</strong> Use <kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to switch between <strong>In progress</strong> and <strong>Finished</strong> events. Unnamed demo events are automatically given descriptive names based on their destination, items, or shop level. Completed sub-tasks say <em>done</em>, and the mod announces both when a new event is added and when an event completes.</li>
         <li><strong>Character Collection:</strong> Lists every character slot by number (distinguishing unmet slots like <em>"Character 3: not met yet"</em>) and automatically fixes a base-game bug where met characters were never recorded in the collection book.</li>
       </ul>
@@ -756,7 +756,7 @@
   </main>
 
   <footer>
-    <p>Hometown Store Access v1.5.6 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
+    <p>Hometown Store Access v1.5.7 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
   </footer>
 </body>
 </html>

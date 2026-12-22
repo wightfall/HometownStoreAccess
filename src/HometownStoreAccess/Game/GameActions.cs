@@ -76,6 +76,7 @@ namespace HometownStoreAccess.Game
             BuildingObject temp = BuildingSystem.Instance.currentTempBuilding;
             if (temp == null) return false;
             Placement.Begin(temp);
+            Placement.LiftedFrom = null;
             return true;
         }
 
@@ -87,9 +88,11 @@ namespace HometownStoreAccess.Game
             if (gc.CurrentGameplayMode != GameplayMode.MoveMode) gc.ChangeMode(GameplayMode.MoveMode);
             Vector3 offset = new Vector3(b.ID.sizeX - 1, 0f, 0f);
             gc.beforeMovePosition = b.transform.position - offset;
+            var from = new ScanSpot(FloorCursor.X, FloorCursor.Row != null ? FloorCursor.Row.Y : FloorCursor.Y);
             BuildingSystem.Instance.MoveBuilding(b);
             if (BuildingSystem.Instance.currentTempBuilding == null) return false;
             Placement.Begin(BuildingSystem.Instance.currentTempBuilding);
+            Placement.LiftedFrom = from;
             return true;
         }
 
@@ -98,7 +101,7 @@ namespace HometownStoreAccess.Game
         {
             if (building == null || building is DeliveryObject || PopupOpen) return;
             int count = 0;
-            // Slots locked to a kind of goods stay when empty: the game counts only the filled ones (1.7.12).
+            // Slots locked to a kind of goods stay when empty: the game counts only the filled ones (0.7.12).
             if (building is ShelfObject shelf) count += shelf.ShelfInventory.FilledSlotCount();
             else if (building is ManufactureObject m) count += m.InputInventory.ItemList.Count + m.OutputInventory.ItemList.Count;
             string name = GameText.Name(building.ID);
@@ -174,6 +177,11 @@ namespace HometownStoreAccess.Game
                 return;
             }
             if (Contexts.StorageSummaryContext.CloseOpen())
+            {
+                return;
+            }
+            // The Customers panel stays while the tutorial holds it open, as for Escape.
+            if (AccessibilityRoot.Instance?.Contexts?.Current is Contexts.CustomerPanelContext && Contexts.CustomerPanelContext.KeptOpen())
             {
                 return;
             }

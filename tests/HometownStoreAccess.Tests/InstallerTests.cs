@@ -434,6 +434,22 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void UpdateReplacesReadOnlyFiles()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.6", includeExtra: true));
+                foreach (string file in Directory.GetFiles(Path.Combine(game, "BepInEx", "plugins"), "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.ReadOnly);
+                InstallResult r = ModInstaller.Install(game, ReleaseZip("1.5.7"));
+                Assert.True(r.Success);
+                Assert.Equal("mod 1.5.7", File.ReadAllText(Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess", "HometownStoreAccess.dll")));
+                Assert.False(File.Exists(Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess", "old-file.txt")));
+                Assert.Equal("1.5.7", ModInstaller.GetStatus(game).InstalledVersion);
+            }
+        }
+
+        [Fact]
         public void UninstallRemovesReadOnlyFiles()
         {
             using (var temp = new TempDir())

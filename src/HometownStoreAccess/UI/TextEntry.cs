@@ -17,6 +17,7 @@ namespace HometownStoreAccess.UI
         private static UnityEngine.GameObject _lastSelected;
         private static TMP_InputField _lastSelectedField;
         private static string _lastText = string.Empty;
+        private static int _lastCaret, _lastAnchor;
         private static float _finishedAt = -10f;
 
         public static bool Active => _field != null && _field.isFocused;
@@ -58,15 +59,32 @@ namespace HometownStoreAccess.UI
                 {
                     _lastText = _field.text ?? string.Empty;
                     string current = TextCleaner.Clean(_lastText);
-                    SpeechService.Say(Hints.Add(Loc.Get("edit_start", current.Length == 0 ? Loc.Get("state_empty") : current), "hint_edit"));
+                    NoteCaret();
+                    // The game selects the whole text of a box that opens: the first letter typed replaces it.
+                    bool all = current.Length > 0 && System.Math.Abs(_lastCaret - _lastAnchor) >= _lastText.Length;
+                    SpeechService.Say(Hints.Add(Loc.Get(all ? "edit_start_selected" : "edit_start", current.Length == 0 ? Loc.Get("state_empty") : current), "hint_edit"));
                 }
                 return;
             }
             if (_field == null) return;
             string text = _field.text ?? string.Empty;
-            if (text == _lastText) return;
+            if (text == _lastText)
+            {
+                // Left, Right, Home and End: the character the caret stands before, as a screen reader says it.
+                if (_field.selectionStringFocusPosition == _lastCaret && _field.selectionStringAnchorPosition == _lastAnchor) return;
+                NoteCaret();
+                SpeechService.Say(EditEcho.AtCaret(text, _lastCaret), true);
+                return;
+            }
             SpeechService.Say(EditEcho.DescribeChange(_lastText, text));
             _lastText = text;
+            NoteCaret();
+        }
+
+        private static void NoteCaret()
+        {
+            _lastCaret = _field.selectionStringFocusPosition;
+            _lastAnchor = _field.selectionStringAnchorPosition;
         }
 
         private static TMP_InputField FindFocused()

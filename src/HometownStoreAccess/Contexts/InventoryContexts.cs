@@ -67,7 +67,7 @@ namespace HometownStoreAccess.Contexts
         /// <summary>One list entry per stack in an inventory (only the stacks <paramref name="include"/> accepts).</summary>
         /// <param name="lockable">
         /// The game shows a lock button on each slot (a shelf's slots while the storage is open, game
-        /// 1.7.12): a locked slot keeps its kind of goods when it empties, for Give all and Take all.
+        /// 0.7.12): a locked slot keeps its kind of goods when it empties, for Give all and Take all.
         /// Each slot is then followed by its lock, a check box.
         /// </param>
         public static void AddStacks(List<NavItem> items, Inventory inv, Inventory target, string group, string targetName, string keyPrefix, System.Func<Item, bool> include = null, bool lockable = false)
@@ -110,11 +110,6 @@ namespace HometownStoreAccess.Contexts
             if (button == null || to == null || !UiUtil.IsShown(button.gameObject)) return;
             items.Add(new ActionItem(label, () =>
             {
-                if (!button.IsInteractable())
-                {
-                    SpeechService.Say(Loc.Get("state_unavailable"), true);
-                    return;
-                }
                 Dictionary<Item, int> before = to.SummaryItemDictionary();
                 UiUtil.ClickThen(button.gameObject, () =>
                 {
@@ -131,6 +126,7 @@ namespace HometownStoreAccess.Contexts
             }, "all:" + button.GetInstanceID())
             {
                 Group = group,
+                EnabledFunc = () => button.IsInteractable(),
                 TargetObject = button.gameObject,
             });
         }

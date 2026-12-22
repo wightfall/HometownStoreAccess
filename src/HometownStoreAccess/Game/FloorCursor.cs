@@ -128,6 +128,8 @@ namespace HometownStoreAccess.Game
         {
             _lastMoveTime = Time.unscaledTime;
             FollowCamera();
+            // While a building is being placed, Placement plays the one cue of the step (it fits or it does not).
+            if (Placement.Active) return;
             FloorCell c = Cell;
             float pan = FloorNav.Pan(Row, X);
             if (c != null && c.Occupant != null) AudioCues.Play(Cue.BuildingHere, pan);

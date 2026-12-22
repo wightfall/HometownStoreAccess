@@ -97,12 +97,16 @@ namespace HometownStoreAccess.Contexts
                 else if (FloorCursor.OnDelivery) text = TextCleaner.Join(". ", Loc.Get("delivery_truck"), Loc.Get("contents", GameText.Contents(ResourceManager.Instance.delivery)));
                 else if (b != null) text = GameText.BuildingDetails(b);
                 else text = FloorCursor.Describe();
-                text = TextCleaner.Join(". ", text, CustomerInfo.AtCursor());
+                // The scanner went to a customer or an employee: first that person (who may have walked on
+                // since), then what stands in the cell.
+                Component person = Placement.Active ? null : FloorScanner.PersonAtScan();
+                string first = person is EmployeeObject worker ? GameText.EmployeeDetails(worker) : person is CustomerObject visitor ? CustomerInfo.Describe(visitor, true) : null;
+                text = TextCleaner.Join(". ", first, text, CustomerInfo.AtCursor(person as CustomerObject));
                 if (FloorCursor.Row != null)
                 {
                     foreach (EmployeeObject emp in FloorCursor.Floor.EmployeesAt(FloorCursor.Row, FloorCursor.X))
                     {
-                        text = TextCleaner.Join(". ", text, GameText.EmployeeDetails(emp));
+                        if (emp != person) text = TextCleaner.Join(". ", text, GameText.EmployeeDetails(emp));
                     }
                 }
                 SpeechService.Say(text, true);
@@ -184,7 +188,13 @@ namespace HometownStoreAccess.Contexts
                     items.Add(new ActionItem(() => UiUtil.LabelFor(speed.gameObject), () =>
                     {
                         if (speed.IsInteractable()) UiUtil.Click(speed.gameObject);
-                        else Speech.SpeechService.Say(Loc.Get("state_current"), true);
+                        else if (StatusText.IsCurrentSpeed(speed, ui.phaseMaininterface)) Speech.SpeechService.Say(Loc.Get("state_current"), true);
+                        else
+                        {
+                            // The button is still marked from before closing time, but time runs at normal speed.
+                            AudioCues.Play(Cue.Error);
+                            Speech.SpeechService.Say(Loc.Get("pause_only_open"), true);
+                        }
                     }, "speed:" + speed.name)
                     {
                         // From the real game speed: once the shop has closed the game runs at normal speed
@@ -372,21 +382,35 @@ namespace HometownStoreAccess.Contexts
             if (_hadTemp && !temp)
             {
                 // Escape (the game's own key) cancelled placing or moving: nothing changed.
-                if (Time.unscaledTime - Placement.PlacedAt > 0.5f) SpeechService.Say(Loc.Get("place_cancelled"), true);
+                if (Time.unscaledTime - Placement.PlacedAt > 0.5f)
+                {
+                    SpeechService.Say(Loc.Get("place_cancelled"), true);
+                    if (Placement.LiftedFrom.HasValue)
+                    {
+                        // The building stands where it was: the cursor goes back to it, so that the next key
+                        // (Delete, Enter) is not for whatever is at the spot that was only being looked at.
+                        FloorCursor.SetPosition(Placement.LiftedFrom.Value.X, Placement.LiftedFrom.Value.Y);
+                        FloorCursor.Refresh();
+                        SpeechService.Say(FloorCursor.Describe(), false);
+                    }
+                }
+                Placement.LiftedFrom = null;
             }
             if (_hadTemp && !temp && mode == GameplayMode.BuildMode)
             {
                 // The ghost was placed or cancelled: back to the blueprint list, on the blueprint just
-                // used (or the first one left when that was the last of it).
+                // used, or the one next to it when that was the last of it (said once, below).
                 _floorMode = false;
                 ContextManager cm = AccessibilityRoot.Instance.Contexts;
+                cm.DropFocusAnnouncement();
                 cm.Refresh(false);
                 int at = -1;
                 for (int i = 0; i < cm.Items.Count && at < 0; i++)
                 {
                     if (_placingKey != null && cm.Items[i].Key == _placingKey) at = i;
                 }
-                for (int i = 0; i < cm.Items.Count && at < 0; i++)
+                bool onBlueprint = cm.Focused?.Key != null && cm.Focused.Key.StartsWith("bp:");
+                for (int i = 0; i < cm.Items.Count && at < 0 && !onBlueprint; i++)
                 {
                     if (cm.Items[i].Key != null && cm.Items[i].Key.StartsWith("bp:")) at = i;
                 }
@@ -505,8 +529,9 @@ namespace HometownStoreAccess.Contexts
                 }
                 else
                 {
-                    SpeechService.Say(Loc.Get("group_blueprints"), true);
-                    AccessibilityRoot.Instance.Contexts.AnnounceFocus(includeGroup: false, interrupt: false);
+                    // The section the focus is in (it may be on a tool), then the entry.
+                    AccessibilityRoot.Instance.Contexts.ForgetSection();
+                    AccessibilityRoot.Instance.Contexts.AnnounceFocus(includeGroup: true, interrupt: true);
                 }
                 return true;
             }
@@ -605,10 +630,13 @@ namespace HometownStoreAccess.Contexts
             return TextCleaner.Join(". ", parts.ToArray());
         }
 
-        public static string AtCursor()
+        public static string AtCursor(CustomerObject except = null)
         {
             var parts = new List<string>();
-            foreach (CustomerObject c in FloorCursor.Floor.CustomersAt(FloorCursor.Row, FloorCursor.X)) parts.Add(Describe(c, false));
+            foreach (CustomerObject c in FloorCursor.Floor.CustomersAt(FloorCursor.Row, FloorCursor.X))
+            {
+                if (c != except) parts.Add(Describe(c, false));
+            }
             return parts.Count == 0 ? string.Empty : TextCleaner.Join(". ", parts.ToArray());
         }
     }
@@ -644,7 +672,7 @@ namespace HometownStoreAccess.Contexts
             if (ResourceManager.Instance != null) parts.Add(GameText.Money(ResourceManager.Instance.cash));
             // The game shows the shop's level only through its size; customers' trust needs it.
             if (StoreManager.Instance != null) parts.Add(Loc.Get("status_shop_level", StoreManager.Instance.StoreLevel + 1));
-            // Rain and fog are only seen on the screen (game 1.7.12).
+            // Rain and fog are only seen on the screen (game 0.7.12).
             WeatherManager wm = GameText.Weather();
             if (wm != null) parts.Add(Loc.Get("weather_now", GameText.WeatherText(wm)));
             return TextCleaner.Join(", ", parts.ToArray());

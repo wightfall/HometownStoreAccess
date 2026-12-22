@@ -32,7 +32,7 @@ namespace HometownStoreAccess.Patches
         {
             try
             {
-                return AudioCues.OnGameSound((int)sound, sound, source == null, IsActionSound(sound));
+                return AudioCues.OnGameSound((int)sound, sound, source == null, UI.UiUtil.Clicking || IsActionSound(sound));
             }
             catch (System.Exception e)
             {

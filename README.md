@@ -49,8 +49,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.6."). Beside
-it, the read-only **What's new in version 1.5.6** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.7."). Beside
+it, the read-only **What's new in version 1.5.7** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead. You can also press **Open game
 folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Alt+B Browse, Alt+U
 Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
@@ -104,7 +104,7 @@ off with **Skip the logo intro and shorten the loading fade** in the settings).
   the key list, and holding Start opens the mod settings. See [Controller](#controller).
 
 A new game starts with a letter: first choose whether you want the tutorial, then press Enter on
-**Open letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
+**Open the letter**, read it with the arrow keys, and press Enter on the letter to go on. The game's own
 tutorial runs on the first day. Grandma's instructions stand in a small note box while the game goes
 on around it. The mod reads each line as it appears, and **Enter** (A on a controller; Space too, as
 in the game) goes to the next one, also while build mode, a shelf or the map is open. On the last
@@ -140,6 +140,7 @@ to repeat. On the shop floor and in walk mode, letters work without Ctrl.
 | Shift+F1 | Key list and sound cue preview |
 | F5 | Mod settings |
 | Escape | Back, close, or open the pause menu, as in the game. In a text box, Escape only stops editing. |
+| Left, Right, Home, End (in a text box) | Move the cursor and read the character there, or "end of text" |
 
 A list with more than one section starts each named section with a heading line of its own, such as
 "Basket, 3 items, heading": the main menu, the options, the map, the shops, shelves, the credits, the
@@ -219,8 +220,16 @@ Hold Ctrl while a list is open.
 | J | Current goal or tutorial step |
 | G | Everything in storage |
 | S | Shelves with empty slots, and the goods at hand for them |
+
+Two keys of the game itself work without Ctrl, also while a list is open:
+
+| Key | Action |
+| --- | --- |
 | F3 | Hide or show the game's HUD (announced when hidden or restored) |
 | Double-tap Alt | Toggle the game's "Always show info" overlay (announced as on or off) |
+
+While the key list (Shift+F1) or the mod settings (F5) are open, the shop's time stands still. It goes on
+at the same speed when you close them, or stays paused if you had paused it.
 
 S (the restock check) goes through the shelves with an empty slot, as the floor goes, and says what a
 sighted player sees at a glance: where each one stands, how many of its slots are empty, the goods of
@@ -264,7 +273,7 @@ later (another day, or a customer in the shop).
 | Page Up, Page Down | In a shop with two floors (shop levels 3 to 5), the upper row (the back room) or the lower row (the shop floor); the row is said first |
 | Home, End | The two ends of the shop |
 | Enter | Open what is under the cursor: shelf, storage, machine, cashier, or the delivery truck at the far left |
-| I | Full details of the cell |
+| I | Full details of the cell; after the scanner went to a customer or an employee, that person first |
 | Tab | Switch to the toolbar (the game's on-screen buttons) |
 
 From shop level 3 the back room is upstairs: a row of its own above the shop floor, with the stairs
@@ -355,7 +364,8 @@ batch, and what its input and output hold.
 
 ### Dialog
 
-Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter;
+Lines are read automatically. Enter continues. Choose a reply with Up and Down, then press Enter
+(it does nothing for half a second after the replies appear, so one Enter too many chooses nothing);
 each reply also says what it leads to when the game shows that. The conversation's other buttons are
 at the end of the list, and Enter presses them:
 
@@ -396,7 +406,7 @@ These two keys work only during a conversation. On a controller, hold the left t
 | Up, Down | Go through the places, with distance and compass direction from you |
 | Enter | Details of a place, then its Travel button. Each trip costs one travel point. |
 | Ctrl+W | Walk mode on or off |
-| Arrows (walk mode) | Walk the roads step by step. Crossroads and places are announced and a beacon sounds when you arrive. |
+| Arrows (walk mode) | Walk the roads step by step. Crossroads and places are announced, and a place has its own sound. |
 | Enter (walk mode) | Visit the place you are standing on |
 | I (walk mode) | Where you are and the nearest place |
 | W (walk mode) | Leave walk mode |
@@ -450,7 +460,7 @@ The screen has these sections, and Page Up and Page Down move between them:
 - **Basket**: what you are buying (change amounts here too), the total and what money is left,
   then Check out and Close.
 
-The goods go into your delivery truck at once. When you close the map the truck is in front of your
+Buildings go straight to the list in build mode. The goods go into your delivery truck at once. When you close the map the truck is in front of your
 shop with them, also in the evening, and you hear it arrive (see [Shop floor](#shop-floor)).
 
 What a shop sells is chosen by the game: it changes from day to day (some goods are picked at
@@ -557,23 +567,23 @@ You can listen to each cue in the key list (Shift+F1, then the sound cues sectio
 
 | Cue | Meaning |
 | --- | --- |
-| Move | Moving in a list |
-| Wrap | The list wrapped around, or a category changed |
-| Edge | End of a list (when wrapping around is off) or of a value, or a wall |
+| Move in a list | Moving in a list |
+| List wraps around, or category change | The list wrapped around, or a category changed |
+| End of a list, or a wall | End of a list (when wrapping around is off) or of a value, or a wall |
 | Activate | An item was activated |
 | Error | Something did not work |
-| Place OK | A building was placed |
-| Place blocked | A building cannot go here |
-| Cursor tick | One step of the shop floor cursor. The pitch is lower in the back room. |
-| Building here | The cursor is on a building |
-| Customer arrives | A customer walked in |
-| Customer angry | A customer did not find what they wanted |
-| Step | One step on the map in walk mode |
-| Arrive | Arrived somewhere, or the shop closed |
-| Beacon | Reached a place on the map |
-| Open, Close | A panel opened or closed |
+| Building placed | A building was placed |
+| Cannot place here | A building cannot go here |
+| Floor cursor step | One step of the shop floor cursor. The pitch is lower in the back room. |
+| Building under the cursor | The cursor is on a building |
+| Customer comes in | A customer walked in |
+| Customer upset | A customer did not find what they wanted |
+| Map step | One step on the map in walk mode |
+| Arrived, or shop closed | Arrived somewhere, or the shop closed |
+| Place reached on the map | Reached a place on the map |
+| Panel opens, Panel closes | A panel opened or closed |
 
-Activate, Place OK and Open play only when the game makes no sound of its own for the action. Most
+Activate, Building placed, Panel opens and Panel closes play only when the game makes no sound of its own for the action. Most
 game buttons click, shelves, storage, machines and the truck open with the game's own sound, and
 placing a building has one too, so you hear that sound instead of the mod's. When the game would
 play the same sound twice at once (closing a shelf or the truck closes both halves of the screen),
@@ -720,7 +730,7 @@ use them only on a test save:
 To turn them on, close the game and set `TestHooks = true` in the `[Debug]` section of
 `BepInEx\config\com.wightfall.hometownstoreaccess.cfg` (`Verbose = true` adds detail to the log).
 Then every line written to `BepInEx\hsa_cmd.txt` in the game folder runs as a command: the mod
-reads the file five times a second, runs each line and deletes the file. For example, in a command
+reads the file 20 times a second, runs each line and deletes the file. For example, in a command
 prompt in the game folder:
 
 ```
@@ -771,6 +781,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `cash <n>` | Adds money; a minus sign takes it away. |
 | `item <name> [n]` | Puts goods into the storage. |
 | `truck <name> [n]` | Puts goods onto the delivery truck (in the morning, opening the shop then asks first, as the game does). |
+| `employee [name]` | Every employee of the game, hired or not; with a name, hires that one. |
 | `spawn <customer> [n]` | That many customers of that kind come into the shop now (open the shop first). |
 | `leave <n>`, `leave cust:<id>` | The n-th customer in the shop (in the order they came in), or the customer with that id (as the scanner's detailed log names them), walks out. |
 | `stock <item> [n]` | Puts goods straight onto the first placed shelf that can hold them. When no placed shelf can, the log names the shelves that can. Events that ask for goods on shelves count these. |
@@ -790,6 +801,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `points <n>` | Sets today's travel points. |
 | `goto <place>` | Does what arriving at the place does: uses a travel point if you move, checks the events, and opens the shop, lottery or vehicle screen. Your token on the map does not move. |
 | `open lottery`, `open vehicle`, `open characters` | Opens the lottery, the vehicle shop or the character collection. |
+| `lottery`, `lottery <0-99>` | Writes today's winning lottery number, the hint and your tickets to the log; with a number, makes that the winning number of today's draw (with a new hint), to test a winning ticket. |
 
 **Events, story and rewards**
 
@@ -828,6 +840,8 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
   temple (or `goto Temple`): every task is done and the event ends.
 - **Rewards and conversations:** `reward trade VillageHead`, `reward item Candy`; `dialog` lists
   the conversations with replies, `dialog <name>` plays one.
+- **A winning lottery ticket:** `lottery 42` and `open lottery`. Scratch the card, choose 42, buy the
+  ticket and check the results.
 - **The controller:** `pad a`, `pad back 240` (holds Back: the key list), `pad rt 240` (holds the
   right trigger: the current goal). After a `pad` command the instructions name the controller's
   buttons (F1 or `pad back` tells), and a real key press brings back the keyboard keys.
