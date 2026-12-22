@@ -43,6 +43,9 @@ namespace HometownStoreAccess.Installer
         // The installed mod's version (from its DLL) and what the main button does, as last refreshed.
         private string _installedVersion;
         private InstallAction _action = InstallAction.Install;
+        // An uninstall that a locked file kept from finishing: its folder, and whether BepInEx was to go too.
+        private string _unfinishedFolder;
+        private bool _unfinishedRemoveBepInEx;
         private readonly List<string> _languageCodes = new List<string>(Loc.SupportedLanguages);
         private bool _loading = true;
         private bool _checkingUpdates;
@@ -259,11 +262,13 @@ namespace HometownStoreAccess.Installer
             text += Environment.NewLine + Loc.Get("inst_folder_is", folder);
             _status.Text = text;
             _install.Enabled = true;
-            _uninstall.Enabled = st.State == InstallState.Installed;
+            // (Also when a file was locked: the mod's DLL is gone, but Uninstall has to be pressed again.)
+            bool unfinished = !installed && _unfinishedFolder != null && string.Equals(_unfinishedFolder, folder, StringComparison.OrdinalIgnoreCase);
+            _uninstall.Enabled = installed || unfinished;
             _removeBepInEx.Enabled = _uninstall.Enabled && !st.OtherPluginsPresent;
             if (!preserveRemoveCheck || !_removeBepInEx.Enabled)
             {
-                _removeBepInEx.Checked = st.BepInExInstalledByMod && !st.OtherPluginsPresent;
+                _removeBepInEx.Checked = (unfinished ? _unfinishedRemoveBepInEx : st.BepInExInstalledByMod) && !st.OtherPluginsPresent;
             }
             else
             {
@@ -442,7 +447,10 @@ namespace HometownStoreAccess.Installer
                 if (MessageBox.Show(this, Loc.Get("inst_confirm_uninstall"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 try
                 {
-                    InstallResult r = ModInstaller.Uninstall(GameFolder, _removeBepInEx.Checked);
+                    bool removeBepInEx = _removeBepInEx.Checked;
+                    InstallResult r = ModInstaller.Uninstall(GameFolder, removeBepInEx);
+                    _unfinishedFolder = r.Messages.Contains("files_locked") ? GameFolder : null;
+                    _unfinishedRemoveBepInEx = removeBepInEx;
                     _busy = false;
                     RefreshStatus();
                     _busy = true;

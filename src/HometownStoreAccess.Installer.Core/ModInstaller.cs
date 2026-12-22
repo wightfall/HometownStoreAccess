@@ -167,6 +167,7 @@ namespace HometownStoreAccess.Installer
                     bool isMod = IsModEntry(rel);
                     if (!isMod && !writeBepInEx) continue;
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    ClearReadOnly(target);
                     using (Stream src = entry.Open())
                     using (var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
                     {
@@ -193,15 +194,8 @@ namespace HometownStoreAccess.Installer
                 {
                     string rel = file.Substring(pluginDir.Length).TrimStart(Path.DirectorySeparatorChar);
                     if (keep.Contains(rel) || IsTranslationFile(rel)) continue;
-                    try
-                    {
-                        File.Delete(file);
-                        result.FilesRemoved++;
-                    }
-                    catch (IOException)
-                    {
-                        // A locked leftover is harmless.
-                    }
+                    // (A locked leftover is harmless.)
+                    if (TryDelete(file)) result.FilesRemoved++;
                 }
                 foreach (string sub in Directory.GetDirectories(pluginDir)) RemoveEmptyFolders(sub);
             }
@@ -307,8 +301,7 @@ namespace HometownStoreAccess.Installer
         {
             try
             {
-                FileAttributes attr = File.GetAttributes(file);
-                if ((attr & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, attr & ~FileAttributes.ReadOnly);
+                ClearReadOnly(file);
                 File.Delete(file);
                 return true;
             }
@@ -316,6 +309,14 @@ namespace HometownStoreAccess.Installer
             {
                 return false;
             }
+        }
+
+        /// <summary>A file marked read-only can be neither replaced nor deleted, not even as administrator.</summary>
+        private static void ClearReadOnly(string file)
+        {
+            if (!File.Exists(file)) return;
+            FileAttributes attr = File.GetAttributes(file);
+            if ((attr & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, attr & ~FileAttributes.ReadOnly);
         }
 
         private static void RemoveEmptyFolders(string dir)
@@ -354,6 +355,7 @@ namespace HometownStoreAccess.Installer
             var sb = new StringBuilder();
             sb.AppendLine("# Written by the Hometown Store Access installer. Used to update and uninstall cleanly.");
             foreach (var kv in values) sb.Append(kv.Key).Append('=').AppendLine(kv.Value);
+            ClearReadOnly(Path.Combine(pluginDir, RecordFile));
             File.WriteAllText(Path.Combine(pluginDir, RecordFile), sb.ToString(), new UTF8Encoding(false));
         }
     }
