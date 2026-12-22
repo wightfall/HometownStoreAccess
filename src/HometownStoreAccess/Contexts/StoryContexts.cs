@@ -57,7 +57,9 @@ namespace HometownStoreAccess.Contexts
         public override bool IsActive()
         {
             DialogPanel p = Panel;
-            if (p == null || !p.gameObject.activeInHierarchy || !UiUtil.IsShown(p.gameObject)) return false;
+            // (Not whether it can be seen: after a reward the game fades it in from nothing, and the shop or the
+            // map behind it would be announced for a moment.)
+            if (p == null || !p.gameObject.activeInHierarchy) return false;
             if (UIPanelManager.Instance != null && UIPanelManager.Instance.IsDialogueBlocked()) return false;
             DialogueLogManager log = DialogLogContext.LogManagerFor(p);
             return log == null || !log.IsLogPanelActive();

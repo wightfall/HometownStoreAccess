@@ -121,7 +121,7 @@ namespace HometownStoreAccess.Game
         private static int _weatherStrength = -1;
 
         /// <summary>
-        /// Rain and fog (game 1.7.12) are only pictures on the screen: say when they start, change or
+        /// Rain and fog (game 0.7.12) are only pictures on the screen: say when they start, change or
         /// stop (the game rolls the day's weather each morning). Clear weather when a save loads is
         /// left unsaid, as there is nothing to see.
         /// </summary>
@@ -727,7 +727,7 @@ namespace HometownStoreAccess.Game
             if (__state.empty)
             {
                 AccessibilityRoot.Instance?.Contexts?.QueueNextScreens();
-                AudioCues.Play(Cue.Edge);
+                // (No cue: the game plays its cash register and closing sounds here too.)
                 SpeechService.Say(Loc.Get("trade_basket_empty"), true, MsgCategory.Notices);
                 return;
             }

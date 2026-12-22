@@ -65,7 +65,7 @@ namespace HometownStoreAccess.Tests
         [Fact]
         public void TheMachinesDailyLimitWarningIsTranslated()
         {
-            // Game 1.7.12 writes it into the machine screen in English in every language.
+            // Game 0.7.12 writes it into the machine screen in English in every language.
             Loc.SetLanguage("th");
             try
             {

@@ -96,6 +96,28 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void TheKeyListNamesTheGamesOwnKeysAndEmployeesHaveTheirHelp()
+        {
+            try
+            {
+                foreach (string lang in Loc.SupportedLanguages)
+                {
+                    Loc.SetLanguage(lang);
+                    Assert.Contains("F3", Loc.Get("help_game_keys"));
+                    Assert.Contains("Alt", Loc.Get("help_game_keys"));
+                    // The Employees page has its own help (F1), with the name the page is announced by.
+                    Assert.Contains(Loc.Get("ctx_employees"), Loc.Get("help_employees"));
+                    Assert.Contains(Loc.Get("fixed_working"), Loc.Get("help_employees"));
+                    Assert.NotEqual(Loc.Get("help_customers"), Loc.Get("help_employees"));
+                }
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
         public void GetFormatsAndFallsBack()
         {
             try

@@ -644,7 +644,7 @@ namespace HometownStoreAccess.Contexts
             if (ResourceManager.Instance != null) parts.Add(GameText.Money(ResourceManager.Instance.cash));
             // The game shows the shop's level only through its size; customers' trust needs it.
             if (StoreManager.Instance != null) parts.Add(Loc.Get("status_shop_level", StoreManager.Instance.StoreLevel + 1));
-            // Rain and fog are only seen on the screen (game 1.7.12).
+            // Rain and fog are only seen on the screen (game 0.7.12).
             WeatherManager wm = GameText.Weather();
             if (wm != null) parts.Add(Loc.Get("weather_now", GameText.WeatherText(wm)));
             return TextCleaner.Join(", ", parts.ToArray());

@@ -93,17 +93,21 @@ namespace HometownStoreAccess.Contexts
 
         public override bool HandleInput()
         {
-            if (Input.ModInput.Down(KeyCode.Escape))
-            {
-                TutorialManager t = SceneCache.Get<TutorialManager>();
-                if (t != null && t.IsTutorial5Complete && !t.IsTutorial5halfComplete && !t.IsInstructionShown())
-                {
-                    InputGuard.HoldUntilReleased(KeyCode.Escape);
-                    SpeechService.Say(Hints.Add(Loc.Get("not_available_now"), "tg_next"), true);
-                    return true;
-                }
-            }
-            return false;
+            return Input.ModInput.Down(KeyCode.Escape) && KeptOpen();
+        }
+
+        /// <summary>
+        /// The tutorial keeps the panel open until its note is read (the game would open it again at once): says
+        /// so and returns true. For Escape and for B on a controller.
+        /// </summary>
+        public static bool KeptOpen()
+        {
+            if (Panel == null || !Panel.gameObject.activeInHierarchy) return false;
+            TutorialManager t = SceneCache.Get<TutorialManager>();
+            if (t == null || !t.IsTutorial5Complete || t.IsTutorial5halfComplete || t.IsInstructionShown()) return false;
+            InputGuard.HoldUntilReleased(KeyCode.Escape);
+            SpeechService.Say(Hints.Add(Loc.Get("not_available_now"), "tg_next"), true);
+            return true;
         }
 
         public override void Build(List<NavItem> items)
@@ -256,7 +260,7 @@ namespace HometownStoreAccess.Contexts
 
         public override IEnumerable<string> HelpLines()
         {
-            yield return Loc.Get("help_customers");
+            yield return Loc.Get(Panel != null && Panel.showEmployeePage ? "help_employees" : "help_customers");
         }
     }
 

@@ -26,7 +26,7 @@ namespace HometownStoreAccess.Core
         private readonly HashSet<int> _playedThisFrame = new HashSet<int>();
         private int _frame = int.MinValue;
 
-        /// <summary>How many game sounds have played so far.</summary>
+        /// <summary>How many sounds have answered an action so far (the game's, and the mod's own answers).</summary>
         public int Mark { get; private set; }
 
         /// <summary>
@@ -46,6 +46,12 @@ namespace HometownStoreAccess.Core
             if (!sharedSource) return true;
             return _playedThisFrame.Add(sound);
         }
+
+        /// <summary>
+        /// The mod itself answered the action with a sound that says how it went (an edge, an error): a cue that
+        /// waits for the same action is dropped, so one key press is never heard as two sounds.
+        /// </summary>
+        public void Answered() => Mark++;
 
         /// <summary>
         /// Asks for <paramref name="cue"/> unless the game plays a sound of its own: one since

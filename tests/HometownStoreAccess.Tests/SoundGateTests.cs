@@ -93,6 +93,24 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void TheModsOwnAnswerReplacesTheActivateCue()
+        {
+            // An error or edge played by the action itself: no Activate after it.
+            var g = new SoundGate<string>();
+            int mark = g.Mark;
+            g.Answered();
+            g.Request("activate", mark, 10);
+            Assert.False(g.Pending);
+            // A click that waited for its popup and then failed: the waiting Activate goes.
+            g.Request("activate", g.Mark, 20);
+            g.Answered();
+            Assert.Empty(Tick(g, 22));
+            // The next key press has its cue again.
+            g.Request("activate", g.Mark, 30);
+            Assert.Single(Tick(g, 32));
+        }
+
+        [Fact]
         public void Clear_DropsPendingCues()
         {
             var g = new SoundGate<string>();

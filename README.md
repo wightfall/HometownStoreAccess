@@ -49,8 +49,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.6."). Beside
-it, the read-only **What's new in version 1.5.6** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.7."). Beside
+it, the read-only **What's new in version 1.5.7** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead. You can also press **Open game
 folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Alt+B Browse, Alt+U
 Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
@@ -219,8 +219,16 @@ Hold Ctrl while a list is open.
 | J | Current goal or tutorial step |
 | G | Everything in storage |
 | S | Shelves with empty slots, and the goods at hand for them |
+
+Two keys of the game itself work without Ctrl, also while a list is open:
+
+| Key | Action |
+| --- | --- |
 | F3 | Hide or show the game's HUD (announced when hidden or restored) |
 | Double-tap Alt | Toggle the game's "Always show info" overlay (announced as on or off) |
+
+While the key list (Shift+F1) or the mod settings (F5) are open, the shop's time stands still. It goes on
+at the same speed when you close them, or stays paused if you had paused it.
 
 S (the restock check) goes through the shelves with an empty slot, as the floor goes, and says what a
 sighted player sees at a glance: where each one stands, how many of its slots are empty, the goods of

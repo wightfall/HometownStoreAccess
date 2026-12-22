@@ -171,7 +171,7 @@ namespace HometownStoreAccess.Contexts
 
         /// <summary>
         /// Whether the game marks this place for this event on the map: an event shown in the journal that
-        /// sends you there, and since game 1.7.12 only once you have the money it asks for.
+        /// sends you there, and since game 0.7.12 only once you have the money it asks for.
         /// </summary>
         private static bool MarksPlace(Journal j, LocationTrade place)
         {
@@ -287,7 +287,7 @@ namespace HometownStoreAccess.Contexts
 
             string map = Loc.Get("group_map");
             items.Add(new TextItem(TravelPoints, "points") { Group = map });
-            // The money the map shows (game 1.7.12).
+            // The money the map shows (game 0.7.12).
             Transform phase = p.transform.Find("PhaseMainInterface/phase text");
             TMPro.TMP_Text phaseText = phase != null && phase.gameObject.activeInHierarchy ? phase.GetComponent<TMPro.TMP_Text>() : null;
             if (phaseText != null) items.Add(new TextItem(() => UiUtil.Text(phaseText), "phase") { Group = map });
