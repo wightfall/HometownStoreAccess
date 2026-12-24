@@ -334,7 +334,7 @@ namespace HometownStoreAccess.Contexts
                     bool moving = Board != null && Board._isMoving;
                     UiUtil.ClickThen(closeButton.gameObject, () =>
                     {
-                        if (!moving && details) SpeechService.Say(Loc.Get("map_details_closed"), true);
+                        if (!moving && details && !DetailsOpen(p)) SpeechService.Say(Loc.Get("map_details_closed"), true);
                     });
                 }, "close_map")
                 {
@@ -544,7 +544,7 @@ namespace HometownStoreAccess.Contexts
         public override bool HandleInput()
         {
             // The area is still changing: the Travel button of the road sign you came by is not for the new one.
-            if (_sayHere && Time.unscaledTime - _areaChangedAt < 3f && (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter)))
+            if (_sayHere && Time.unscaledTime - _areaChangedAt < 3f && (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || ModInput.Down(KeyCode.Space)))
             {
                 SpeechService.Say(Loc.Get("map_traveling"), false);
                 return true;

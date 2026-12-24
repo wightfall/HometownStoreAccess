@@ -363,7 +363,10 @@ namespace HometownStoreAccess.Contexts
                 if (p == null) return false;
                 // Delete the focused slot (same as Ctrl+Enter).
                 var focused = AccessibilityRoot.Instance.Contexts.Focused;
-                return focused != null && focused.ActivateThird();
+                if (focused != null && focused.ActivateThird()) return true;
+                Audio.AudioCues.Play(Audio.Cue.Error);
+                SpeechService.Say(Loc.Get("not_available_now"), true);
+                return true;
             }
             return false;
         }

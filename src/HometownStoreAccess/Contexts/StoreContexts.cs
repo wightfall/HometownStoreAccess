@@ -225,6 +225,8 @@ namespace HometownStoreAccess.Contexts
                             continue;
                         }
                         added.Add(sel);
+                        // (Build mode would open unseen under a map that is on its way.)
+                        if (i is ButtonItem button && sel.name == "BuildButton") button.Refuses = Input.GameKeys.MapInTheWay;
                         items.Add(i);
                     }
                 }
@@ -598,7 +600,12 @@ namespace HometownStoreAccess.Contexts
             }
             if (ModInput.Down(KeyCode.Delete) || ModInput.Down(KeyCode.Backspace))
             {
-                if (placing) return true;
+                if (placing)
+                {
+                    AudioCues.Play(Cue.Error);
+                    SpeechService.Say(Loc.Get("not_available_now"), true);
+                    return true;
+                }
                 FloorCursor.Refresh();
                 BuildingObject b = FloorCursor.Building;
                 if (b == null) SpeechService.Say(Loc.Get("build_nothing_here"), true);
