@@ -406,7 +406,8 @@ namespace HometownStoreAccess.UI
             if (_announceFocusAfterRebuild && !filling)
             {
                 _announceFocusAfterRebuild = false;
-                if (changed && Current.UsesListNavigation)
+                if (changed && Current.UsesListNavigation && _rebuildForKey) _landed = true;
+                else if (changed && Current.UsesListNavigation)
                 {
                     AnnounceFocus(includeGroup: true, interrupt: false);
                     FocusSaid = SafeString(() => Focused?.Speak());
@@ -533,7 +534,7 @@ namespace HometownStoreAccess.UI
         /// <summary>Jumps to the next item whose label starts with the typed letter (cycles on repeats).</summary>
         private void FirstLetter(char ch)
         {
-            Rebuild(false);
+            RebuildForKey();
             var labels = new List<string>(_items.Count);
             foreach (NavItem i in _items)
             {
@@ -551,9 +552,27 @@ namespace HometownStoreAccess.UI
             else AudioCues.Play(Cue.Edge);
         }
 
+        // A key that moves the focus is about to say where it goes.
+        private bool _rebuildForKey, _landed;
+
+        /// <summary>True when the focused entry had just gone: the focus is on another one, not said yet.</summary>
+        private bool RebuildForKey()
+        {
+            _landed = false;
+            _rebuildForKey = true;
+            try { Rebuild(false); }
+            finally { _rebuildForKey = false; }
+            return _landed;
+        }
+
         public void Move(int delta)
         {
-            Rebuild(false);
+            // (That entry is the next one: one step further would pass it by, or say two at once.)
+            if (RebuildForKey())
+            {
+                Feedback(MoveResult.Moved);
+                return;
+            }
             _cursor.Wrap = WrapSetting;
             MoveResult r = _cursor.Move(delta, _keys);
             Feedback(r);
@@ -561,7 +580,7 @@ namespace HometownStoreAccess.UI
 
         public void MoveTo(int index)
         {
-            Rebuild(false);
+            RebuildForKey();
             MoveResult r = _cursor.MoveTo(index, _keys);
             Feedback(r == MoveResult.AtEdge ? MoveResult.Moved : r);
         }
@@ -579,7 +598,7 @@ namespace HometownStoreAccess.UI
 
         private void MoveGroup(int direction)
         {
-            Rebuild(false);
+            RebuildForKey();
             _cursor.Wrap = WrapSetting;
             MoveResult r = _cursor.MoveGroup(direction, _groups, _keys);
             _lastAnnouncedGroup = null;

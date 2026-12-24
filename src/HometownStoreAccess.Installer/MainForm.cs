@@ -686,7 +686,6 @@ namespace HometownStoreAccess.Installer
             ClientSize = new Size(600, 420);
 
             string questionText = Loc.Get("inst_update_question", latest.Version, current ?? "?");
-            AccessibleDescription = questionText;
             var question = new Label { Text = questionText, Location = new Point(16, 12), Size = new Size(568, 48), TabIndex = 0 };
             var notesLabel = new Label { Text = Loc.Get("inst_whats_new"), Location = new Point(16, 64), Size = new Size(568, 22), TabIndex = 1 };
             var notes = new TextBox
@@ -698,7 +697,8 @@ namespace HometownStoreAccess.Installer
                 ScrollBars = ScrollBars.Vertical,
                 TabIndex = 2,
                 AccessibleName = Loc.Get("inst_whats_new"),
-                // (It gets the focus: some screen readers read only that, not the question above it.)
+                // (It gets the focus: some screen readers read only that, not the question above it. Not on the
+                // window as well: others would read it twice.)
                 AccessibleDescription = questionText,
                 Text = string.Join(Environment.NewLine, UpdateInfo.NoteLines(latest.Notes).DefaultIfEmpty(Loc.Get("inst_no_notes"))),
             };

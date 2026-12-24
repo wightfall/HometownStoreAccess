@@ -212,15 +212,16 @@ namespace HometownStoreAccess.Contexts
         {
             foreach (ContentCustomerGroup g in Cards(p))
             {
-                ContentCustomerGroup group = g;
                 CustomerProfile prof = g.customerProfile;
+                // (The game makes all the cards again when a favourite changes: always the card there now.)
+                ContentCustomerGroup Card() => Cards(p).FirstOrDefault(c => c.customerProfile == prof);
                 items.Add(new ActionItem(() => Describe(prof), () =>
                 {
-                    UiUtil.ClickThen(group.favoriteButton.gameObject, () =>
+                    UiUtil.ClickThen(Card().favoriteButton.gameObject, () =>
                         SpeechService.Say(prof.IsFavorite ? Loc.Get("favorite_on") : Loc.Get("favorite_off"), true));
                 }, "cust:" + prof.customerID.name)
                 {
-                    DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Looks(group), Hints.Get("hint_favorite")),
+                    DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Looks(Card()), Hints.Get("hint_favorite")),
                     ValueFunc = () => prof.IsFavorite ? Loc.Get("favorite") : null,
                 });
             }

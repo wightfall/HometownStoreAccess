@@ -111,6 +111,22 @@ namespace HometownStoreAccess.Game
     }
 
     /// <summary>
+    /// Game bug (0.8.2): when the next day begins while the map is still closing, the closing never ends, and the
+    /// game counts it as going on until a save is loaded: conversations and closing the map then wait 5 seconds
+    /// after each time the map opens. In the morning the map is shut, so nothing is going on.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(GameControl), nameof(GameControl.ChangePhase))]
+    internal static class MapClosingAtNextDayPatch
+    {
+        private static void Postfix(GameControl __instance, GamePhase newGamePhase)
+        {
+            if (newGamePhase != GamePhase.Morning || __instance.CurrentGamePhase != GamePhase.Morning) return;
+            SelectLocationPanel map = UIPanelManager.Instance != null ? UIPanelManager.Instance.GetSelectLocationPanel() : null;
+            if (map != null && !map.gameObject.activeSelf) map._transitionCount = 0;
+        }
+    }
+
+    /// <summary>
     /// Game bug (0.8.1): Travel to the place or road sign the token already stands on does nothing the first time.
     /// The game reports the arrival at once, before it has begun to listen for it. It is reported a frame later.
     /// </summary>
