@@ -334,13 +334,16 @@ namespace HometownStoreAccess.Contexts
 
         /// <summary>
         /// True for the place you are at when it has a screen to open again (a shop with stock today, the
-        /// lottery, the vehicle shop), as the game decides when you arrive.
+        /// lottery, the vehicle shop), as the game decides when you arrive. Not for a shop you have left for a
+        /// road sign, which the game still counts as the current one: that is a trip again.
         /// </summary>
         private static bool GoInAgain(LocationProfile prof)
         {
             LocationTradeManager ltm = LocationTradeManager.Instance;
             if (prof == null || prof.locationTradeID == null || ltm == null || ltm.CurrentAtLocationProfile != prof) return false;
             LocationTrade id = prof.locationTradeID;
+            var tiles = Nodes().OfType<Content_SelectLocation>().Where(n => n.LocationID == id).Select(n => new GridPoint(n.spawnCoordinate.x, n.spawnCoordinate.y));
+            if (!MapGeometry.IsAt(TokenCoord(Board), tiles)) return false;
             return id.lotteryPanel || id.vehiclePanel
                 || (prof.currentItemList != null && prof.currentItemList.Count > 0)
                 || (prof.currentShelfList != null && prof.currentShelfList.Count > 0);

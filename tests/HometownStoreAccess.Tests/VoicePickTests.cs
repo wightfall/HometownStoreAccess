@@ -44,6 +44,22 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ASapiNameTellsAnAddedLanguageToo()
+        {
+            var helena = new SpeechVoice("Microsoft Helena Desktop - Spanish (Spain)", "en-us");
+            Assert.True(VoicePick.Speaks(helena, "es"));
+            Assert.True(VoicePick.Speaks(helena, "es-MX"));
+            Assert.False(VoicePick.Speaks(helena, "en"));
+            Assert.False(VoicePick.Speaks(helena, "fr"));
+            Assert.True(VoicePick.Speaks(new SpeechVoice("Microsoft Jon Desktop - Norwegian (Bokm\u00E5l)", "en-us"), "nb"));
+            // A name that tells no language: the tag decides.
+            Assert.True(VoicePick.Speaks(new SpeechVoice("Voice - My own", "es-ES"), "es"));
+            var voices = new List<SpeechVoice> { new SpeechVoice("Microsoft David Desktop - English (United States)", "en-us"), helena };
+            Assert.Equal(1, VoicePick.Choose(voices, 0, "Auto", "es"));
+            Assert.Equal(0, VoicePick.Choose(voices, 1, "Auto", "en"));
+        }
+
+        [Fact]
         public void PercentsAndSeconds()
         {
             Assert.Null(VoicePick.Percent("Auto"));

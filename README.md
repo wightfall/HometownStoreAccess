@@ -56,9 +56,10 @@ folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Al
 Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
 folder, and Alt+S/G/R for the check boxes).
 
-The installer works offline, as the mod is built in. It installs BepInEx only when it is missing and
-never touches other BepInEx mods. It needs no administrator rights, as Steam lets every user write to
-its library. If a folder is protected anyway, it offers to try again as administrator.
+The installer works offline, as the mod is built in. It installs BepInEx only when it is missing,
+puts back single BepInEx files that are gone, and never touches other BepInEx mods. It needs no
+administrator rights, as Steam lets every user write to its library. If a folder is protected anyway,
+it offers to try again as administrator.
 
 **Updates:** when the installer starts, it asks GitHub whether there is a version newer than both the
 installed mod and this installer. If there is, it

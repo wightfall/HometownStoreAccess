@@ -45,6 +45,18 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ASaveThatExistsLoadsWhateverItsName()
+        {
+            foreach (string name in new[] { "Day 5.", new string('a', SaveNameValidator.MaxLength + 1), "Day 5" })
+            {
+                Assert.True(SaveNameValidator.CanLoad(name, n => n == name));
+                Assert.False(SaveNameValidator.CanLoad(name, n => false));
+            }
+            Assert.False(SaveNameValidator.CanLoad(null, n => true));
+            Assert.False(SaveNameValidator.CanLoad(" ", n => true));
+        }
+
+        [Fact]
         public void RejectsControlCharactersAndOverlongNames()
         {
             Assert.False(SaveNameValidator.IsValid("abc\ndef"));

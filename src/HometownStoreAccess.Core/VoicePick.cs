@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace HometownStoreAccess.Core
 {
@@ -47,13 +48,57 @@ namespace HometownStoreAccess.Core
             int dash = voice.Name.IndexOf(" - ", StringComparison.Ordinal);
             if (dash >= 0)
             {
-                string said = voice.Name.Substring(dash + 3);
+                string said = BaseName(voice.Name.Substring(dash + 3));
                 foreach (var kv in EnglishNames)
                 {
-                    if (said.StartsWith(kv.Value, StringComparison.OrdinalIgnoreCase)) return kv.Key == want;
+                    if (SameLanguage(said, kv.Value)) return kv.Key == want;
+                }
+                // A language added with a translation file, or a voice for one the mod does not have.
+                if (WindowsNames.TryGetValue(want, out string wanted) && SameLanguage(said, wanted)) return true;
+                foreach (string name in WindowsNames.Values)
+                {
+                    if (SameLanguage(said, name)) return false;
                 }
             }
             return Primary(voice.Language) == want;
+        }
+
+        private static Dictionary<string, string> _windowsNames;
+
+        /// <summary>The English names Windows has for all its languages: "Spanish" for "es".</summary>
+        private static Dictionary<string, string> WindowsNames
+        {
+            get
+            {
+                if (_windowsNames != null) return _windowsNames;
+                var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    foreach (CultureInfo c in CultureInfo.GetCultures(CultureTypes.NeutralCultures))
+                    {
+                        if (c.Name.Length > 0 && c.Name.IndexOf('-') < 0) names[c.Name] = BaseName(c.EnglishName);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Without the list, the voice's language tag decides.
+                }
+                return _windowsNames = names;
+            }
+        }
+
+        /// <summary>"Spanish" for "Spanish (Spain)".</summary>
+        private static string BaseName(string name)
+        {
+            int cut = name.IndexOf('(');
+            return (cut >= 0 ? name.Substring(0, cut) : name).Trim();
+        }
+
+        /// <summary>The same name, or one with a word more ("Norwegian" and "Norwegian Bokm\u00E5l").</summary>
+        private static bool SameLanguage(string a, string b)
+        {
+            if (a.Length > b.Length) { string t = a; a = b; b = t; }
+            return a.Length > 0 && b.StartsWith(a, StringComparison.OrdinalIgnoreCase) && (b.Length == a.Length || b[a.Length] == ' ');
         }
 
         /// <summary>

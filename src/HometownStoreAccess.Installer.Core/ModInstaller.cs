@@ -138,7 +138,8 @@ namespace HometownStoreAccess.Installer
 
         /// <summary>
         /// Installs or updates. BepInEx is only written when missing (or when <paramref name="repairBepInEx"/> is set),
-        /// so an existing BepInEx setup with other mods is left alone.
+        /// so an existing BepInEx setup with other mods is left alone; only files it lacks (taken away by a virus
+        /// scanner, say) are put back.
         /// </summary>
         public static InstallResult Install(string gameDir, Stream releaseZip, bool repairBepInEx = false)
         {
@@ -165,7 +166,7 @@ namespace HometownStoreAccess.Installer
                     string target = Path.GetFullPath(Path.Combine(gameDir, rel.Replace('/', Path.DirectorySeparatorChar)));
                     if (!target.StartsWith(fullGameDir, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Unsafe path in release archive: " + rel);
                     bool isMod = IsModEntry(rel);
-                    if (!isMod && !writeBepInEx) continue;
+                    if (!isMod && !writeBepInEx && File.Exists(target)) continue;
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
                     ClearReadOnly(target);
                     using (Stream src = entry.Open())

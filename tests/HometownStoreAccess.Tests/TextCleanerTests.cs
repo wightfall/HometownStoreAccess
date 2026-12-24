@@ -96,6 +96,28 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ATextThePlayerTypedIsNotTakenForACaptionOfTheGame()
+        {
+            try
+            {
+                Loc.SetLanguage("th");
+                foreach (string name in new[] { "Day 5", "Max", "Money", "None" })
+                {
+                    Assert.NotEqual(name, TextCleaner.Clean(name));
+                    Assert.Equal(name, TextCleaner.CleanOwn("  <b>" + name + "</b> "));
+                    // As a save is read: its name, then the rest; the line is cleaned once more before it is said.
+                    string line = TextCleaner.JoinCleaned(", ", TextCleaner.CleanOwn(name), "2026");
+                    Assert.Equal(name + ", 2026", line);
+                    Assert.Equal(line, TextCleaner.Clean(line));
+                }
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
         public void Join_DoesNotDoublePunctuation()
         {
             Assert.Equal("Dear grandchild, I have news", TextCleaner.Join(", ", "Dear grandchild,", "I have news"));

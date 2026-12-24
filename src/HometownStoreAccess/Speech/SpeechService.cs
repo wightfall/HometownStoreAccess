@@ -321,7 +321,13 @@ namespace HometownStoreAccess.Speech
             bool replace = Interlocked.Exchange(ref _replaceRequested, 0) == 1;
             if (Interlocked.Exchange(ref _reselectRequested, 0) == 1 || replace)
             {
+                bool newer = Buffer.HasPending;
                 SelectBackend(true, replace, announceFailure: false);
+                // The message the output broke on is said again (Ctrl+R still has it too).
+                string lost = replace ? Lost.Take(newer) : null;
+                // (On its own not through the buffer, which takes the same text again so soon for a repeat.)
+                if (lost != null && Buffer.HasPending) Buffer.AddCleaned(lost, false);
+                else if (lost != null) Send(lost, false);
             }
             // (Another language of the mod may need another Windows voice.)
             if (!string.Equals(_voiceLanguage, Loc.Language, StringComparison.Ordinal)) ApplyVoice();
@@ -367,6 +373,7 @@ namespace HometownStoreAccess.Speech
         }
 
         private static double _sentAt = -1;
+        private static readonly LostSpeech Lost = new LostSpeech();
 
         private static void Send(string text, bool interrupt)
         {
@@ -379,8 +386,10 @@ namespace HometownStoreAccess.Speech
             try
             {
                 int err = PrismNative.prism_backend_output(_backend, PrismNative.Utf8Z(text), interrupt);
-                if (err != 0)
+                if (err == 0) Lost.Said();
+                else
                 {
+                    Lost.Failed(text, interrupt);
                     // At most once a second, so a backend that keeps failing is not made anew every frame.
                     int tick = Environment.TickCount;
                     if (unchecked(tick - _lastReplaceTick) > 1000 || _lastReplaceTick == 0)

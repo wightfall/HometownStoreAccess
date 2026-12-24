@@ -247,7 +247,7 @@ namespace HometownStoreAccess.Patches
         {
             try
             {
-                if (!SaveNameValidator.IsValid(filename) || !File.Exists(SaveSystem.SaveFileNamePath(filename)))
+                if (!SaveNameValidator.CanLoad(filename, n => File.Exists(SaveSystem.SaveFileNamePath(n))))
                 {
                     AudioCues.Play(Cue.Error);
                     SpeechService.Say(Loc.Get("save_load_failed", filename ?? string.Empty), true, MsgCategory.Notices);
