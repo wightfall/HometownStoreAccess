@@ -61,7 +61,8 @@ namespace HometownStoreAccess.Contexts
             _lastInfoKey = Panel?.previousShowTarget;
             _lastMap = CurrentMap;
             _sayHere = false;
-            _detailsNode = null;
+            // (A popup was on top of a place's details: closing those still goes back to that place.)
+            if (!DetailsOpen(Panel)) _detailsNode = null;
         }
 
         public override string Title()
@@ -305,7 +306,18 @@ namespace HometownStoreAccess.Contexts
             items.Add(new TextItem(PurchasedToday, "basket") { Group = map });
             // What customers asked for and did not find today, for the shopping (setting UnmetWishes).
             if (UnmetWishes.Any) items.Add(new TextItem(() => UnmetWishes.Line() ?? Loc.Get("state_empty"), "wishes") { Group = map });
-            UiScan.AddControl(items, p.endOfTheDayButton, map);
+            if (UiUtil.IsShown(p.endOfTheDayButton.gameObject))
+            {
+                // Not on a trip: the game slides the button away then, as closing the map would leave the trip unfinished
+                // and the map busy for good.
+                Button end = p.endOfTheDayButton;
+                items.Add(new ActionItem(() => UiUtil.LabelFor(end.gameObject), () => UiUtil.Click(end.gameObject), "end_day")
+                {
+                    Group = map,
+                    EnabledFunc = () => (Board == null || !Board._isMoving) && end.IsInteractable(),
+                    TargetObject = end.gameObject,
+                });
+            }
             Transform close = p.transform.Find("CloseMap");
             Button closeButton = close != null ? close.GetComponent<Button>() : null;
             if (closeButton != null && UiUtil.IsShown(closeButton.gameObject) && closeButton.IsInteractable())

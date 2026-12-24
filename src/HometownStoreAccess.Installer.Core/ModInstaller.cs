@@ -201,6 +201,8 @@ namespace HometownStoreAccess.Installer
                 foreach (string sub in Directory.GetDirectories(pluginDir)) RemoveEmptyFolders(sub);
             }
 
+            foreach (string file in LoaderFiles(gameDir)) ClearReadOnly(file);
+
             result.InstalledBepInEx = writeBepInEx;
             bool bepinexByInstaller = writeBepInEx ? before.State == InstallState.NotInstalled || before.BepInExInstalledByMod : before.BepInExInstalledByMod;
             WriteRecord(pluginDir, new Dictionary<string, string>
@@ -209,9 +211,29 @@ namespace HometownStoreAccess.Installer
                 ["bepinex_by_installer"] = bepinexByInstaller ? "true" : "false",
                 ["installed_utc"] = DateTime.UtcNow.ToString("u"),
             });
-            result.Success = File.Exists(Path.Combine(pluginDir, "HometownStoreAccess.dll"));
+            // (All that the game needs to start the mod: a virus scanner may take winhttp.dll away as it is written.)
+            result.Success = GetStatus(gameDir).State == InstallState.Installed;
             result.Messages.Add(result.Success ? "installed" : "install_incomplete");
             return result;
+        }
+
+        /// <summary>
+        /// Files that BepInEx and the mod write as the game starts. When BepInEx cannot write its own two, it stops
+        /// there and no mod is loaded: the game would start without speech.
+        /// </summary>
+        public static IEnumerable<string> LoaderFiles(string gameDir)
+        {
+            yield return Path.Combine(gameDir, "BepInEx", "config", "BepInEx.cfg");
+            yield return Path.Combine(gameDir, "BepInEx", "LogOutput.log");
+            yield return ConfigEditor.ModConfigPath(gameDir);
+        }
+
+        /// <summary>The folders those files, the mod's translations and the loader's cache are in (not the programs' own).</summary>
+        public static IEnumerable<string> WrittenFolders(string gameDir)
+        {
+            yield return Path.Combine(gameDir, "BepInEx", "config");
+            yield return Path.Combine(gameDir, "BepInEx", "cache");
+            yield return Path.Combine(gameDir, PluginFolder.Replace('/', Path.DirectorySeparatorChar), LangFolder);
         }
 
         /// <summary>
@@ -313,7 +335,7 @@ namespace HometownStoreAccess.Installer
         }
 
         /// <summary>A file marked read-only can be neither replaced nor deleted, not even as administrator.</summary>
-        private static void ClearReadOnly(string file)
+        internal static void ClearReadOnly(string file)
         {
             if (!File.Exists(file)) return;
             FileAttributes attr = File.GetAttributes(file);

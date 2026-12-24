@@ -69,7 +69,8 @@ namespace HometownStoreAccess.Core
         {
             var left = new List<string>();
             if (string.IsNullOrWhiteSpace(language)) return left;
-            string code = language.Trim().ToLowerInvariant();
+            // ("pt_BR" and "pt-BR" are one language, as in NormalizeLanguage.)
+            string code = language.Trim().ToLowerInvariant().Replace('_', '-');
             var kept = new Dictionary<string, string>();
             if (entries != null)
             {

@@ -64,6 +64,39 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ALanguageCodeWithAnUnderscoreIsTheSameLanguage()
+        {
+            try
+            {
+                Loc.SetExternal("pt_BR", new Dictionary<string, string> { ["mod_ready"] = "Carregado" });
+                Assert.Equal("pt-br", Loc.NormalizeLanguage("pt_BR"));
+                Assert.Equal("pt-br", Loc.NormalizeLanguage("pt-BR"));
+                Assert.Contains(LangFile.GameTextLanguage("pt_BR"), Loc.AvailableLanguages);
+                Loc.SetLanguage("pt-BR");
+                Assert.Equal("Carregado", Loc.Get("mod_ready"));
+            }
+            finally
+            {
+                Loc.ClearExternal();
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
+        public void APastedNameIsReadAsItIs()
+        {
+            try
+            {
+                Loc.SetLanguage("th");
+                Assert.Equal("Max", EditEcho.DescribeChange("", "Max"));
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
         public void AnEntryWrittenForAnOlderTextIsLeftOut()
         {
             try
@@ -265,6 +298,19 @@ namespace HometownStoreAccess.Tests
 
     public class ConfigEditorTests
     {
+        [Fact]
+        public void AReadOnlySettingsFileIsWrittenAllTheSame()
+        {
+            using (var temp = new TempDir())
+            {
+                string p = System.IO.Path.Combine(temp.Path, "mod.cfg");
+                System.IO.File.WriteAllText(p, "[Speech]");
+                System.IO.File.SetAttributes(p, System.IO.FileAttributes.ReadOnly);
+                ConfigEditor.SetValue(p, "Speech", "GameLocale", "ja");
+                Assert.Contains("GameLocale = ja", System.IO.File.ReadAllText(p));
+            }
+        }
+
         [Fact]
         public void CreatesFileAndSection()
         {

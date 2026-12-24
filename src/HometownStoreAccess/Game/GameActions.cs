@@ -185,6 +185,10 @@ namespace HometownStoreAccess.Game
             {
                 return;
             }
+            if (AccessibilityRoot.Instance?.Contexts?.Current is Contexts.ShelfTransferContext && Contexts.ShelfTransferContext.KeptOpen())
+            {
+                return;
+            }
             // Only in the game scene: outside it the game's getter searches the whole scene, twice.
             AccessibilityRoot root = AccessibilityRoot.Instance;
             UIPanelManager ui = root != null && root.InGame ? UIPanelManager.Instance : null;

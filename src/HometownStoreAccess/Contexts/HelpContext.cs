@@ -154,6 +154,13 @@ namespace HometownStoreAccess.Contexts
         public override bool IsActive() => Overlay.Open == Overlay.Kind.Settings;
         public override string ListStamp => SpeechService.BackendName;
         public override string Title() => Loc.Get("ctx_mod_settings");
+
+        // (After the new value, which is said at once.)
+        public override void Tick()
+        {
+            if (Plugin.Settings.TakeSaveFailed()) SpeechService.Say(Loc.Get("set_not_saved"), false, MsgCategory.Notices);
+        }
+
         public override string Intro() => Hints.Get("hint_settings");
 
         public override void Build(List<NavItem> items)

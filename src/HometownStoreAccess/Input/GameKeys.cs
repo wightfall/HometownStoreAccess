@@ -43,12 +43,31 @@ namespace HometownStoreAccess.Input
                     Audio.AudioCues.Play(Audio.Cue.Error);
                     return true;
                 }
+                if (MapUp(ui))
+                {
+                    SelectLocationPanel map = ui.GetSelectLocationPanel();
+                    // In a shop opened from the map, or while the map comes or goes, there is no such button.
+                    if (map.IsTransitionPlaying || !(root?.Contexts?.Current is Contexts.MapContext))
+                    {
+                        SpeechService.Say(Loc.Get("not_available_now"), true);
+                        Audio.AudioCues.Play(Audio.Cue.Error);
+                        return true;
+                    }
+                    // On a trip the map must stay: the trip would never end, and the map would never be free again.
+                    // As its own Close button then: straight to the end of the trip.
+                    if (MapMoving(map))
+                    {
+                        map.TryToClosePanel();
+                        return true;
+                    }
+                }
                 GameActions.ClickIfAvailable(ui.nextPhase, Loc.Get("next_phase_unavailable"));
                 return true;
             }
             if (ModInput.Down(KeyCode.B))
             {
-                if (IsModalScreen(root))
+                // (Build mode would open unseen under the map.)
+                if (IsModalScreen(root) || MapUp(ui))
                 {
                     SpeechService.Say(Loc.Get("not_available_now"), true);
                     Audio.AudioCues.Play(Audio.Cue.Error);
@@ -112,6 +131,16 @@ namespace HometownStoreAccess.Input
             GameObject any = SceneCache.Find(name);
             return any != null ? any.transform : null;
         }
+
+        /// <summary>The map is open, or on its way: the game has slid its main buttons off the screen, but they still work.</summary>
+        private static bool MapUp(UIPanelManager ui)
+        {
+            SelectLocationPanel map = ui.GetSelectLocationPanel();
+            return map != null && (map.gameObject.activeInHierarchy || map.IsTransitionPlaying);
+        }
+
+        internal static bool MapMoving(SelectLocationPanel map) =>
+            map != null && map.currentMap != null && map.currentMap.mapBoardNavigation != null && map.currentMap.mapBoardNavigation._isMoving;
 
         private static bool IsModalScreen(AccessibilityRoot root)
         {

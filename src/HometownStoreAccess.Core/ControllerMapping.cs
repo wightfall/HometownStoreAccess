@@ -67,10 +67,11 @@ namespace HometownStoreAccess.Core
         public float RightX, RightY;
         public byte LeftTrigger, RightTrigger;
 
-        public bool StickUp => LeftY > 0.55f;
-        public bool StickDown => LeftY < -0.55f;
-        public bool StickLeft => LeftX < -0.55f;
-        public bool StickRight => LeftX > 0.55f;
+        // One direction at a time, the stronger one, also when a stick is pushed at a slant.
+        public bool StickUp => LeftY > 0.55f && Math.Abs(LeftY) >= Math.Abs(LeftX);
+        public bool StickDown => LeftY < -0.55f && Math.Abs(LeftY) >= Math.Abs(LeftX);
+        public bool StickLeft => LeftX < -0.55f && Math.Abs(LeftX) > Math.Abs(LeftY);
+        public bool StickRight => LeftX > 0.55f && Math.Abs(LeftX) > Math.Abs(LeftY);
         public bool RightStickUp => RightY > 0.55f && Math.Abs(RightY) >= Math.Abs(RightX);
         public bool RightStickDown => RightY < -0.55f && Math.Abs(RightY) >= Math.Abs(RightX);
         public bool RightStickLeft => RightX < -0.55f && Math.Abs(RightX) > Math.Abs(RightY);

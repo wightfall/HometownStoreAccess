@@ -14,6 +14,24 @@ namespace HometownStoreAccess.Tests
                 LangFile f = LangFile.Load(temp.Path);
                 Assert.Single(f.Errors);
                 Assert.Empty(f.Entries);
+                Assert.True(f.ReadFailed);
+            }
+        }
+
+        [Fact]
+        public void AFileAnotherProgramHasOpenIsNotTakenForAnEmptyOne()
+        {
+            using (var temp = new TempDir())
+            {
+                string path = System.IO.Path.Combine(temp.Path, "es.mod.txt");
+                System.IO.File.WriteAllText(path, "mod_ready = Cargado");
+                using (new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None))
+                {
+                    Assert.True(LangFile.Load(path).ReadFailed);
+                }
+                LangFile f = LangFile.Load(path);
+                Assert.False(f.ReadFailed);
+                Assert.Equal("Cargado", f.Entries["mod_ready"]);
             }
         }
     }

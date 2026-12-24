@@ -164,6 +164,14 @@ namespace HometownStoreAccess
             try
             {
                 bool changed;
+                bool indexed = _builtInIndexed;
+                if (!indexed)
+                {
+                    // (Before the folder, which may not be there or let itself be made.)
+                    System.Diagnostics.Stopwatch index = Log.DebugEnabled ? System.Diagnostics.Stopwatch.StartNew() : null;
+                    IndexBuiltIn();
+                    if (index != null) Log.Debug("Built-in translations indexed in " + index.ElapsedMilliseconds + " ms");
+                }
                 if (startup)
                 {
                     // A worker's older result would only repeat what this scan finds.
@@ -184,17 +192,12 @@ namespace HometownStoreAccess
                 }
                 bool debug = Log.DebugEnabled;
                 System.Diagnostics.Stopwatch sw = debug ? System.Diagnostics.Stopwatch.StartNew() : null;
-                if (!_builtInIndexed)
-                {
-                    IndexBuiltIn();
-                    changed = true;
-                    if (sw != null) Log.Debug("Built-in translations indexed in " + sw.ElapsedMilliseconds + " ms");
-                }
-                if (changed) Reload();
+                if (changed || !indexed) Reload();
                 if (!_templatesWritten && LocalizationReady() && !deferred)
                 {
                     sw?.Restart();
-                    WriteTemplates();
+                    try { WriteTemplates(); }
+                    catch (Exception e) { Log.Warn("Translation templates: " + e.Message); }
                     if (sw != null) Log.Debug("Translation templates checked in " + sw.ElapsedMilliseconds + " ms");
                 }
                 if (_gameTextDirty && LocalizationReady() && !deferred)
@@ -302,15 +305,41 @@ namespace HometownStoreAccess
             return true;
         }
 
+        // The files as they were last read whole, and the loads that failed (said in the log once each).
+        private static readonly Dictionary<string, LangFile> LastRead = new Dictionary<string, LangFile>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> Unread = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static bool _loadedBefore;
+
+        /// <summary>
+        /// Reads a translation file. While another program has it open, its last texts stay, and it is tried again
+        /// at the next check of the folder.
+        /// </summary>
+        private static LangFile Read(string file)
+        {
+            LangFile f = LangFile.Load(file);
+            if (!f.ReadFailed)
+            {
+                LastRead[file] = f;
+                Unread.Remove(file);
+                return f;
+            }
+            Stamps[file] = DateTime.MinValue;
+            if (Unread.Add(file)) Log.Warn(Path.GetFileName(file) + " could not be read, trying again: " + f.Errors[f.Errors.Count - 1]);
+            return LastRead.TryGetValue(file, out LangFile last) ? last : null;
+        }
+
         private static void Reload()
         {
+            bool first = !_loadedBefore;
+            _loadedBefore = true;
             Loc.ClearExternal();
             GameFiles.Clear();
             foreach (var kv in BuiltIn) GameFiles[kv.Key] = kv.Value;
-            foreach (string file in Stamps.Keys)
+            foreach (string file in Stamps.Keys.ToList())
             {
                 string name = Path.GetFileName(file);
-                LangFile f = LangFile.Load(file);
+                LangFile f = Read(file);
+                if (f == null) continue;
                 foreach (string err in f.Errors) Log.Warn(name + ": " + err);
                 if (name.EndsWith(".mod.txt", StringComparison.OrdinalIgnoreCase))
                 {
@@ -331,7 +360,7 @@ namespace HometownStoreAccess
             }
             GameLanguage.SyncModLanguage();
             _gameTextDirty = true;
-            if (Time.realtimeSinceStartup > 10f) SpeechService.Say(Loc.Get("lang_reloaded"), false);
+            if (!first && !Stamps.Values.Contains(DateTime.MinValue)) SpeechService.Say(Loc.Get("lang_reloaded"), false);
         }
 
         /// <summary>A translation file the mod loads: &lt;code&gt;.mod.txt or &lt;code&gt;.game.txt (not the templates).</summary>
@@ -870,6 +899,9 @@ namespace HometownStoreAccess
         {
             IList<Locale> locales = Locales;
             if (locales != null && locales.Any(l => string.Equals(l.Identifier.Code, wanted, StringComparison.OrdinalIgnoreCase))) return wanted;
+            // ("zh" typed into the settings file for the game's "zh-HK".)
+            Locale region = locales?.FirstOrDefault(l => l.Identifier.Code.StartsWith(wanted + "-", StringComparison.OrdinalIgnoreCase));
+            if (region != null) return region.Identifier.Code;
             if (!LanguageFiles.HasGameText(wanted.ToLowerInvariant())) return "en";
             string baseCode = LanguageFiles.BaseLocaleOf(wanted.ToLowerInvariant());
             // A base the game does not have (a typo in @base): English, as for a file without one. Otherwise

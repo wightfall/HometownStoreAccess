@@ -48,8 +48,10 @@ namespace HometownStoreAccess.Core
             need.EmptySlots = Math.Max(0, need.SlotLimit - filled);
             need.SoldOut = slots.Where(s => s.Locked && s.Amount <= 0 && !string.IsNullOrEmpty(s.Item)).Select(s => s.Item).Distinct().ToList();
             if (stock == null) return need;
-            // The goods a locked slot waits for first, then the rest the shelf can hold.
-            foreach (string item in need.SoldOut.Concat(canHold ?? new List<string>()).Distinct())
+            // The goods a locked slot waits for first, then the rest the shelf can hold: those only fit a slot that is
+            // not locked to other goods.
+            bool open = need.SlotLimit > slots.Count(s => s.Amount > 0 || s.Locked);
+            foreach (string item in need.SoldOut.Concat(open && canHold != null ? canHold : new List<string>()).Distinct())
             {
                 if (item != null && stock.TryGetValue(item, out int n) && n > 0) need.Have.Add(new KeyValuePair<string, int>(item, n));
             }

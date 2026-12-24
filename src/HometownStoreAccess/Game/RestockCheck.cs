@@ -46,7 +46,7 @@ namespace HometownStoreAccess.Game
             foreach (Inventory inv in new[] { rm.storage, rm.delivery })
             {
                 if (inv == null) continue;
-                foreach (KeyValuePair<Item, int> kv in inv.SummaryItemDictionary())
+                foreach (KeyValuePair<Item, int> kv in GameText.Summary(inv))
                 {
                     if (kv.Key == null || kv.Value <= 0) continue;
                     items[kv.Key.name] = kv.Key;

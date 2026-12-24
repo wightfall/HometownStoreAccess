@@ -48,7 +48,10 @@ namespace HometownStoreAccess.UI
         // is given a second to fill before "nothing here" is said.
         private float _announceAskedAt;
         private string _lastAnnouncedGroup;
-        private float _enterGuardUntil;
+        // How much longer an extra Enter or Space is ignored. A long frame (the game saves as a day ends) counts for
+        // little of it: a key pressed during it is only seen after it.
+        private float _enterGuard;
+        private const float EnterGuardTime = 0.4f, EnterGuardFrame = 0.05f;
         // Whether the current list has heading items (see ScreenContext.HeadingItems).
         private bool _hasHeadings;
 
@@ -120,7 +123,7 @@ namespace HometownStoreAccess.UI
             _later = null;
             _lastAnnouncedGroup = null;
             _announceFocusAfterRebuild = false;
-            _enterGuardUntil = 0f;
+            _enterGuard = 0f;
             _gentle.Close();
             _gentleUntil = null;
             _hasHeadings = false;
@@ -129,6 +132,7 @@ namespace HometownStoreAccess.UI
         public void Update()
         {
             long t0 = Diagnostics.Perf.Start();
+            if (_enterGuard > 0f) _enterGuard -= Mathf.Min(Time.unscaledDeltaTime, EnterGuardFrame);
             ScreenContext active = SelectActive();
             Diagnostics.Perf.Stop("contexts.select", t0);
             if (active != Current)
@@ -162,7 +166,10 @@ namespace HometownStoreAccess.UI
 
             if (TextEntry.Active) return;
             bool enter = ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter);
-            if (enter && (Time.unscaledTime < _enterGuardUntil || TextEntry.FinishedRecently)) return;
+            bool guarded = _enterGuard > 0f;
+            if (enter && (guarded || TextEntry.FinishedRecently)) return;
+            // Space goes on in a conversation too: one press too many is not for the screen below either.
+            if (guarded && !Current.ReservesSpace && ModInput.Down(KeyCode.Space)) return;
             if (enter && ModInput.NoFallback)
             {
                 // A controller hold of X: only the focused item's third action, never a screen's own Enter
@@ -271,7 +278,7 @@ namespace HometownStoreAccess.UI
             if (Current != null)
             {
                 if (_cursor.FocusedKey != null) _rememberedFocus[Current.Id] = _cursor.FocusedKey;
-                if (Current.GuardsEnterOnExit) _enterGuardUntil = Time.unscaledTime + 0.4f;
+                if (Current.GuardsEnterOnExit) _enterGuard = EnterGuardTime;
                 SafeExit(Current);
                 bool stillOpen;
                 try { stillOpen = Current.IsActive(); } catch { stillOpen = false; }
@@ -349,6 +356,7 @@ namespace HometownStoreAccess.UI
             bool changed = _cursor.Reset(_keys, preferFirst);
             if (changed && before != null && !_keys.Contains(before))
             {
+                if (Current.SaysLostFocus) AskFocusAnnouncement();
                 string preferred = null;
                 try { preferred = Current.PreferredFocusKey(); } catch (Exception e) { Log.Debug("PreferredFocusKey " + Current.Id + " threw " + e.Message); }
                 int at = preferred != null ? _keys.IndexOf(preferred) : -1;
@@ -574,7 +582,13 @@ namespace HometownStoreAccess.UI
             if (f != null)
             {
                 try { handled = f.Adjust(direction, large); }
-                catch (Exception e) { Log.Error("Adjust failed: " + e); handled = true; }
+                catch (Exception e)
+                {
+                    // Never silence after a key press.
+                    Log.Error("Adjust failed: " + e);
+                    SpeechService.Say(Loc.Get("not_available_now"), true);
+                    handled = true;
+                }
             }
             if (handled)
             {

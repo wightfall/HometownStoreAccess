@@ -18,6 +18,21 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ALetterFindsThaiNamesWithAToneMarkRightAfterIt()
+        {
+            // น้ำดื่ม (drinking water): in the rules of the language, น with its tone mark is not น.
+            var labels = Keys("ขนม", "น้ำดื่ม", "นม", "Zebra");
+            var c = new NavCursor();
+            c.Reset(labels);
+            Assert.True(c.FindNextByPrefix("น", labels, labels));
+            Assert.Equal(1, c.Index);
+            Assert.True(c.FindNextByPrefix("น", labels, labels));
+            Assert.Equal(2, c.Index);
+            Assert.True(c.FindNextByPrefix("z", labels, labels));
+            Assert.Equal(3, c.Index);
+        }
+
+        [Fact]
         public void Reset_FollowsFocusedKeyWhenListIsRebuilt()
         {
             var c = new NavCursor();

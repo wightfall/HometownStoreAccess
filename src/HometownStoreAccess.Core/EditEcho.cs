@@ -15,7 +15,8 @@ namespace HometownStoreAccess.Core
             {
                 return Loc.Get("edit_deleted", SpeakChar(before[before.Length - 1]));
             }
-            string t = TextCleaner.Clean(after);
+            // (What was typed or pasted, even when it reads like one of the game's captions.)
+            string t = TextCleaner.CleanOwn(after);
             return t.Length == 0 ? Loc.Get("state_empty") : t;
         }
 

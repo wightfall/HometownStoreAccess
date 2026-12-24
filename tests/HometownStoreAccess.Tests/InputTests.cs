@@ -177,6 +177,18 @@ namespace HometownStoreAccess.Tests
             Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 0.5));
         }
 
+        [Theory]
+        [InlineData(0.8f, 0.6f, false, false, false, true)]
+        [InlineData(-0.8f, 0.6f, false, false, true, false)]
+        [InlineData(0.6f, 0.8f, true, false, false, false)]
+        [InlineData(0.6f, -0.8f, false, true, false, false)]
+        [InlineData(0.7f, 0.7f, true, false, false, false)]
+        public void ASlantedLeftStickIsOneDirection(float x, float y, bool up, bool down, bool left, bool right)
+        {
+            var s = new PadState { LeftX = x, LeftY = y };
+            Assert.Equal(new[] { up, down, left, right }, new[] { s.StickUp, s.StickDown, s.StickLeft, s.StickRight });
+        }
+
         [Fact]
         public void StickActsLikeDpad()
         {

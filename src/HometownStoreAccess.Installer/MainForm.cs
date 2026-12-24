@@ -323,6 +323,7 @@ namespace HometownStoreAccess.Installer
                         }
                         UseWaitCursor = true;
                         InstallResult r = ModInstaller.Install(GameFolder, zip);
+                        if (IsElevated()) FolderRights.OpenWhatTheGameWrites(GameFolder);
                         UseWaitCursor = false;
                         if (r.Success && _setGameLanguage.Checked) WriteLanguageChoice(GameFolder, Loc.Language);
                         _busy = false;
@@ -350,7 +351,7 @@ namespace HometownStoreAccess.Installer
             _install.Focus();
         }
 
-        private static bool IsElevated()
+        internal static bool IsElevated()
         {
             using (var id = System.Security.Principal.WindowsIdentity.GetCurrent())
             {
@@ -402,6 +403,12 @@ namespace HometownStoreAccess.Installer
             }
         }
 
+        /// <summary>The answer about updates waits while an install or uninstall runs, or its message is open.</summary>
+        private async Task NotBusy()
+        {
+            while (_busy && !IsDisposed) await Task.Delay(200);
+        }
+
         /// <summary>Makes the game and the mod start in the installer's language.</summary>
         public static void WriteLanguageChoice(string gameDir, string language)
         {
@@ -412,8 +419,8 @@ namespace HometownStoreAccess.Installer
         }
 
         /// <summary>
-        /// Starts the game through Steam when the folder is in a Steam library. Otherwise the exe is started
-        /// through Explorer, so the game does not inherit the installer's administrator rights.
+        /// Starts the game through Steam when the folder is in a Steam library, otherwise the exe itself. Either goes
+        /// through Explorer when needed, so the game does not inherit the installer's administrator rights.
         /// </summary>
         public static void LaunchGame(string gameDir)
         {
@@ -422,7 +429,11 @@ namespace HometownStoreAccess.Installer
             {
                 if (appId != null)
                 {
-                    Process.Start(new ProcessStartInfo("steam://rungameid/" + appId) { UseShellExecute = true });
+                    string address = "steam://rungameid/" + appId;
+                    // With administrator rights, Steam (when it is not running yet) and the game would get them too, and a
+                    // screen reader without them could not read either: Explorer starts it without.
+                    if (IsElevated()) Process.Start(new ProcessStartInfo("explorer.exe", "\"" + address + "\"") { UseShellExecute = true });
+                    else Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
                     return;
                 }
             }
@@ -510,10 +521,12 @@ namespace HometownStoreAccess.Installer
                 }
                 catch (Exception e)
                 {
+                    await NotBusy();
                     if ((manual || _updateResultWanted) && !IsDisposed && IsHandleCreated) MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                if (IsDisposed || !IsHandleCreated || _busy) return;
+                await NotBusy();
+                if (IsDisposed || !IsHandleCreated) return;
                 string current = HaveVersion();
                 if (latest == null || !UpdateInfo.ShouldOffer(latest.Version, _installedVersion, _payloadVersion))
                 {
@@ -635,6 +648,8 @@ namespace HometownStoreAccess.Installer
                 ScrollBars = ScrollBars.Vertical,
                 TabIndex = 2,
                 AccessibleName = Loc.Get("inst_whats_new"),
+                // (It gets the focus: some screen readers read only that, not the question above it.)
+                AccessibleDescription = questionText,
                 Text = string.Join(Environment.NewLine, UpdateInfo.NoteLines(latest.Notes).DefaultIfEmpty(Loc.Get("inst_no_notes"))),
             };
             var yes = new Button

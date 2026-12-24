@@ -80,6 +80,7 @@ namespace HometownStoreAccess.Installer
                             return 4;
                         }
                         r = ModInstaller.Install(folder, zip);
+                        if (MainForm.IsElevated()) FolderRights.OpenWhatTheGameWrites(folder);
                     }
                 }
                 else

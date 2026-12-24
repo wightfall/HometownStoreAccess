@@ -23,6 +23,18 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ASlotLockedToOtherGoodsIsNoRoomForTheRest()
+        {
+            var slots = new List<ShelfSlot> { new ShelfSlot("Candy", 22), new ShelfSlot("Noodles", 0, locked: true) };
+            var canHold = new List<string> { "Candy", "Bread", "Noodles" };
+            ShelfNeed need = Restock.Check(2, slots, canHold, new Dictionary<string, int> { ["Bread"] = 10 });
+            Assert.True(need.HasRoom);
+            Assert.Empty(need.Have);
+            need = Restock.Check(2, slots, canHold, new Dictionary<string, int> { ["Bread"] = 10, ["Noodles"] = 5 });
+            Assert.Equal(new[] { "Noodles" }, need.Have.Select(kv => kv.Key).ToArray());
+        }
+
+        [Fact]
         public void AFullShelfHasNoRoom()
         {
             var slots = new List<ShelfSlot> { new ShelfSlot("Candy", 1), new ShelfSlot("Bread", 3) };

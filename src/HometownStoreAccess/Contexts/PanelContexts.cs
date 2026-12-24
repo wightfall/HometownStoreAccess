@@ -16,6 +16,8 @@ namespace HometownStoreAccess.Contexts
         public override string Id => "summary";
         public override int Priority => 70;
         public override bool ResetFocusOnEnter => true;
+        // (The toolbar may be right under it, on the button that is "Open shop" in the morning.)
+        public override bool GuardsEnterOnExit => true;
 
         private static SummaryPanel Panel => SceneCache.Get<SummaryPanel>();
 
@@ -539,7 +541,7 @@ namespace HometownStoreAccess.Contexts
             Dictionary<Item, int> storage = rm.AllResourceInStorage();
             Dictionary<Item, int> shelves = rm.AllResourceOnSelf();
             // Since game 0.7.12 the list also counts the goods the delivery truck holds.
-            Dictionary<Item, int> delivery = rm.delivery != null ? rm.delivery.SummaryItemDictionary() : new Dictionary<Item, int>();
+            Dictionary<Item, int> delivery = rm.delivery != null ? GameText.Summary(rm.delivery) : new Dictionary<Item, int>();
             int Amount(Dictionary<Item, int> d, Item i) => d.TryGetValue(i, out int n) ? n : 0;
             var all = storage.Keys.Union(shelves.Keys).Union(delivery.Keys)
                 .Where(i => i != null && Amount(storage, i) + Amount(shelves, i) + Amount(delivery, i) > 0)

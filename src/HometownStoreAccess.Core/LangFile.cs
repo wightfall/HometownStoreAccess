@@ -17,6 +17,9 @@ namespace HometownStoreAccess.Core
         public readonly Dictionary<string, string> Settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<string> Errors = new List<string>();
 
+        /// <summary>The file could not be read (to its end): another program has it open, say.</summary>
+        public bool ReadFailed { get; private set; }
+
         public string Name => Settings.TryGetValue("name", out string n) ? n : null;
 
         /// <summary>The game language whose text is shown underneath a game text translation (default English).</summary>
@@ -137,6 +140,7 @@ namespace HometownStoreAccess.Core
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 f.Errors.Add(e.Message);
+                f.ReadFailed = true;
             }
             return f;
         }

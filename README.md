@@ -59,7 +59,9 @@ folder, and Alt+S/G/R for the check boxes).
 The installer works offline, as the mod is built in. It installs BepInEx only when it is missing,
 puts back single BepInEx files that are gone, and never touches other BepInEx mods. It needs no
 administrator rights, as Steam lets every user write to its library. If a folder is protected anyway,
-it offers to try again as administrator.
+it offers to try again as administrator, and then lets the game write its settings, its log, and the
+mod's translations there: without that, the mod loader stops as the game starts and there is no speech.
+**Reinstall** also repairs settings files marked read-only, which have the same effect.
 
 **Updates:** when the installer starts, it asks GitHub whether there is a version newer than both the
 installed mod and this installer. If there is, it
@@ -216,7 +218,7 @@ Hold Ctrl while a list is open.
 | P | Pause or resume while the shop is open |
 | 1, 2, 3 | Normal, double, fast game speed |
 | N | Next phase: open the shop, go to the map, or end the day |
-| B | Build mode; B again closes it |
+| B | Build mode; B again closes it (not while the map is up) |
 | K | Customers in the shop and what they are doing |
 | J | Current goal or tutorial step |
 | G | Everything in storage |
@@ -304,12 +306,19 @@ once).
 | Shift+Enter | Sell one |
 | Ctrl+I | Details: size, value, upkeep, what it holds, and its category (the colour of its card in the game) |
 | Left, Right (while placing) | Move it. You hear whether it fits and what blocks it. |
-| Enter, Escape (while placing) | Place it, or cancel |
+| Enter, Escape (while placing) | Place it, or cancel. On a controller, Start cancels too, as B does. |
 | Tab | Switch between the blueprint list and the floor |
 | Enter (on the floor) | Lift a building to move it |
 | Delete, Backspace (on the floor) | Put a building back into your blueprints |
 | M (Ctrl+M in the list) | Toggle move mode |
 | B (Ctrl+B in the list) | Close build mode (the Close item in the tools section does the same) |
+
+The mouse works as well: once you move it, the building follows it and a click places it; the arrow
+keys take over again when you press one.
+
+A save can hold two buildings on the same spot, or one outside the shop. The game would lose one of
+them, with its goods. The mod moves it to the nearest free place as the save loads. When there is no
+room, it goes back into your blueprints and its goods into the storage, and you hear which one.
 
 When no blueprint is left, also right after you place or sell the last one, the list has the game's
 own warning where the blueprints were ("You don't have any buildings available").
@@ -488,7 +497,7 @@ leave it as it is.
 | Y | Details; hold to read the whole screen (Ctrl+Shift+R) |
 | B | Back |
 | LB, RB | Heading of the previous, next section; hold for the first, last item (Home, End) |
-| Start | Pause menu; hold for the mod settings (F5) |
+| Start | Pause menu, or cancel while placing a building; hold for the mod settings (F5) |
 | Back | Help for this screen (F1); hold for the key list (Shift+F1) |
 | Left trigger | Repeat; in a conversation, hold to hear the line again (Backslash) |
 | Right trigger | Status (day and time); hold for the current goal or tutorial step (J) |

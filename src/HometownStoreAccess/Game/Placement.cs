@@ -19,26 +19,46 @@ namespace HometownStoreAccess.Game
         /// <summary>The cell a placed building was lifted from: the cursor goes back there when moving it is cancelled.</summary>
         public static ScanSpot? LiftedFrom;
 
-        private static Vector3 _lastMouse;
+        // Where the pointer was when the keyboard took over.
+        private static Vector3 _mouseThen;
 
         /// <summary>True when the keyboard, not the mouse, positions the ghost building.</summary>
         public static bool KeyboardControl { get; private set; } = true;
 
         public static BuildingObject Temp => BuildingSystem.Instance != null ? BuildingSystem.Instance.currentTempBuilding : null;
-        public static bool Active => Temp != null;
+
+        /// <summary>A building is in hand. (Outside build mode the game may still keep one there that did not fit as a save loaded.)</summary>
+        public static bool Active => Temp != null && GameControl.Instance != null && GameControl.Instance.CurrentGameplayMode != GameplayMode.Default;
 
         public static void TakeKeyboardControl()
         {
             KeyboardControl = true;
-            _lastMouse = KeyboardState.PointerPosition;
+            _mouseThen = KeyboardState.PointerPosition;
         }
 
-        /// <summary>Called every frame: a real mouse movement gives control back to the mouse.</summary>
+        public static void GiveToMouse() => KeyboardControl = false;
+
+        /// <summary>
+        /// Called every frame: a real mouse movement, however slow, gives control back to the mouse (more than
+        /// 20 pixels from where it was at the last key, so that a bump of the table does not).
+        /// </summary>
         public static void Update()
         {
-            Vector3 m = KeyboardState.PointerPosition;
-            if (KeyboardControl && (m - _lastMouse).sqrMagnitude > 400f) KeyboardControl = false;
-            _lastMouse = m;
+            if (KeyboardControl && (KeyboardState.PointerPosition - _mouseThen).sqrMagnitude > 400f) KeyboardControl = false;
+        }
+
+        /// <summary>
+        /// Before the game handles the building in hand. While the keyboard has it, the game must reckon with the
+        /// cursor's cells, not the pointer's: a click (a touchpad tap, a screen reader's click key) would place the
+        /// building in the cells under the pointer while it is drawn, and saved, at the cursor. Returns false when
+        /// the game must leave this frame out: such a click does nothing.
+        /// </summary>
+        internal static bool BeforeGame(ref Vector2 mousePosition2D)
+        {
+            if (!Active || !KeyboardControl || BuildingSystem.Instance.AreaTilemap == null) return true;
+            if ((GameInput.ClickDown || GameInput.ClickUp) && !GameInput.CancelUp && !GameInput.RightClickDown) return false;
+            mousePosition2D = FloorCursor.WorldPosition;
+            return true;
         }
 
         /// <summary>Positions a freshly created ghost at the nearest spot where it fits, and announces it.</summary>
@@ -145,6 +165,32 @@ namespace HometownStoreAccess.Game
             AudioCues.PlayUnlessGame(Cue.PlaceOk, mark, FloorNav.Pan(FloorCursor.Row, FloorCursor.X));
             SpeechService.Say(Loc.Get("placed", name), true);
             PlacedAt = Time.unscaledTime;
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(GameControl), "HandleBuildMode")]
+    internal static class BuildModePatch
+    {
+        private static bool Prefix(ref Vector2 mousePosition2D) => Placement.BeforeGame(ref mousePosition2D);
+    }
+
+    [HarmonyPatch(typeof(GameControl), "HandleMoveMode")]
+    internal static class MoveModePatch
+    {
+        private static bool Prefix(GameControl __instance, ref Vector2 mousePosition2D)
+        {
+            if (Placement.Active) return Placement.BeforeGame(ref mousePosition2D);
+            // With nothing in hand the game lifts the building clicked last, in the frame of the click. With the mouse
+            // that is always a new click (the one on "Move" forgets the building before it); with the keyboard an old
+            // one is still remembered, and would be lifted by itself, again and again.
+            BuildingObject clicked = __instance._hitBuildingObject;
+            if (!GameInput.ClickDown)
+            {
+                if (clicked != null) clicked.OnDeselected();
+                __instance._hitBuildingObject = null;
+            }
+            else if (clicked != null) Placement.GiveToMouse();
             return true;
         }
     }

@@ -9,7 +9,9 @@ namespace HometownStoreAccess.Game
     /// <summary>
     /// Up to version 1.5.8 the mod could place a building beside its cells (see <see cref="Placement"/>), and it was
     /// saved there. As such a save loads, the game takes the cells at that point, and when another building has one of
-    /// them, it leaves the building out, with all that is in it. Here it gets the nearest free cells first.
+    /// them, it leaves the building out, with all that is in it. Up to 1.5.9 a click of the mouse while the keyboard
+    /// placed a building could also save it on cells that were taken, or not for it. Here such a building gets the
+    /// nearest free cells first; without any, it goes back into the blueprints and its goods into the storage.
     /// </summary>
     [HarmonyLib.HarmonyPatch(typeof(BuildingSystem), nameof(BuildingSystem.LoadData))]
     internal static class MisplacedBuildings
@@ -26,8 +28,38 @@ namespace HometownStoreAccess.Game
             }
         }
 
+        private static readonly List<BuildingObjectData> NoRoom = new List<BuildingObjectData>();
+
+        private static void Postfix(BuildingSystem __instance)
+        {
+            foreach (BuildingObjectData b in NoRoom)
+            {
+                try { PutAway(__instance, b); }
+                catch (Exception e) { Log.Error("Putting " + b.ID.name + " into the blueprints failed: " + e); }
+            }
+            NoRoom.Clear();
+        }
+
+        /// <summary>As the game picks a building up: made once more with its goods, then taken away again.</summary>
+        private static void PutAway(BuildingSystem bs, BuildingObjectData b)
+        {
+            BuildingObject held = bs.currentTempBuilding;
+            bs.InstantiateBuilding(b.ID, b.Position);
+            BuildingObject made = bs.currentTempBuilding;
+            bs.currentTempBuilding = held;
+            if (made is ShelfObject shelf) shelf.ShelfInventory.ConvertTo(b.ShelfInventory);
+            if (made is ManufactureObject machine)
+            {
+                machine.InputInventory.ConvertTo(b.ShelfInventory);
+                machine.OutputInventory.ConvertTo(b.OutputInventory);
+            }
+            bs.PickupBuilding(made, force: true);
+            Speech.SpeechService.Say(Loc.Get("no_room_for", GameText.Name(b.ID)), false, MsgCategory.Notices);
+        }
+
         private static void Repair(BuildingSystem bs, List<BuildingObjectData> buildings)
         {
+            NoRoom.Clear();
             if (buildings == null || bs.AreaTilemap == null) return;
             var taken = new HashSet<Vector3Int>();
             var astray = new List<BuildingObjectData>();
@@ -36,7 +68,7 @@ namespace HometownStoreAccess.Game
                 if (b == null || b.ID == null) continue;
                 Vector3Int cell = CellOf(bs, b);
                 Vector3 off = b.Position - PositionAt(bs, cell, b.ID.sizeX);
-                if (Mathf.Abs(off.x) > 0.01f || Mathf.Abs(off.y) > 0.01f) astray.Add(b);
+                if (Mathf.Abs(off.x) > 0.01f || Mathf.Abs(off.y) > 0.01f || !Free(bs, taken, cell, b)) astray.Add(b);
                 else Take(taken, cell, b.ID.sizeX);
             }
             if (astray.Count == 0) return;
@@ -44,7 +76,7 @@ namespace HometownStoreAccess.Game
             foreach (BuildingObjectData b in astray)
             {
                 Vector3Int cell = CellOf(bs, b);
-                TileBase floor = BuildingSystem.tileBases[bs.TileTypeBuilding(b.ID)];
+                TileBase floor = FloorFor(bs, b);
                 // Its own row first, then the others, the nearest one first.
                 int? x = null;
                 int rows = bounds.size.y + Mathf.Abs(cell.y - bounds.yMin);
@@ -60,7 +92,9 @@ namespace HometownStoreAccess.Game
                 }
                 if (x == null)
                 {
-                    Log.Warn("No room for the misplaced building " + b.ID.name + " (it was saved at " + b.Position + ").");
+                    Log.Warn("No room for the misplaced building " + b.ID.name + " (it was saved at " + b.Position + "): back into the blueprints.");
+                    buildings.Remove(b);
+                    NoRoom.Add(b);
                     continue;
                 }
                 Vector3 now = PositionAt(bs, cell, b.ID.sizeX);
@@ -68,6 +102,20 @@ namespace HometownStoreAccess.Game
                 b.Position = now;
                 Take(taken, cell, b.ID.sizeX);
             }
+        }
+
+        private static TileBase FloorFor(BuildingSystem bs, BuildingObjectData b) => BuildingSystem.tileBases[bs.TileTypeBuilding(b.ID)];
+
+        /// <summary>Every cell is the right floor for the building, and no building before it in the save has it.</summary>
+        private static bool Free(BuildingSystem bs, HashSet<Vector3Int> taken, Vector3Int cell, BuildingObjectData b)
+        {
+            TileBase floor = FloorFor(bs, b);
+            for (int i = 0; i < b.ID.sizeX; i++)
+            {
+                var c = new Vector3Int(cell.x + i, cell.y, 0);
+                if (taken.Contains(c) || bs.AreaTilemap.GetTile(c) != floor) return false;
+            }
+            return true;
         }
 
         // (Both as the game reckons in LoadData and FollowBuilding.)

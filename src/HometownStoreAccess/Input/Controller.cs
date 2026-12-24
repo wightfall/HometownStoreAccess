@@ -336,6 +336,9 @@ namespace HometownStoreAccess.Input
                 case PadAction.Pause:
                     if (UI.TextEntry.Active) break;
                     if (Contexts.Overlay.IsOpen) Contexts.Overlay.Close();
+                    // A building in hand is in neither the shop nor the blueprints: saved now, it would be lost with
+                    // its goods. (The game opens this menu only outside build mode.) It goes back first, as with B.
+                    else if (Placement.Active) GameActions.Back();
                     // (The main menu has a question of its own, about a save from another version.)
                     else if (!GameActions.PopupOpen && !MainMenuAsks() && !(UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfCongratulationActive()) && GlobeOption.Instance != null)
                         GlobeOption.Instance.ToggleOptionPanel();
