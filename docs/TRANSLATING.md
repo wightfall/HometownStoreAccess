@@ -79,7 +79,8 @@ reloaded." You do not need to restart the game.
 
 The mod ships with English, Thai, Japanese, Indonesian and Traditional Chinese. A file named after
 one of these codes (`th.mod.txt`, `ja.game.txt`, ...) replaces just the entries it contains. That
-way you can fix a single message without touching the rest.
+way you can fix a single message without touching the rest. Chinese is `zh.mod.txt` and
+`zh.game.txt`; `zh-HK` in the name means the same.
 
 The game's demo leaves most of its Japanese, Indonesian and Chinese text untranslated, so the mod
 also ships game text translations for them in the mod's `translations` folder (next to `lang`):

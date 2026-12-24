@@ -214,7 +214,12 @@ namespace HometownStoreAccess.Tests
             w.Failed("x", 2);
             // Quiet for longer than GapSeconds resets the streak.
             Assert.False(w.Due(2 + FailureWatch.GapSeconds + 0.1));
-            for (int i = 0; i < 400; i++) Assert.True(w.Failed("k" + i, i * 2));
+            // Many different failures push the oldest out: it is logged again before its minute is over.
+            w = new FailureWatch();
+            Assert.True(w.Failed("x", 0));
+            Assert.False(w.Failed("x", 0));
+            for (int i = 0; i < 200; i++) Assert.True(w.Failed("k" + i, 0));
+            Assert.True(w.Failed("x", 0));
         }
     }
 

@@ -202,6 +202,8 @@ namespace HometownStoreAccess.Installer
             }
 
             foreach (string file in LoaderFiles(gameDir)) ClearReadOnly(file);
+            // (The loader makes this folder at its first start, and loads no mod when Windows does not let it.)
+            Directory.CreateDirectory(Path.Combine(gameDir, "BepInEx", "patchers"));
 
             result.InstalledBepInEx = writeBepInEx;
             bool bepinexByInstaller = writeBepInEx ? before.State == InstallState.NotInstalled || before.BepInExInstalledByMod : before.BepInExInstalledByMod;

@@ -289,11 +289,14 @@ namespace HometownStoreAccess.Speech
         }
 
         /// <summary>Queues text to be spoken at the end of this frame.</summary>
-        public static void Say(string text, bool interrupt = true, MsgCategory category = MsgCategory.All)
+        public static void Say(string text, bool interrupt = true, MsgCategory category = MsgCategory.All) => SayCleaned(TextCleaner.Clean(text), interrupt, category);
+
+        /// <summary>As <see cref="Say"/>, for what the player wrote: never taken for one of the game's captions.</summary>
+        public static void SayOwn(string text, bool interrupt = true) => SayCleaned(TextCleaner.CleanOwn(text), interrupt, MsgCategory.All);
+
+        private static void SayCleaned(string clean, bool interrupt, MsgCategory category)
         {
-            if (string.IsNullOrEmpty(text)) return;
-            string clean = TextCleaner.Clean(text);
-            if (clean.Length == 0) return;
+            if (string.IsNullOrEmpty(clean)) return;
             Buffer.AddCleaned(clean, interrupt);
             float now = UnityEngine.Time.unscaledTime;
             bool isImmediateDuplicate = clean == _lastLogged && now - _lastLoggedAt < 1.0f;

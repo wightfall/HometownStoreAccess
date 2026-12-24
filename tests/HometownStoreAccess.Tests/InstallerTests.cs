@@ -498,6 +498,9 @@ namespace HometownStoreAccess.Tests
             {
                 string game = FakeGame.Create(temp.Path);
                 ModInstaller.Install(game, ReleaseZip("1.5.9"));
+                // The loader stops without this folder when it cannot make it itself; it is not another mod.
+                Assert.True(Directory.Exists(Path.Combine(game, "BepInEx", "patchers")));
+                Assert.False(ModInstaller.GetStatus(game).OtherPluginsPresent);
                 foreach (string file in ModInstaller.LoaderFiles(game))
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(file));

@@ -373,7 +373,9 @@ namespace HometownStoreAccess.Installer
             if (install && _launchAfter.Checked) args.Add("/launch");
             if (install && _setGameLanguage.Checked) args.Add("/gamelang");
             if (!install && _removeBepInEx.Checked) args.Add("/removebepinex");
-            args.Add(Quote(GameFolder));
+            string folder = GameFolder;
+            bool removeBepInEx = _removeBepInEx.Checked;
+            args.Add(Quote(folder));
             try
             {
                 Process p = Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args)) { UseShellExecute = true, Verb = "runas" });
@@ -383,7 +385,17 @@ namespace HometownStoreAccess.Installer
                 {
                     try
                     {
-                        if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() => RefreshStatus(preserveRemoveCheck: false)));
+                        // (1: a file was locked, so Uninstall has to be pressed again.)
+                        bool unfinished = !install && p.ExitCode == 1;
+                        if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() =>
+                        {
+                            if (!install)
+                            {
+                                _unfinishedFolder = unfinished ? folder : null;
+                                _unfinishedRemoveBepInEx = removeBepInEx;
+                            }
+                            RefreshStatus(preserveRemoveCheck: false);
+                        }));
                     }
                     catch (ObjectDisposedException)
                     {
