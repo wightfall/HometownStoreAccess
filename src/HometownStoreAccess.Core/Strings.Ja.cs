@@ -822,6 +822,7 @@ namespace HometownStoreAccess.Core
             ["inst_check_updates"] = "更新を確認",
             ["inst_update_failed"] = "更新を確認できませんでした: {0}",
             ["inst_up_to_date"] = "最新バージョン {0} を使っています。",
+            ["inst_download_failed"] = "更新をダウンロードできませんでした: {0}",
             ["inst_downloading"] = "バージョン {0} をダウンロード中...",
             ["inst_update_title"] = "更新があります",
             ["inst_update_question"] = "Hometown Store Access のバージョン {0} が公開されています(現在 {1})。今すぐダウンロードしてインストールしますか?",

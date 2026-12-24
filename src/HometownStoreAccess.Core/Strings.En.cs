@@ -866,6 +866,7 @@ namespace HometownStoreAccess.Core
             ["inst_check_updates"] = "Check for updates",
             ["inst_update_failed"] = "Could not check for updates: {0}",
             ["inst_up_to_date"] = "You have the latest version, {0}.",
+            ["inst_download_failed"] = "Could not download the update: {0}",
             ["inst_downloading"] = "Downloading version {0}...",
             ["inst_update_title"] = "Update available",
             ["inst_update_question"] = "Version {0} of Hometown Store Access is available (you have {1}). Download and install it now?",

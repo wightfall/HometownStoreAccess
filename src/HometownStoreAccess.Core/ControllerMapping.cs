@@ -205,6 +205,17 @@ namespace HometownStoreAccess.Core
             _previous = state;
         }
 
+        /// <summary>
+        /// Another screen opened: a direction still held for the old one does not go on in it (it would cut the
+        /// new screen's title off and leave its first entry), and a held X does not act on it. True when a
+        /// direction was held.
+        /// </summary>
+        public bool ScreenChanged()
+        {
+            if ((_previous.Buttons & PadButtons.X) != 0) _xLongFired = true;
+            return _up.StopRepeating() | _down.StopRepeating() | _left.StopRepeating() | _right.StopRepeating();
+        }
+
         public List<PadAction> Update(PadState state, double now)
         {
             var actions = _actions;

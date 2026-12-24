@@ -799,6 +799,8 @@ namespace HometownStoreAccess
             if (!string.IsNullOrEmpty(wanted))
             {
                 int i = choices.FindIndex(c => string.Equals(c.code, wanted, StringComparison.OrdinalIgnoreCase));
+                // ("th-th", chosen when a file of that name was still a language of its own.)
+                if (i < 0) i = choices.FindIndex(c => LangFile.GameTextLanguage(c.code) == LangFile.GameTextLanguage(wanted));
                 if (i >= 0) return i;
             }
             Locale cur = Selected;
@@ -916,6 +918,9 @@ namespace HometownStoreAccess
             // ("zh" typed into the settings file for the game's "zh-HK".)
             Locale region = locales?.FirstOrDefault(l => l.Identifier.Code.StartsWith(wanted + "-", StringComparison.OrdinalIgnoreCase));
             if (region != null) return region.Identifier.Code;
+            // (And "th-TH" for its "th".)
+            string plain = LangFile.GameTextLanguage(wanted);
+            if (!string.Equals(plain, wanted.Replace('_', '-'), StringComparison.OrdinalIgnoreCase)) return TargetLocaleCode(plain);
             if (!LanguageFiles.HasGameText(wanted.ToLowerInvariant())) return "en";
             string baseCode = LanguageFiles.BaseLocaleOf(wanted.ToLowerInvariant());
             // A base the game does not have (a typo in @base): English, as for a file without one. Otherwise

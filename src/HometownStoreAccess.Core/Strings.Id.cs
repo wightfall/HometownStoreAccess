@@ -822,6 +822,7 @@ namespace HometownStoreAccess.Core
             ["inst_check_updates"] = "Periksa pembaruan",
             ["inst_update_failed"] = "Tidak bisa memeriksa pembaruan: {0}",
             ["inst_up_to_date"] = "Kamu memakai versi terbaru, {0}.",
+            ["inst_download_failed"] = "Tidak bisa mengunduh pembaruan: {0}",
             ["inst_downloading"] = "Mengunduh versi {0}...",
             ["inst_update_title"] = "Pembaruan tersedia",
             ["inst_update_question"] = "Versi {0} dari Hometown Store Access tersedia (kamu punya {1}). Unduh dan pasang sekarang?",

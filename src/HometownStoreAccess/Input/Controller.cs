@@ -123,6 +123,12 @@ namespace HometownStoreAccess.Input
             Loc.PadMode = false;
         }
 
+        /// <summary>What is held was meant for the screen before this one.</summary>
+        public static void ScreenChanged()
+        {
+            if (Mapping.ScreenChanged()) ModInput.DropDirections();
+        }
+
         public static void Update()
         {
             if (Plugin.Settings == null) return;

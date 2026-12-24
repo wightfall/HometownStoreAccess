@@ -822,6 +822,7 @@ namespace HometownStoreAccess.Core
             ["inst_check_updates"] = "ตรวจหาอัปเดต",
             ["inst_update_failed"] = "ตรวจหาอัปเดตไม่ได้: {0}",
             ["inst_up_to_date"] = "คุณใช้เวอร์ชันล่าสุดอยู่แล้ว {0}",
+            ["inst_download_failed"] = "ดาวน์โหลดอัปเดตไม่สำเร็จ: {0}",
             ["inst_downloading"] = "กำลังดาวน์โหลดเวอร์ชัน {0}...",
             ["inst_update_title"] = "มีอัปเดตใหม่",
             ["inst_update_question"] = "Hometown Store Access เวอร์ชัน {0} พร้อมแล้ว (คุณมีเวอร์ชัน {1}) ดาวน์โหลดและติดตั้งตอนนี้ไหม?",

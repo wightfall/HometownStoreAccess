@@ -52,6 +52,8 @@ namespace HometownStoreAccess.Installer
         // Check for updates was pressed while the check at start-up ran: that check tells its result.
         private bool _updateResultWanted;
         private bool _busy;
+        // The copy with administrator rights is at work.
+        private bool _copyAtWork;
 
         public MainForm(string detectedFolder)
         {
@@ -282,11 +284,23 @@ namespace HometownStoreAccess.Installer
 
         private void Browse()
         {
-            using (var dlg = new FolderBrowserDialog { Description = Loc.Get("inst_choose_folder"), ShowNewFolderButton = false })
+            if (_busy) return;
+            string chosen = null;
+            // (The answer about updates waits: an Enter meant for this window would start the download.)
+            _busy = true;
+            try
             {
-                if (Directory.Exists(GameFolder)) dlg.SelectedPath = GameFolder;
-                if (dlg.ShowDialog(this) == DialogResult.OK) _folder.Text = dlg.SelectedPath;
+                using (var dlg = new FolderBrowserDialog { Description = Loc.Get("inst_choose_folder"), ShowNewFolderButton = false })
+                {
+                    if (Directory.Exists(GameFolder)) dlg.SelectedPath = GameFolder;
+                    if (dlg.ShowDialog(this) == DialogResult.OK) chosen = dlg.SelectedPath;
+                }
             }
+            finally
+            {
+                _busy = false;
+            }
+            if (chosen != null) _folder.Text = chosen;
             _folder.Focus();
         }
 
@@ -346,9 +360,9 @@ namespace HometownStoreAccess.Installer
             }
             finally
             {
-                _busy = false;
+                _busy = _copyAtWork;
             }
-            _install.Focus();
+            if (!_busy) _install.Focus();
         }
 
         internal static bool IsElevated()
@@ -380,15 +394,19 @@ namespace HometownStoreAccess.Installer
             {
                 Process p = Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args)) { UseShellExecute = true, Verb = "runas" });
                 if (p == null) return;
-                p.EnableRaisingEvents = true;
+                _copyAtWork = true;
+                SetBusy(true);
+                _status.Focus();
                 p.Exited += (s, e) =>
                 {
                     try
                     {
                         // (1: a file was locked, so Uninstall has to be pressed again.)
-                        bool unfinished = !install && p.ExitCode == 1;
+                        bool unfinished = !install && ExitCodeOf(p) == 1;
                         if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() =>
                         {
+                            _copyAtWork = false;
+                            SetBusy(false);
                             if (!install)
                             {
                                 _unfinishedFolder = unfinished ? folder : null;
@@ -408,10 +426,30 @@ namespace HometownStoreAccess.Installer
                         p.Dispose();
                     }
                 };
+                // (Last: a copy that is done already raises it at once.)
+                p.EnableRaisingEvents = true;
             }
             catch (System.ComponentModel.Win32Exception)
             {
                 // The Windows permission prompt was cancelled.
+                if (_copyAtWork)
+                {
+                    _copyAtWork = false;
+                    SetBusy(false);
+                }
+            }
+        }
+
+        /// <summary>-1 when Windows does not tell.</summary>
+        private static int ExitCodeOf(Process p)
+        {
+            try
+            {
+                return p.ExitCode;
+            }
+            catch (Exception e) when (e is InvalidOperationException || e is System.ComponentModel.Win32Exception)
+            {
+                return -1;
             }
         }
 
@@ -493,9 +531,9 @@ namespace HometownStoreAccess.Installer
             }
             finally
             {
-                _busy = false;
+                _busy = _copyAtWork;
             }
-            _install.Focus();
+            if (!_busy) _install.Focus();
         }
 
         private void OpenGameFolder()
@@ -612,7 +650,7 @@ namespace HometownStoreAccess.Installer
                 SetBusy(false);
                 if (!IsDisposed && IsHandleCreated)
                 {
-                    MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(this, Loc.Get("inst_download_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }

@@ -305,6 +305,7 @@ namespace HometownStoreAccess.UI
                     _leftLists[Current.Id] = new LeftList { Keys = new List<string>(_keys), Groups = new List<string>(_groups), Index = _cursor.Index };
                 }
             }
+            Input.Controller.ScreenChanged();
             Current = next;
             _items.Clear();
             _keys.Clear();

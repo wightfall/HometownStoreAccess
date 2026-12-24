@@ -42,6 +42,14 @@ namespace HometownStoreAccess.Core
 
         public void Reset() => _wasDown = false;
 
+        /// <summary>Held now: no more repeats until it is let go and pressed again. False when it is not held.</summary>
+        public bool StopRepeating()
+        {
+            if (!_wasDown) return false;
+            _nextRepeat = double.PositiveInfinity;
+            return true;
+        }
+
         /// <summary>Takes the input as already held: nothing fires (no repeats either) until it is let go.</summary>
         public void HoldUntilReleased()
         {

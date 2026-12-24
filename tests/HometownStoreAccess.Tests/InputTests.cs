@@ -94,6 +94,21 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void WhatIsHeldDoesNotGoOnInAScreenThatOpens()
+        {
+            var m = new ControllerMapping();
+            Assert.False(m.ScreenChanged());
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown | PadButtons.X), 0));
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown | PadButtons.X), 0.45));
+            Assert.True(m.ScreenChanged());
+            for (double t = 0.6; t < 3; t += 0.1) Assert.Empty(m.Update(Buttons(PadButtons.DPadDown | PadButtons.X), t));
+            Assert.Empty(m.Update(Buttons(PadButtons.None), 3.1));
+            // Pressed again: it steps and repeats.
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 3.2));
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 3.7));
+        }
+
+        [Fact]
         public void AButtonHeldWhenTheControllerDroppedOutDoesNotFireOnReconnect()
         {
             var m = new ControllerMapping();
