@@ -168,7 +168,7 @@ namespace HometownStoreAccess.Contexts
                     ContentEmployeeGroup e = g;
                     // Keyed by the employee: the game builds the rows again shortly after the panel opens.
                     string id = e.employeeProfile != null && e.employeeProfile.employeeID != null ? e.employeeProfile.employeeID.name : e.GetInstanceID().ToString();
-                    items.Add(new TextItem(() => TextCleaner.Join(", ", UiUtil.Text(e.nameText), UiUtil.Text(e.statsText), Holding(e.employeeProfile)), "emp:" + id, () => UiUtil.Text(e.descriptionText)));
+                    items.Add(new TextItem(() => TextCleaner.Join(", ", UiUtil.Text(e.nameText), Holding(e.employeeProfile)), "emp:" + id, () => UiUtil.Text(e.descriptionText)));
                     Toggle working = e.workingToggle;
                     if (working != null && working.gameObject.activeInHierarchy)
                     {
@@ -208,10 +208,8 @@ namespace HometownStoreAccess.Contexts
 
         private static void BuildCustomers(List<NavItem> items, CustomerPanel p)
         {
-            foreach (Transform t in p.contentCustomerGroupParent)
+            foreach (ContentCustomerGroup g in Cards(p))
             {
-                var g = t.GetComponent<ContentCustomerGroup>();
-                if (g == null || g.customerProfile == null || !t.gameObject.activeInHierarchy) continue;
                 ContentCustomerGroup group = g;
                 CustomerProfile prof = g.customerProfile;
                 items.Add(new ActionItem(() => Describe(prof), () =>
@@ -225,6 +223,11 @@ namespace HometownStoreAccess.Contexts
                 });
             }
         }
+
+        /// <summary>The customers' cards in reading order (since game 0.8.2 they stand two to a row).</summary>
+        internal static IEnumerable<ContentCustomerGroup> Cards(CustomerPanel p) =>
+            p.contentCustomerGroupParent.GetComponentsInChildren<ContentCustomerGroup>(false)
+                .Where(g => g.customerProfile != null && g.customerProfile.customerID != null);
 
         /// <summary>"Looks: 4": the row shows one picture of the customer for each look they come in.</summary>
         private static string Looks(ContentCustomerGroup row)
@@ -675,7 +678,7 @@ namespace HometownStoreAccess.Contexts
     }
 
     /// <summary>
-    /// Lottery stand: scratch the hint card (done for you), pick a number, buy tickets, check the draw.
+    /// Lottery stand (game 0.8.2): pay once a day, pick one of nine numbered tickets, and the winning number is drawn.
     /// </summary>
     internal sealed class LotteryContext : ScreenContext
     {
@@ -683,207 +686,121 @@ namespace HometownStoreAccess.Contexts
         public override int Priority => 64;
         public override bool ResetFocusOnNewVisit => true;
 
-        private static LotteryPanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance.lotteryPanel : null;
+        private static LuckyDrawPanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance.luckyDrawPanel : null;
 
         public override bool IsActive() => Panel != null && Panel.gameObject.activeInHierarchy;
         public override string Title() => Loc.Get("ctx_lottery");
-        // The vendor's bubble shows only after a draw: its words are said when it is there.
+
+        /// <summary>After the day's draw: how it went, and the vendor's words, which the game shows only then.</summary>
         public override string Intro()
         {
-            LotteryPanel p = Panel;
-            return p != null && p.messageBubble != null && p.messageBubble.activeInHierarchy ? UiUtil.Text(p.vendorMessageText) : null;
+            LuckyDrawPanel p = Panel;
+            return p != null && Drawn(p) ? TextCleaner.Join(". ", UiUtil.Text(p.resultText), UiUtil.Text(p.messageText)) : null;
         }
 
-        private bool _resultShown;
-        private bool _checked;
+        private bool _drawing;
 
         public override void OnEnter()
         {
-            LotteryPanel p = Panel;
-            _resultShown = p != null && p.messageBubble != null && p.messageBubble.activeInHierarchy;
-            _checked = p != null && p.isChecked;
+            LuckyDrawPanel p = Panel;
+            _drawing = p != null && p.isDrawing;
         }
 
-        /// <summary>"Check the results" draws for ~2.3 s, then reveals the winning number and vendor message.</summary>
+        /// <summary>Picking a ticket turns the number wheels for about 2.4 s; then the result is shown.</summary>
         public override void Tick()
         {
-            LotteryPanel p = Panel;
-            if (p == null) return;
-            bool shown = p.messageBubble != null && p.messageBubble.activeInHierarchy;
-            if (p.isChecked && !_checked && !shown)
+            LuckyDrawPanel p = Panel;
+            if (p == null || p.isDrawing == _drawing) return;
+            _drawing = p.isDrawing;
+            if (_drawing)
             {
                 SpeechService.Say(Loc.Get("lottery_drawing"), true, MsgCategory.Events);
             }
-            _checked = p.isChecked;
-            if (shown && !_resultShown)
+            else if (p.hasPicked)
             {
-                // RebuildTicketList calls Destroy() on the old Pending rows in the same frame it activates
-                // messageBubble: wait for Unity to finish destroying them so tickets are not read twice.
-                ContextManager cm = AccessibilityRoot.Instance.Contexts;
-                cm.AfterGameUpdate(() =>
-                {
-                    LotteryPanel lp = Panel;
-                    if (lp == null || !lp.gameObject.activeInHierarchy) return;
-                    var parts = new List<string> { Loc.Get("lottery_winning", WinningNumber(lp)) };
-                    TMP_Text bubble = lp.messageBubble != null ? lp.messageBubble.GetComponentInChildren<TMP_Text>() : null;
-                    if (bubble != null) parts.Add(UiUtil.Text(bubble));
-                    // (The winning ticket first: it could stand after many that lost.)
-                    string won = lp.winningNumberValue.ToString("00");
-                    foreach (LotteryTicketRow row in CurrentTicketRows(lp).OrderBy(r => UiUtil.Text(r.numberText).Contains(won) ? 0 : 1))
-                    {
-                        parts.Add(TextCleaner.Join(", ", UiUtil.Text(row.numberText), UiUtil.Text(row.statusText)));
-                    }
-                    parts.Add(Loc.Get("lottery_money", UiUtil.Text(lp.currentMoney)));
-                    SpeechService.Say(TextCleaner.Join(". ", parts.ToArray()), true, MsgCategory.Events);
-                    cm.Refresh(false);
-                });
+                SpeechService.Say(TextCleaner.Join(". ",
+                    Loc.Get("lottery_winning", WinningNumber(p)),
+                    UiUtil.Text(p.resultText),
+                    Loc.Get("lottery_money", UiUtil.Text(p.currentMoneyText)),
+                    UiUtil.Text(p.messageText)), true, MsgCategory.Events);
             }
-            _resultShown = shown;
         }
 
-        private static List<LotteryTicketRow> CurrentTicketRows(LotteryPanel p)
-        {
-            var rows = new List<LotteryTicketRow>();
-            if (p == null || p.ticketListContent == null) return rows;
-            foreach (Transform t in p.ticketListContent)
-            {
-                var row = t.GetComponent<LotteryTicketRow>();
-                if (row != null && t.gameObject.activeInHierarchy) rows.Add(row);
-            }
-            int expected = p.boughtNumbers != null ? p.boughtNumbers.Count : rows.Count;
-            if (expected >= 0 && rows.Count > expected) rows.RemoveRange(0, rows.Count - expected);
-            return rows;
-        }
-
-        private static bool HasMatchingUnboughtNumber(LotteryPanel p)
-        {
-            if (p == null || p.boughtNumbers == null) return true;
-            int min = p.hintIsMoreThan ? (p.hintBound + 1) : 0;
-            int max = p.hintIsMoreThan ? 99 : (p.hintBound - 1);
-            for (int i = min; i <= max; i++)
-            {
-                if (!p.boughtNumbers.Contains(i)) return true;
-            }
-            return false;
-        }
+        /// <summary>The result is on screen (the prize is paid as the ticket is picked, before the wheels stop).</summary>
+        private static bool Drawn(LuckyDrawPanel p) => p.hasPicked && !p.isDrawing;
 
         public override void Build(List<NavItem> items)
         {
-            LotteryPanel p = Panel;
+            LuckyDrawPanel p = Panel;
             if (p == null) return;
-            string scratch = UiUtil.Text(p.scratchHeaderLabel);
-            if (!p.isScratchOff)
+            string booth = UiUtil.Text(p.ticketHeaderLabel);
+            // (Until the day's price is paid, the nine tickets are locked and show only question marks.)
+            for (int i = 0; p.hasPaid && i < p.tickets.Length; i++) items.Add(Ticket(p, i, booth));
+            items.Add(new ActionItem(() => UiUtil.Text(p.buyButtonLabel), () => Buy(p), "buy")
             {
-                items.Add(new ActionItem(() => Loc.Get("lottery_scratch"), () =>
-                {
-                    p.scratchArea.ForceReveal();
-                    p.OnScratchComplete();
-                    SpeechService.Say(UiUtil.Text(p.hintText), true);
-                }, "scratch") { Group = scratch });
-            }
-            else
-            {
-                // (The card's own key: the hint was said when it was scratched, not again as a new entry.)
-                items.Add(new TextItem(() => UiUtil.Text(p.hintText), "scratch") { Group = scratch });
-            }
-            if (p.buyPanel != null && p.buyPanel.activeInHierarchy)
-            {
-                string buy = UiUtil.Text(p.buyHeaderLabel);
-                items.Add(new ActionItem(() => Loc.Get("lottery_number"), () => SpeechService.Say(Hints.On ? Loc.Get("hint_slider") : UiUtil.Text(p.selectNumberText), true), "number")
-                {
-                    Group = buy,
-                    RoleFunc = () => Loc.Get("role_slider"),
-                    ValueFunc = () => UiUtil.Text(p.selectNumberText),
-                    DetailFunc = () => UiUtil.Text(p.selectHintLabel),
-                    OnAdjust = (dir, large) =>
-                    {
-                        StepNumber(p, dir * (large ? 10 : 1));
-                        return true;
-                    },
-                });
-                // The game's -10 and +10 buttons next to the number (Shift with Left and Right does the
-                // same; a controller has no Shift).
-                foreach (int step in new[] { -10, 10 })
-                {
-                    Button b = step < 0 ? p.minus10Button : p.plus10Button;
-                    if (b == null || !b.gameObject.activeInHierarchy) continue;
-                    int s = step;
-                    items.Add(new ActionItem(() => Loc.Get(s < 0 ? "step_minus_10" : "step_plus_10"), () => StepNumber(p, s), "number" + s)
-                    {
-                        Group = buy,
-                        TargetObject = b.gameObject,
-                        PartOfPrevious = true,
-                    });
-                }
-                if (p.diceButton != null && p.diceButton.gameObject.activeInHierarchy)
-                {
-                    items.Add(new ActionItem(() => Loc.Get("lottery_random"), () =>
-                    {
-                        if (!HasMatchingUnboughtNumber(p))
-                        {
-                            Audio.AudioCues.Play(Audio.Cue.Edge);
-                            SpeechService.Say(Loc.Get("lottery_dice_none"), true);
-                            return;
-                        }
-                        UiUtil.ClickThen(p.diceButton.gameObject, () => SpeechService.Say(UiUtil.Text(p.selectNumberText), true));
-                    }, "dice") { Group = buy, TargetObject = p.diceButton.gameObject });
-                }
-                if (p.buyButton != null && p.buyButton.gameObject.activeInHierarchy)
-                {
-                    items.Add(new ActionItem(() => UiUtil.Text(p.buyButtonLabel), () =>
-                    {
-                        string number = UiUtil.Text(p.selectNumberText);
-                        string moneyBefore = UiUtil.Text(p.currentMoney);
-                        // The ticket message says the money left.
-                        EventAnnouncer.QuietCash(a => a < 0);
-                        bool clicked = UiUtil.ClickThen(p.buyButton.gameObject, () =>
-                        {
-                            EventAnnouncer.ClearCashQuiet();
-                            // Not enough money or already bought: the game shows a notice, which is read instead.
-                            string moneyAfter = UiUtil.Text(p.currentMoney);
-                            if (moneyAfter != moneyBefore) SpeechService.Say(Loc.Get("lottery_bought", number, moneyAfter), true, MsgCategory.Shop);
-                        });
-                        if (!clicked) EventAnnouncer.ClearCashQuiet();
-                    }, "buy") { Group = buy, TargetObject = p.buyButton.gameObject, EnabledFunc = () => p.buyButton.interactable });
-                }
-                items.Add(new TextItem(() => Loc.Get("lottery_money", UiUtil.Text(p.currentMoney)), "money") { Group = buy });
-            }
-            if (p.checkPanel != null && p.checkPanel.activeInHierarchy)
-            {
-                string check = UiUtil.Text(p.checkHeaderLabel);
-                items.Add(new TextItem(() => Loc.Get("lottery_winning", WinningNumber(p)), "winning") { Group = check });
-                UiScan.AddControl(items, p.checkLotteryButton, check, () => UiUtil.Text(p.checkButtonLabel));
-                string history = UiUtil.Text(p.historyHeaderLabel);
-                int n = 0;
-                foreach (LotteryTicketRow row in CurrentTicketRows(p))
-                {
-                    LotteryTicketRow r = row;
-                    items.Add(new TextItem(() => TextCleaner.Join(", ", UiUtil.Text(r.numberText), UiUtil.Text(r.statusText)), "ticket" + n++) { Group = history });
-                }
-            }
-            if (p.messageBubble != null && p.messageBubble.activeInHierarchy)
-            {
-                UiScan.AddText(items, p.messageBubble.GetComponentInChildren<TMP_Text>());
-            }
+                Group = booth,
+                TargetObject = p.buyButton.gameObject,
+                EnabledFunc = () => p.buyButton.interactable,
+            });
+            items.Add(new TextItem(() => Loc.Get("lottery_money", UiUtil.Text(p.currentMoneyText)), "money") { Group = booth });
+
+            string draw = UiUtil.Text(p.drawHeaderLabel);
+            items.Add(new TextItem(() => Loc.Get("lottery_winning", WinningNumber(p)), "winning") { Group = draw });
+            items.Add(new TextItem(() => p.isDrawing ? Loc.Get("lottery_drawing")
+                : Drawn(p) ? UiUtil.Text(p.resultText)
+                : Loc.Get("lottery_prize", UiUtil.Text(p.resultText)), "result") { Group = draw });
+            if (p.messageBubble.activeInHierarchy) UiScan.AddText(items, p.messageText);
             Transform close = p.transform.Find("Close Button");
             if (close != null) UiScan.AddControl(items, close.GetComponent<Button>(), string.Empty, () => Loc.Get("label_close"));
         }
 
-        /// <summary>Changes the chosen number as the game's buttons do (00 to 99), with the edge sound at the ends.</summary>
-        private static void StepNumber(LotteryPanel p, int step)
+        private static NavItem Ticket(LuckyDrawPanel p, int index, string group)
         {
-            int before = p.currentSelectedNumber;
-            p.ChangeSelectedNumber(step);
-            if (p.currentSelectedNumber == before) Audio.AudioCues.Play(Audio.Cue.Edge);
-            SpeechService.Say(UiUtil.Text(p.selectNumberText), true);
+            LuckyDrawTicket t = p.tickets[index];
+            string key = "ticket" + index;
+            if (p.hasPicked) return new TextItem(() => TextCleaner.Join(", ", UiUtil.Text(t.numberText), Marks(p, index)), key) { Group = group };
+            return new ActionItem(() => UiUtil.Text(t.numberText), () =>
+            {
+                // The game pays the prize at once: said now, it would give the result away before the draw.
+                EventAnnouncer.QuietCash(a => a > 0);
+                UiUtil.Click(t.Button.gameObject);
+                EventAnnouncer.ClearCashQuiet();
+            }, key) { Group = group, TargetObject = t.Button.gameObject, EnabledFunc = () => t.Button.interactable };
         }
 
-        /// <summary>The winning number; "??" (the game's sign that today's draw has not happened) is said in words.</summary>
-        private static string WinningNumber(LotteryPanel p)
+        /// <summary>The frames the game draws round the ticket you picked and the one that won.</summary>
+        private static string Marks(LuckyDrawPanel p, int index) => TextCleaner.Join(", ",
+            index == p.pickedIndex ? Loc.Get("lottery_picked") : null,
+            Drawn(p) && index == p.winningIndex ? Loc.Get("lottery_winner") : null);
+
+        private static void Buy(LuckyDrawPanel p)
         {
-            string n = UiUtil.Text(p.winningNumberText);
-            return n.Trim('?').Length == 0 ? Loc.Get("lottery_not_drawn") : n;
+            // The money left is said here.
+            EventAnnouncer.QuietCash(a => a < 0);
+            bool clicked = UiUtil.ClickThen(p.buyButton.gameObject, () =>
+            {
+                EventAnnouncer.ClearCashQuiet();
+                // Not enough money: the game shows a notice, which is read instead.
+                if (!p.hasPaid) return;
+                SpeechService.Say(Loc.Get("lottery_money", UiUtil.Text(p.currentMoneyText)), true, MsgCategory.Shop);
+                ContextManager cm = AccessibilityRoot.Instance.Contexts;
+                cm.AfterGameUpdate(() =>
+                {
+                    // On to the tickets, which now show their numbers.
+                    cm.Refresh(false);
+                    int first = cm.Items.ToList().FindIndex(x => x.Key == "ticket0");
+                    if (first < 0) return;
+                    cm.MoveToSilently(first);
+                    cm.ForgetSection();
+                    cm.AnnounceFocus(includeGroup: true, interrupt: false);
+                });
+            });
+            if (!clicked) EventAnnouncer.ClearCashQuiet();
         }
+
+        /// <summary>The number on the wheels; until the draw is over (the game shows "???"), that in words.</summary>
+        private static string WinningNumber(LuckyDrawPanel p) =>
+            Drawn(p) ? string.Concat(p.wheelTexts.Select(w => UiUtil.Text(w)).ToArray()) : Loc.Get("lottery_not_drawn");
 
         public override IEnumerable<string> HelpLines()
         {

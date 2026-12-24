@@ -145,5 +145,16 @@ namespace HometownStoreAccess.Tests
         {
             Assert.Equal(expected, TextCleaner.EndsWithPunctuation(s));
         }
+
+        [Theory]
+        [InlineData("My dear grandchild, If you read this. Granny", "My dear grandchild,. If you read this, Granny.", true)]
+        [InlineData("ถึงหลานรัก, ยาย", "ถึงหลานรัก. ยาย", true)]
+        [InlineData("Page 1", "Page 2", false)]
+        [InlineData("Page", "Page 2", false)]
+        [InlineData("Page", null, false)]
+        public void SameWords_IgnoresPunctuationOnly(string a, string b, bool same)
+        {
+            Assert.Equal(same, TextCleaner.SameWords(a, b));
+        }
     }
 }

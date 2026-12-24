@@ -74,6 +74,20 @@ namespace HometownStoreAccess.Core
         /// <summary>True when the cleaned text carries no speakable information.</summary>
         public static bool IsBlank(string raw) => IsBlankCleaned(Clean(raw));
 
+        /// <summary>True when two texts have the same letters and digits in the same order (only spaces and punctuation differ).</summary>
+        public static bool SameWords(string a, string b)
+        {
+            if (a == null || b == null) return false;
+            int i = 0, j = 0;
+            while (true)
+            {
+                while (i < a.Length && !char.IsLetterOrDigit(a[i])) i++;
+                while (j < b.Length && !char.IsLetterOrDigit(b[j])) j++;
+                if (i == a.Length || j == b.Length) return i == a.Length && j == b.Length;
+                if (a[i++] != b[j++]) return false;
+            }
+        }
+
         /// <summary>
         /// Joins non-blank parts with a separator, skipping duplicates of the previous part
         /// (UI often shows the same text twice, e.g. a shadow label).

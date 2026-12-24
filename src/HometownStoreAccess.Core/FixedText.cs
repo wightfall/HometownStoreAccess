@@ -124,24 +124,6 @@ namespace HometownStoreAccess.Core
         private static readonly Regex NoSpace = new Regex(@"^Not Enough Storage Space for (.+?)(?: \((?:Item|Building|Shelf)\))?$", RegexOptions.Compiled);
         private const string NoSpaceKey = "fixed_no_storage_space";
 
-        // ContentEmployeeGroup.statsText (after TextCleaner collapses whitespace):
-        // "{role} Walk 3 • Run 5 • Work 2 tick • Hands 4"
-        private static readonly Regex EmployeeStats = new Regex(@"^(.+?)\s+Walk\s+(\S+)\s+\u2022\s+Run\s+(\S+)\s+\u2022\s+Work\s+(\d+)\s+tick\s+\u2022\s+Hands\s+(\d+)$", RegexOptions.Compiled);
-        private const string EmployeeStatsKey = "emp_stats";
-
-        private static readonly Dictionary<string, string> EmployeeRoles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Restocker"] = "emp_role_restocker",
-        };
-
-        /// <summary>Translates an employee role name (such as "Restocker") into the mod's language.</summary>
-        public static string TranslateEmployeeRole(string role)
-        {
-            if (string.IsNullOrEmpty(role)) return string.Empty;
-            string trimmed = role.Trim();
-            return EmployeeRoles.TryGetValue(trimmed, out string key) ? Loc.Get(key) : trimmed;
-        }
-
         // Credits: "Yotsaphat Lapharotkit [Director, Game Designer, Programmer]".
         private static readonly Regex CreditRoles = new Regex(@"^(.+?) \[([A-Za-z ,\-]+)\]$", RegexOptions.Compiled);
         private static readonly Dictionary<string, string> Roles = new Dictionary<string, string>
@@ -195,8 +177,6 @@ namespace HometownStoreAccess.Core
                 foreach (Pattern p in Patterns) yield return p.Key;
                 yield return UpkeepKey;
                 yield return NoSpaceKey;
-                yield return EmployeeStatsKey;
-                foreach (string k in EmployeeRoles.Values) yield return k;
                 foreach (string k in Roles.Values) yield return k;
             }
         }
@@ -214,14 +194,6 @@ namespace HometownStoreAccess.Core
             {
                 string credit = Credit(text);
                 if (credit != null) return credit;
-            }
-            if (text.IndexOf('\u2022') >= 0)
-            {
-                Match emp = EmployeeStats.Match(text);
-                if (emp.Success)
-                {
-                    return TranslateEmployeeRole(emp.Groups[1].Value) + ", " + Loc.Get(EmployeeStatsKey, emp.Groups[2].Value, emp.Groups[3].Value, emp.Groups[4].Value, emp.Groups[5].Value);
-                }
             }
             Match noSpace = text[0] == 'N' ? NoSpace.Match(text) : Match.Empty;
             if (noSpace.Success) return Loc.Get(NoSpaceKey, AssetName(noSpace.Groups[1].Value));

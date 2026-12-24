@@ -137,6 +137,18 @@ namespace HometownStoreAccess.Input
                 _enabled = true;
                 _probeFound = -1;
             }
+            // Windows gives a controller's buttons to every program, and the game runs on behind other windows:
+            // they are the game's only while its window is in front, as the keyboard's keys are.
+            if (!Application.isFocused)
+            {
+                if (_rumbleUntil > 0f) StopRumble();
+                Mapping.Reset();
+                // A button held on the way back is not a new press.
+                _seedNext = true;
+                _simulatedFrames = 0;
+                _simulatedRelease = false;
+                return;
+            }
             if (_simulatedFrames > 0 || _simulatedRelease)
             {
                 PadState sim = _simulatedFrames > 0 ? _simulated : default(PadState);

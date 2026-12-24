@@ -8,7 +8,7 @@ between are spoken. Sound cues help you find your way on the shop floor and the 
 Speech goes through [Prism](https://github.com/ethindp/prism), so it works with NVDA, JAWS, ZDSR and
 other screen readers, and falls back to Windows speech (OneCore or SAPI) when no screen reader runs.
 
-- Game version tested: Hometown Store Demo 0.8.1 (Steam app 4643920). For game version 0.7.12, use
+- Game version tested: Hometown Store Demo 0.8.2 (Steam app 4643920). For game version 0.7.12, use
   version 1.5.4 of the mod.
 - Mod loader: [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6 (installed for you)
 - Languages: English, Thai, Japanese, Indonesian and Traditional Chinese for both the mod and the
@@ -337,8 +337,8 @@ I on the shop floor, and Ctrl+I in build mode, describe a building like the game
 description, size, value, and what a shelf holds.
 
 The Customers panel lists your regular customers. Since game version 0.7.12 it also has pages: Page
-Down goes to them, Customer groups and Employees, and Enter shows a page. Each employee shows their
-stats and a Working toggle (when no employees are unlocked yet, the page says so). On the shop floor,
+Down goes to them, Customer groups and Employees, and Enter shows a page. Each employee shows what
+they carry and a Working toggle (when no employees are unlocked yet, the page says so). On the shop floor,
 employees appear in the **Employees** and **Everything** scanner categories with their state and
 carried items, and employee activity (starting work, restocking, returning leftovers, going home) is
 announced live (toggle with **Employee activity** in F5). Ctrl+I on a customer also says how many
@@ -811,7 +811,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `points <n>` | Sets today's travel points. |
 | `goto <place>` | Does what arriving at the place does: uses a travel point if you move, checks the events, and opens the shop, lottery or vehicle screen. Your token on the map does not move. |
 | `open lottery`, `open vehicle`, `open characters` | Opens the lottery, the vehicle shop or the character collection. |
-| `lottery`, `lottery <0-99>` | Writes today's winning lottery number, the hint and your tickets to the log; with a number, makes that the winning number of today's draw (with a new hint), to test a winning ticket. |
+| `lottery`, `lottery win`, `lottery lose` | Writes today's lottery tickets and draw to the log; with `win` or `lose`, the next ticket you pick wins or loses. |
 
 **Events, story and rewards**
 
@@ -850,8 +850,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
   temple (or `goto Temple`): every task is done and the event ends.
 - **Rewards and conversations:** `reward trade VillageHead`, `reward item Candy`; `dialog` lists
   the conversations with replies, `dialog <name>` plays one.
-- **A winning lottery ticket:** `lottery 42` and `open lottery`. Scratch the card, choose 42, buy the
-  ticket and check the results.
+- **A winning lottery ticket:** `lottery win` and `open lottery`. Buy a ticket, then pick any of the nine.
 - **The controller:** `pad a`, `pad back 240` (holds Back: the key list), `pad rt 240` (holds the
   right trigger: the current goal). After a `pad` command the instructions name the controller's
   buttons (F1 or `pad back` tells), and a real key press brings back the keyboard keys.

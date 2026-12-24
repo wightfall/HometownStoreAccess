@@ -79,6 +79,8 @@ namespace HometownStoreAccess.Game
             _dayWord = null;
             _lastGuideKey = null;
             _nextGuideKey = null;
+            PointersSaid.Clear();
+            _pointedAt = null;
             _toldNext = false;
             _checklist = string.Empty;
             TutorialBox.Reset();
@@ -249,9 +251,33 @@ namespace HometownStoreAccess.Game
             }
         }
 
+        private static readonly HashSet<string> PointersSaid = new HashSet<string>();
+        private static RectTransform _pointedAt;
+
+        /// <summary>
+        /// After the tutorial the game's hand still points at a button now and then: the first event in the
+        /// journal, and (game 0.8.2) the way to an employee who has never worked: Customers, then
+        /// Employees, then their Working switch. Each is said once.
+        /// </summary>
+        private static void PollPointers()
+        {
+            TutorialManager t = UI.SceneCache.Get<TutorialManager>();
+            RectTransform target = t == null ? null : Pointed(t._employeePointer) ?? Pointed(t._journalPointer);
+            // As with the steps below: said at the next look, so that a screen's title comes first.
+            bool seen = target == _pointedAt;
+            _pointedAt = target;
+            if (target == null || !seen) return;
+            string name = target.GetComponent<UnityEngine.UI.Toggle>() != null ? Loc.Get("fixed_working") : UI.UiUtil.LabelFor(target.gameObject);
+            if (PointersSaid.Add(name)) SpeechService.Say(Loc.Get("pointer_at", name), false, MsgCategory.Tutorial);
+        }
+
+        private static RectTransform Pointed(TutorialPointerUI hand) =>
+            hand != null && hand.gameObject.activeInHierarchy && hand.Target != null ? hand.Target : null;
+
         private static void PollTutorial()
         {
             if (!Plugin.Settings.AnnounceTutorial.Value) return;
+            PollPointers();
             if (GameControl.Instance != null && GameControl.Instance.IsPlayedTutorial) return;
             // Mod key hints for the tutorial step, spoken once the step's dialog has finished.
             bool dialogOpen = GameProgressionControl.Instance != null && GameProgressionControl.Instance.GetDialogPanelActiveSelf();
@@ -703,7 +729,7 @@ namespace HometownStoreAccess.Game
     {
         private static void Postfix(int amount)
         {
-            if (!Plugin.Settings.AnnounceCashChanges.Value || amount == 0 || EventAnnouncer.TakeCashQuiet(amount) || GameQuirks.IsLotteryPrize(amount)) return;
+            if (!Plugin.Settings.AnnounceCashChanges.Value || amount == 0 || EventAnnouncer.TakeCashQuiet(amount)) return;
             // The game gives its starting money as the scene loads, before a save sets the real amount.
             AccessibilityRoot root = AccessibilityRoot.Instance;
             // (It does so before Unity reports the scene as loaded, while the mod still thinks it is in the menu.)

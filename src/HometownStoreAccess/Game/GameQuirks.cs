@@ -22,7 +22,6 @@ namespace HometownStoreAccess.Game
             // scene for it (twice) on every call.
             AccessibilityRoot root = AccessibilityRoot.Instance;
             if (root == null || !root.InGame) return;
-            LotteryDraw();
             RenameAfterLanguageChange();
             GameControl gc = GameControl.Instance;
             if (gc == null) return;
@@ -69,64 +68,6 @@ namespace HometownStoreAccess.Game
             }
             SelectLocationPanel map = UIPanelManager.Instance != null ? UIPanelManager.Instance.GetSelectLocationPanel() : null;
             if (map != null && map.infoPanel != null && map.infoPanel.activeSelf) map.ClickOnSomething();
-        }
-
-        // The lottery's draw (about 2 seconds) is running, and what a winning ticket will pay.
-        private static LotteryPanel _draw;
-        private static bool? _lotteryChecked;
-
-        /// <summary>
-        /// Game bug (0.8.1): closing the lottery stand while the number is being drawn stops the draw before it pays.
-        /// The ticket is then shown as won, but its prize never comes. It is paid as the stand closes, and said.
-        /// </summary>
-        private static void LotteryDraw()
-        {
-            LotteryPanel p = UIPanelManager.Instance != null ? UIPanelManager.Instance.lotteryPanel : null;
-            if (p == null || ResourceManager.Instance == null)
-            {
-                _draw = null;
-                _lotteryChecked = null;
-                return;
-            }
-            bool open = p.gameObject.activeInHierarchy;
-            if (open && _lotteryChecked == false && p.isChecked) _draw = p;
-            _lotteryChecked = open ? p.isChecked : (bool?)null;
-            if (_draw == null) return;
-            if (p.messageBubble.activeSelf || !p.isChecked)
-            {
-                _draw = null;
-                return;
-            }
-            if (open) return;
-            _draw = null;
-            // (What the draw does at its end.)
-            p.messageBubble.SetActive(true);
-            if (!p.boughtNumbers.Contains(p.winningNumberValue)) return;
-            int prize = p.gameSetup.reward;
-            EventAnnouncer.QuietCash(a => a == prize);
-            ResourceManager.Instance.ModifyCash(prize);
-            EventAnnouncer.ClearCashQuiet();
-            string number = p.winningNumberValue.ToString("00");
-            Speech.SpeechService.Say(Core.TextCleaner.Join(". ",
-                Core.Loc.Get("lottery_winning", number),
-                LocalizationManager.GetString(LocalizationTable.MainInterface, "StatusWin", prize.ToString()),
-                Core.Loc.Get("lottery_money", Core.Loc.Get("money_baht", ResourceManager.Instance.cash))), false, Core.MsgCategory.Events);
-        }
-
-        /// <summary>The prize of the draw that is running: its result, read a moment later, says it with the money.</summary>
-        public static bool IsLotteryPrize(int amount) => _draw != null && _draw.gameObject.activeInHierarchy && amount == _draw.gameSetup.reward;
-    }
-
-    /// <summary>
-    /// Game bug (0.8.1): a save made after the day's draw is loaded with the Buy button on, although a ticket
-    /// bought then can never pay. The button is on only until the draw, as on the day itself.
-    /// </summary>
-    [HarmonyLib.HarmonyPatch(typeof(LotteryPanel), "Setup")]
-    internal static class LotteryBuyAfterDrawPatch
-    {
-        private static void Postfix(LotteryPanel __instance)
-        {
-            if (__instance.buyButton != null) __instance.buyButton.interactable = !__instance.isDrawnToday;
         }
     }
 

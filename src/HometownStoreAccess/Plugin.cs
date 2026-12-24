@@ -17,7 +17,7 @@ namespace HometownStoreAccess
         public const string Version = "1.5.8";
 
         /// <summary>The game version this release was made for and tested with.</summary>
-        public const string MadeForGame = "0.8.1";
+        public const string MadeForGame = "0.8.2";
 
         internal static ModSettings Settings { get; private set; }
         internal static string PluginDirectory { get; private set; }

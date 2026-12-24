@@ -748,19 +748,13 @@ namespace HometownStoreAccess.Diagnostics
                     break;
                 case "lottery":
                 {
-                    // lottery: today's winning number | lottery <0-99>: makes that the winning number, with a new hint
-                    LotteryPanel lot = UIPanelManager.Instance.lotteryPanel;
-                    if (arg.Length > 0)
-                    {
-                        if (!int.TryParse(arg, out int win) || win < 0 || win > 99) { Log.Warn("lottery: give a number from 0 to 99"); break; }
-                        if (lot.isDrawnToday) { Log.Warn("lottery: today's number is already drawn"); break; }
-                        lot.winningNumberValue = win;
-                        (lot.hintBound, lot.hintIsMoreThan) = LotteryPanel.GenerateHint(win);
-                        // (A card already scratched shows the new hint.)
-                        if (lot.gameObject.activeInHierarchy) lot.Setup();
-                    }
-                    Log.Info("[lottery] winning number " + lot.winningNumberValue.ToString("00") + ", hint " + (lot.hintIsMoreThan ? "more than " : "less than ") + lot.hintBound.ToString("00")
-                        + ", drawn " + lot.isDrawnToday + ", tickets " + string.Join(" ", lot.boughtNumbers.OrderBy(x => x).Select(x => x.ToString("00")).ToArray()));
+                    // lottery: today's tickets and draw | lottery win, lottery lose: how the next ticket picked turns out
+                    LuckyDrawPanel lot = UIPanelManager.Instance.luckyDrawPanel;
+                    if (arg == "win" || arg == "lose") LotteryTestPatch.SetNext(arg == "win");
+                    else if (arg.Length > 0) { Log.Warn("lottery: win or lose"); break; }
+                    Log.Info("[lottery] paid " + lot.hasPaid + ", tickets " + string.Join(" ", lot.numbers.Select(x => x.ToString("000")).ToArray())
+                        + (lot.hasPicked ? ", picked ticket " + (lot.pickedIndex + 1) + ", winning ticket " + (lot.winningIndex + 1) : ", none picked")
+                        + ", next pick " + LotteryTestPatch.Next);
                     break;
                 }
                 case "table":
@@ -992,7 +986,7 @@ namespace HometownStoreAccess.Diagnostics
             "cash <n>: add money | item <name> [n]: goods into storage | truck <name> [n]: goods onto the delivery truck | stock <item> [n]: goods onto a shelf | blueprint <name> [n]: buildings | buildings: building names",
             "trades: every shop's stock today | trade <shop>: open a shop | places: every map place | points <n>: travel points | goto <place>: arrive at a place | unlock <place>|all",
             "journals: every event and its tasks | journal <name>: start an event | journal check: check the events now | events / event <name>: story events | dialog [name]: conversations",
-            "reward money|item|blueprint|customer|employee|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters | lottery [0-99]: log or set today's winning number",
+            "reward money|item|blueprint|customer|employee|trust|budget|wish|trade|vehicle <arg>: a reward screen | reward looks <customer> [n]: n new looks | open lottery|vehicle|characters | lottery [win|lose]: log today's draw, or how the next ticket picked turns out",
             "looks: every reward in the game data that gives a customer new looks, and each customer's looks",
             "employee [name]: every employee, or hire one",
             "spawn <customer> [n]: customers come into the shop now | leave <n> or cust:<id>: that customer walks out",
@@ -1001,5 +995,41 @@ namespace HometownStoreAccess.Diagnostics
             "table <table> [entry] | export <locale> | missing <locale> | outdated | marks: game text and translations",
             "pictures [conversation]: conversation pictures, faces and effects | pick <dropdown> <item>: click a dropdown item",
         };
+    }
+
+    /// <summary>
+    /// The test command "lottery win" or "lottery lose": the next ticket picked wins or loses. The game rolls the
+    /// winning ticket in the moment one is picked, so the roll is prepared just before. Hooked only once used.
+    /// </summary>
+    internal static class LotteryTestPatch
+    {
+        private static bool? _next;
+        private static bool _hooked;
+
+        public static string Next => _next == null ? "random" : _next.Value ? "wins" : "loses";
+
+        public static void SetNext(bool win)
+        {
+            _next = win;
+            if (_hooked) return;
+            _hooked = true;
+            Plugin.Harmony.Patch(HarmonyLib.AccessTools.Method(typeof(LuckyDrawPanel), "OnClickTicket"),
+                new HarmonyLib.HarmonyMethod(typeof(LotteryTestPatch), nameof(Prefix)));
+        }
+
+        private static void Prefix(LuckyDrawPanel __instance, int index)
+        {
+            if (_next == null || !__instance.hasPaid || __instance.hasPicked) return;
+            int count = __instance.tickets.Length;
+            int wanted = _next.Value ? index : (index + 1) % count;
+            _next = null;
+            for (int seed = 0; seed < 10000; seed++)
+            {
+                UnityEngine.Random.InitState(seed);
+                if (UnityEngine.Random.Range(0, count) != wanted) continue;
+                UnityEngine.Random.InitState(seed);
+                return;
+            }
+        }
     }
 }

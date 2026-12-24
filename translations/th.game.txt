@@ -6,7 +6,6 @@
 Dialog_Response_Name/Response_Event_Sell_TaoYeabLok_0_R2 = เซลส์แมนเต่าเหยียบโลก
 
 # Spelling mistakes in the game's own Thai text that make a voice misread them.
-Product_Name/Washing Powder = ผงซักฟอก
 Product_Description/[Manufacture] Ice Maker = อยากได้น้ำแข็งเย็นแค่ไหน เครื่องนี้จัดให้!
 Shelf_Description/[Manufacture] Ice Maker = อยากได้น้ำแข็งเย็นแค่ไหน เครื่องนี้จัดให้!
 Dialog_Name/Event_Grandma_Reveal_Locations_15 = ยายสมศรี
@@ -49,3 +48,5 @@ Dialog_Description/Event_Main_Reporter_Grandma_Visit_Store_11 = ก็ดัง�
 Dialog_Description/Event_Meatball_Introduction_End_0 = พี่ทำลูกชิ้นมาแล้วเหรอคะ หอมฉุยเชียว~
 Dialog_Description/Event_Monkey_AndMe_0 = อุ อุ อุ๊กกี้ ๆๆ !
 Dialog_Description/Event_Warranty_Claim_0 = วันสงบสุขวันหนึ่ง จู่ ๆ ก็มีป้าเดินดุ่ม ๆ เข้ามาชี้หน้าคุณ
+# Found in game 0.8.2: a misspelling in new event names.
+Journal_Name/Journal_visit_Stationary = ไปที่ร้านขายเครื่องเขียน

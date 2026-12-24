@@ -137,10 +137,8 @@ namespace HometownStoreAccess.Input
                 Audio.AudioCues.Play(Audio.Cue.Error);
                 return;
             }
-            PhaseMaininterface hud = UIPanelManager.Instance.phaseMaininterface;
             if (Time.timeScale == 0f) tc.SetTimeScaleX1();
             else tc.SetTimeScalePause();
-            if (hud == null) SpeechService.Say(StatusText.SpeedText(), true);
         }
 
         public static string StorageReport()

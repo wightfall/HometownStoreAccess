@@ -102,7 +102,10 @@ namespace HometownStoreAccess.Contexts
             // Only the new part when the earlier text is still there.
             string added = before.Length > 0 && now.StartsWith(before, StringComparison.Ordinal) ? now.Substring(before.Length).TrimStart('.', ' ') : now;
             if (added.Length == 0) return;
-            AccessibilityRoot.Instance.Contexts.Refresh(false);
+            ContextManager contexts = AccessibilityRoot.Instance.Contexts;
+            contexts.Refresh(false);
+            // (The opened letter takes the envelope's place in the list: the focus on it has read it already.)
+            if (Time.unscaledTime - contexts.FocusSaidAt < 2f && TextCleaner.SameWords(added, contexts.FocusSaid)) return;
             Speech.SpeechService.Say(added, false);
         }
 
