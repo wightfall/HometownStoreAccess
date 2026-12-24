@@ -534,7 +534,7 @@ namespace HometownStoreAccess.UI
         /// <summary>Jumps to the next item whose label starts with the typed letter (cycles on repeats).</summary>
         private void FirstLetter(char ch)
         {
-            RebuildForKey();
+            bool landed = RebuildForKey();
             var labels = new List<string>(_items.Count);
             foreach (NavItem i in _items)
             {
@@ -549,6 +549,8 @@ namespace HometownStoreAccess.UI
             int from = _cursor.Index;
             // Letters always search the whole list; going round past the end plays the wrap sound.
             if (_cursor.FindNextByPrefix(ch.ToString(), labels, _keys)) Feedback(_cursor.Index <= from ? MoveResult.Wrapped : MoveResult.Moved);
+            // (No such entry, but the focus is on another one than before: that one is said.)
+            else if (landed) Feedback(MoveResult.Moved);
             else AudioCues.Play(Cue.Edge);
         }
 

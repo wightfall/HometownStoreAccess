@@ -217,8 +217,9 @@ namespace HometownStoreAccess.Contexts
                 ContentCustomerGroup Card() => Cards(p).FirstOrDefault(c => c.customerProfile == prof);
                 items.Add(new ActionItem(() => Describe(prof), () =>
                 {
-                    UiUtil.ClickThen(Card().favoriteButton.gameObject, () =>
-                        SpeechService.Say(prof.IsFavorite ? Loc.Get("favorite_on") : Loc.Get("favorite_off"), true));
+                    GameObject Star() => Card()?.favoriteButton?.gameObject;
+                    UiUtil.ClickThen(Star(), () =>
+                        SpeechService.Say(prof.IsFavorite ? Loc.Get("favorite_on") : Loc.Get("favorite_off"), true), Star);
                 }, "cust:" + prof.customerID.name)
                 {
                     DetailFunc = () => TextCleaner.Join(". ", GameText.Description(prof.customerID), Looks(Card()), Hints.Get("hint_favorite")),
