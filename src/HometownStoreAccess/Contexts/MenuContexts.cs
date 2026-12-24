@@ -370,8 +370,8 @@ namespace HometownStoreAccess.Contexts
 
         private static string SlotLabel(ContentSaveSlot s)
         {
-            string name = s.titleSaveNameText != null ? TextCleaner.Clean(s.titleSaveNameText.text) : "?";
-            return TextCleaner.Join(", ", name, UiUtil.Text(s.dateSaveText), Loc.Get("save_money", UiUtil.Text(s.moneyText)), Loc.Get("save_days", UiUtil.Text(s.dayPlayedText)), UiUtil.Text(s.versionText));
+            string name = s.titleSaveNameText != null ? TextCleaner.CleanOwn(s.titleSaveNameText.text) : "?";
+            return TextCleaner.JoinCleaned(", ", name, UiUtil.Text(s.dateSaveText), Loc.Get("save_money", UiUtil.Text(s.moneyText)), Loc.Get("save_days", UiUtil.Text(s.dayPlayedText)), UiUtil.Text(s.versionText));
         }
 
         public override IEnumerable<string> HelpLines()

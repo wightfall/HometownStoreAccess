@@ -8,8 +8,8 @@ between are spoken. Sound cues help you find your way on the shop floor and the 
 Speech goes through [Prism](https://github.com/ethindp/prism), so it works with NVDA, JAWS, ZDSR and
 other screen readers, and falls back to Windows speech (OneCore or SAPI) when no screen reader runs.
 
-- Game version tested: Hometown Store Demo 0.8.1 (Steam app 4643920). For game version 0.7.12, use
-  version 1.5.4 of the mod.
+- Game version tested: Hometown Store Demo 0.8.2 (Steam app 4643920). For game version 0.8.1, use
+  version 1.5.8 of the mod; for 0.7.12, use version 1.5.4.
 - Mod loader: [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6 (installed for you)
 - Languages: English, Thai, Japanese, Indonesian and Traditional Chinese for both the mod and the
   game, and any other language through translation files ([how to translate](docs/TRANSLATING.md))
@@ -49,16 +49,17 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.8."). Beside
-it, the read-only **What's new in version 1.5.8** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.9."). Beside
+it, the read-only **What's new in version 1.5.9** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead. You can also press **Open game
 folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Alt+B Browse, Alt+U
 Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
 folder, and Alt+S/G/R for the check boxes).
 
-The installer works offline, as the mod is built in. It installs BepInEx only when it is missing and
-never touches other BepInEx mods. It needs no administrator rights, as Steam lets every user write to
-its library. If a folder is protected anyway, it offers to try again as administrator.
+The installer works offline, as the mod is built in. It installs BepInEx only when it is missing,
+puts back single BepInEx files that are gone, and never touches other BepInEx mods. It needs no
+administrator rights, as Steam lets every user write to its library. If a folder is protected anyway,
+it offers to try again as administrator.
 
 **Updates:** when the installer starts, it asks GitHub whether there is a version newer than both the
 installed mod and this installer. If there is, it
@@ -336,8 +337,8 @@ I on the shop floor, and Ctrl+I in build mode, describe a building like the game
 description, size, value, and what a shelf holds.
 
 The Customers panel lists your regular customers. Since game version 0.7.12 it also has pages: Page
-Down goes to them, Customer groups and Employees, and Enter shows a page. Each employee shows their
-stats and a Working toggle (when no employees are unlocked yet, the page says so). On the shop floor,
+Down goes to them, Customer groups and Employees, and Enter shows a page. Each employee shows what
+they carry and a Working toggle (when no employees are unlocked yet, the page says so). On the shop floor,
 employees appear in the **Employees** and **Everything** scanner categories with their state and
 carried items, and employee activity (starting work, restocking, returning leftovers, going home) is
 announced live (toggle with **Employee activity** in F5). Ctrl+I on a customer also says how many
@@ -502,7 +503,7 @@ and the others. That is how you open build mode and move the day on with a contr
 journal and build mode say "new" while the game shows its mark for something new on them, until you
 open them. Only typing (a save's name), the first and last message of the history and F3 need the
 keyboard. Steps of ten (Shift with Left and Right) are the game's own Minus 10 and Plus 10 buttons,
-listed below the lottery number and a machine's daily limit; in a shop with two floors, up and down
+listed below a machine's daily limit; in a shop with two floors, up and down
 (the scanner) also take you to the other row.
 
 The buttons with a second action on hold (X, Y, LB, RB, Start, Back, LT, RT, LS and RS) act when you
@@ -650,14 +651,14 @@ the mod also becomes the game's own choice when it is English or Thai.
 
 The game's Japanese, Indonesian and Chinese text is mostly untranslated in the demo. The mod ships
 complete translations of the game text for these languages (story, items, places, customers and
-menus, including the new lines of game version 0.8.1), in
+menus, including the new lines of game version 0.8.2), in
 `BepInEx\plugins\HometownStoreAccess\translations`. Text the game still lacks falls back to English
 instead of showing an error. When a later game version rewrites a line or translates it itself, the
 mod leaves its own translation of that line out and speaks the game's, so you never hear an old text
 in place of a new one. Some captions the game leaves in English in every language ("Next Day", "Quit
 To OS", the reward screen and others) are spoken in your language too. A few spelling mistakes in
-the game's Thai text that make a voice misread them are corrected (for example the detergent,
-"ผงซักฟอก", or "ปฏิเสธ" for Decline); the game shows the corrected text too.
+the game's Thai text that make a voice misread them are corrected (for example
+"ปฏิเสธ" for Decline); the game shows the corrected text too.
 
 Language names are also said in English ("ไทย, Thai", "日本語, Japanese"), so you always hear which
 language you picked. With the mod language on Automatic, the mod speaks the game's language. If your
@@ -677,7 +678,7 @@ For any other language, you can translate both the mod and the game text with pl
   available.
 - **Without a screen reader, messages in your language are silent:** Windows has no voice for that
   language. The mod says so once, in English. Add a voice in Windows Settings, Time and language,
-  Speech, then start the game again.
+  Speech, then start the game again, or choose another speech output in the settings (F5).
 - **Speech is too chatty:** turn off announcements you do not need in the settings, for example
   every change of money.
 - **"Part of Hometown Store Access is not working":** a game update has changed something the mod
@@ -747,8 +748,8 @@ echo state> BepInEx\hsa_cmd.txt
 ```
 
 The results, and everything the mod says (lines with `[Speech]`), are written to
-`BepInEx\LogOutput.log`. The game only runs while its window has the focus, so a command waits
-until you switch back to the game. Write the next command only after the file is gone (writing it
+`BepInEx\LogOutput.log`. The game runs on behind other windows, so commands
+work there too, but `pad` is ignored until the game's window is in front. Write the next command only after the file is gone (writing it
 again before then replaces the commands not yet read). Several lines in one file run together: key
 presses with the same Shift, Ctrl and Alt arrive in the same frame, and another combination or the
 same key again in the next frame. Lines that start with `#` are skipped.
@@ -810,7 +811,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
 | `points <n>` | Sets today's travel points. |
 | `goto <place>` | Does what arriving at the place does: uses a travel point if you move, checks the events, and opens the shop, lottery or vehicle screen. Your token on the map does not move. |
 | `open lottery`, `open vehicle`, `open characters` | Opens the lottery, the vehicle shop or the character collection. |
-| `lottery`, `lottery <0-99>` | Writes today's winning lottery number, the hint and your tickets to the log; with a number, makes that the winning number of today's draw (with a new hint), to test a winning ticket. |
+| `lottery`, `lottery win`, `lottery lose` | Writes today's lottery tickets and draw to the log; with `win` or `lose`, the next ticket you pick wins or loses. |
 
 **Events, story and rewards**
 
@@ -849,8 +850,7 @@ done, set `TestHooks = false` again and delete `BepInEx\hsa_dumps` and any `BepI
   temple (or `goto Temple`): every task is done and the event ends.
 - **Rewards and conversations:** `reward trade VillageHead`, `reward item Candy`; `dialog` lists
   the conversations with replies, `dialog <name>` plays one.
-- **A winning lottery ticket:** `lottery 42` and `open lottery`. Scratch the card, choose 42, buy the
-  ticket and check the results.
+- **A winning lottery ticket:** `lottery win` and `open lottery`. Buy a ticket, then pick any of the nine.
 - **The controller:** `pad a`, `pad back 240` (holds Back: the key list), `pad rt 240` (holds the
   right trigger: the current goal). After a `pad` command the instructions name the controller's
   buttons (F1 or `pad back` tells), and a real key press brings back the keyboard keys.

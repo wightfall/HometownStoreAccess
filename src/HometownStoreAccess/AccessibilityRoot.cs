@@ -188,6 +188,7 @@ namespace HometownStoreAccess
             if (!_welcomed && Time.realtimeSinceStartup > 2f && (_languageKnownEarly || GameLanguage.Ready || Time.realtimeSinceStartup > 15f))
             {
                 _welcomed = true;
+                SpeechService.LanguageKnown = true;
                 SpeechService.Say(Hints.Add(Loc.Get("mod_ready"), "hint_f1"), false);
                 // The main menu is announced after the welcome instead of cutting it off.
                 Contexts.GentleNextEntry = true;
@@ -218,6 +219,8 @@ namespace HometownStoreAccess
                 _labelsRedrawn = true;
                 LanguageFiles.RefreshGameText();
             }
+            // However long the game takes to get there, the first screen does not cut the welcome off.
+            if (!_firstScreenLogged) Contexts.GentleNextEntry = true;
             Contexts.Update();
             if (!_firstScreenLogged && Contexts.Current != null)
             {

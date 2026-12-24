@@ -137,6 +137,18 @@ namespace HometownStoreAccess.Game
             return _lastChecklistText;
         }
 
+        /// <summary>The sentence the box can show over that list ("Place these..."), when its own line does not say it.</summary>
+        public static string ChecklistHeading()
+        {
+            if (!Showing || string.IsNullOrEmpty(Panel._extraText)) return string.Empty;
+            TutorialManager t = Tutorial;
+            string list = t != null && t.listToBuild != null ? t.listToBuild.text.TrimEnd('\n') : string.Empty;
+            string shown = Panel._extraText;
+            return list.Length > 0 && shown.Length > list.Length && shown.EndsWith(list, System.StringComparison.Ordinal)
+                ? TextCleaner.Clean(shown.Substring(0, shown.Length - list.Length))
+                : string.Empty;
+        }
+
         // The line last said.
         private static DialogEvent _saidEvent;
         private static int _saidLine = -1;

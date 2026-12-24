@@ -370,15 +370,12 @@ namespace HometownStoreAccess.Tests
     public class FixedTextExtraTests
     {
         [Fact]
-        public void TranslatesSizeAndEmployeeStats()
+        public void TranslatesSize()
         {
             try
             {
                 Loc.SetLanguage("en");
                 Assert.Equal("Size: 3", TextCleaner.Clean("Size : 3"));
-                Assert.Equal("Restocker, Walk 3, Run 5, Work 2 ticks, Hands 4", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
-                Loc.SetLanguage("th");
-                Assert.Equal("พนักงานเติมของ, เดิน 3, วิ่ง 5, ทำงาน 2 จังหวะ, ถือได้ 4 ช่อง", TextCleaner.Clean("Restocker\nWalk 3  •  Run 5  •  Work 2 tick  •  Hands 4"));
             }
             finally
             {

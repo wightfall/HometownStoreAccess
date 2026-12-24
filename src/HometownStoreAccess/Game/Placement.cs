@@ -62,6 +62,9 @@ namespace HometownStoreAccess.Game
             {
                 FloorCursor.SetPosition(fit.Value, row.Y);
             }
+            // The game does not move a building to the cell the last one was moved to: a new one would stay where
+            // the mouse is, stand there after placing, and be saved there.
+            if (BuildingSystem.Instance != null) BuildingSystem.Instance._prevAreaInCell = new Vector3Int(int.MinValue, int.MinValue, 0);
             Follow();
             string intro = Hints.Add(Loc.Get("placing_begin", GameText.Name(temp.ID), size), "hint_placing");
             SpeechService.Say(TextCleaner.Join(". ", intro, DescribeSpot()), true);

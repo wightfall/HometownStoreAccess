@@ -30,8 +30,17 @@ namespace HometownStoreAccess.Core
         private static readonly Regex LetterDigitSplit = new Regex(@"(?<=[A-Za-z])(?=\d)", RegexOptions.Compiled);
         private static readonly Regex NoiseWords2 = new Regex(@"(?i)\b(btn|button|bt|txt|text|img|image|obj|go|ui|clone)\b", RegexOptions.Compiled);
 
-        /// <summary>Removes rich-text markup and normalises whitespace. Returns "" for null.</summary>
-        public static string Clean(string raw)
+        /// <summary>
+        /// Removes rich-text markup and normalises whitespace; the game's fixed English captions are said in the
+        /// mod's language. Returns "" for null.
+        /// </summary>
+        public static string Clean(string raw) => FixedText.Translate(CleanOwn(raw));
+
+        /// <summary>
+        /// As <see cref="Clean"/>, for a text the player typed (a save called "Day 5" or "Max"): the words stay
+        /// theirs. Put it into a longer text before that is cleaned, as a text of its own would be a caption again.
+        /// </summary>
+        public static string CleanOwn(string raw)
         {
             if (string.IsNullOrEmpty(raw)) return string.Empty;
             string s = raw;
@@ -48,7 +57,7 @@ namespace HometownStoreAccess.Core
             s = s.Replace("\u200B", string.Empty).Replace("\u200C", string.Empty).Replace("\u200D", string.Empty).Replace("\uFEFF", string.Empty);
             s = s.Replace('\u00A0', ' ');
             s = WhitespaceRegex.Replace(s, " ").Trim();
-            return FixedText.Translate(s);
+            return s;
         }
 
         /// <summary>True when an already-cleaned string carries no speakable information.</summary>
@@ -65,17 +74,38 @@ namespace HometownStoreAccess.Core
         /// <summary>True when the cleaned text carries no speakable information.</summary>
         public static bool IsBlank(string raw) => IsBlankCleaned(Clean(raw));
 
+        /// <summary>True when two texts have the same letters and digits in the same order (only spaces and punctuation differ).</summary>
+        public static bool SameWords(string a, string b)
+        {
+            if (a == null || b == null) return false;
+            int i = 0, j = 0;
+            while (true)
+            {
+                while (i < a.Length && !char.IsLetterOrDigit(a[i])) i++;
+                while (j < b.Length && !char.IsLetterOrDigit(b[j])) j++;
+                if (i == a.Length || j == b.Length) return i == a.Length && j == b.Length;
+                if (a[i++] != b[j++]) return false;
+            }
+        }
+
         /// <summary>
         /// Joins non-blank parts with a separator, skipping duplicates of the previous part
         /// (UI often shows the same text twice, e.g. a shadow label).
         /// </summary>
         public static string Join(string separator, params string[] parts)
         {
+            var cleaned = new string[parts.Length];
+            for (int i = 0; i < parts.Length; i++) cleaned[i] = Clean(parts[i]);
+            return JoinCleaned(separator, cleaned);
+        }
+
+        /// <summary>As <see cref="Join"/>, for parts that are clean already (some with <see cref="CleanOwn"/>).</summary>
+        public static string JoinCleaned(string separator, params string[] parts)
+        {
             var sb = new StringBuilder();
             string last = null;
-            foreach (string p in parts)
+            foreach (string c in parts)
             {
-                string c = Clean(p);
                 if (IsBlankCleaned(c)) continue;
                 if (last != null && string.Equals(last, c, StringComparison.OrdinalIgnoreCase)) continue;
                 if (sb.Length > 0)

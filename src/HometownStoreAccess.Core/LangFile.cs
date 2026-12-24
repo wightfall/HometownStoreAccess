@@ -134,7 +134,7 @@ namespace HometownStoreAccess.Core
                     }
                 }
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 f.Errors.Add(e.Message);
             }

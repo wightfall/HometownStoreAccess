@@ -24,6 +24,8 @@ namespace HometownStoreAccess.UI
 
         public abstract string Label();
         public virtual string Value() => null;
+        /// <summary>The value is what the player typed, cleaned already: it is read as it is, never as a caption of the game.</summary>
+        protected virtual bool ValueIsOwnText => false;
         public virtual string Role() => null;
         public virtual string Detail() => null;
         public virtual bool Enabled => true;
@@ -51,7 +53,9 @@ namespace HometownStoreAccess.UI
         {
             string role = Role();
             string value = Value();
-            string text = TextCleaner.Join(", ", Label(), value, role);
+            string text = ValueIsOwnText
+                ? TextCleaner.JoinCleaned(", ", TextCleaner.Clean(Label()), value, TextCleaner.Clean(role))
+                : TextCleaner.Join(", ", Label(), value, role);
             if (!Enabled) text = TextCleaner.Join(", ", text, Loc.Get("state_unavailable"));
             return text;
         }
@@ -354,9 +358,10 @@ namespace HometownStoreAccess.UI
         }
         public override string Value()
         {
-            string t = TextCleaner.Clean(_field.text);
+            string t = TextCleaner.CleanOwn(_field.text);
             return t.Length == 0 ? Loc.Get("state_empty") : t;
         }
+        protected override bool ValueIsOwnText => true;
         public override string Role() => Loc.Get("role_edit");
         public override bool Enabled => _field.IsInteractable();
         public override GameObject Target => _field.gameObject;

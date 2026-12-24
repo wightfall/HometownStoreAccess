@@ -14,10 +14,10 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.8";
+        public const string Version = "1.5.9";
 
         /// <summary>The game version this release was made for and tested with.</summary>
-        public const string MadeForGame = "0.8.1";
+        public const string MadeForGame = "0.8.2";
 
         internal static ModSettings Settings { get; private set; }
         internal static string PluginDirectory { get; private set; }
@@ -32,6 +32,9 @@ namespace HometownStoreAccess
             Log.DebugEnabled = Settings.DebugLogging.Value;
 
             SpeechService.LogSpeech = Settings.LogSpeech.Value;
+            string early = GameLanguage.EarlyLanguage();
+            if (early != null) Core.Loc.SetLanguage(early);
+            SpeechService.LanguageKnown = early != null;
             SpeechService.Initialize(PluginDirectory, Settings.SpeechBackend.Value);
 
             try

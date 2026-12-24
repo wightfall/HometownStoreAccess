@@ -26,6 +26,21 @@ namespace HometownStoreAccess.Core
     {
         private static readonly GridPoint[] Neighbours = { new GridPoint(0, 1), new GridPoint(0, -1), new GridPoint(-1, 0), new GridPoint(1, 0) };
 
+        /// <summary>
+        /// Whether the player is at the place the game counts as the current one: their token stands on one of its
+        /// tiles. The game keeps counting a shop as current after the token has left it. A map without a token
+        /// (null) has only the game's word.
+        /// </summary>
+        public static bool IsAt(GridPoint? token, IEnumerable<GridPoint> placeTiles)
+        {
+            if (!token.HasValue) return true;
+            foreach (GridPoint tile in placeTiles)
+            {
+                if (tile.Equals(token.Value)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Number of steps from <paramref name="start"/> to <paramref name="target"/> over the walkable set, or null if unreachable.</summary>
         public static int? StepsBetween(ICollection<GridPoint> walkable, GridPoint start, GridPoint target)
         {

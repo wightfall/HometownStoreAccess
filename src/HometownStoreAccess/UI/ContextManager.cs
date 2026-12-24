@@ -332,6 +332,10 @@ namespace HometownStoreAccess.UI
             _nextRebuild = Time.unscaledTime + RebuildInterval;
         }
 
+        /// <summary>The entry last said because the focus moved to it by itself, and when.</summary>
+        public string FocusSaid { get; private set; }
+        public float FocusSaidAt { get; private set; } = -10f;
+
         private void Rebuild(bool preferFirst)
         {
             _nextRebuild = Time.unscaledTime + RebuildInterval;
@@ -383,7 +387,12 @@ namespace HometownStoreAccess.UI
             if (_announceFocusAfterRebuild && !filling)
             {
                 _announceFocusAfterRebuild = false;
-                if (changed && Current.UsesListNavigation) AnnounceFocus(includeGroup: true, interrupt: false);
+                if (changed && Current.UsesListNavigation)
+                {
+                    AnnounceFocus(includeGroup: true, interrupt: false);
+                    FocusSaid = SafeString(() => Focused?.Speak());
+                    FocusSaidAt = Time.unscaledTime;
+                }
             }
             ApplyVisualFocus();
         }

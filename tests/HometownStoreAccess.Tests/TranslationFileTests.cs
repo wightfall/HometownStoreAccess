@@ -18,7 +18,7 @@ namespace HometownStoreAccess.Tests
             "Journal_Name", "Dialog_Name", "Dialog_Description", "Dialog_Response_Name", "Dialog_Response_Description",
             "MessageBox_Description",
             // Game 0.7.12: the storage list's texts.
-            "StorageSummary",
+            "StartLetter", "StorageSummary",
         };
 
         private static string Folder()
@@ -82,7 +82,9 @@ namespace HometownStoreAccess.Tests
         public void ThaiSpellingMistakesOfTheGameAreFixed()
         {
             LangFile f = LangFile.Load(Path.Combine(Folder(), "th.game.txt"));
-            Assert.Equal("ผงซักฟอก", f.Entries["Product_Name/Washing Powder"]);
+            // (The game's own since 0.8.2: Washing Powder. New there: a misspelled event name.)
+            Assert.DoesNotContain("Product_Name/Washing Powder", f.Entries.Keys);
+            Assert.Equal("ไปที่ร้านขายเครื่องเขียน", f.Entries["Journal_Name/Journal_visit_Stationary"]);
             Assert.Equal("ยายสมศรี", f.Entries["Dialog_Name/Event_Grandma_Reveal_Locations_15"]);
             Assert.Contains("{v1}", f.Entries["ConfirmAndNotify/Warning: All items in Delivery Storage"]);
             foreach (string typo in new[] { "ฝงซัก", "น้ัำ", "สิงค้า", "สมสรี" })

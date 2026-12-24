@@ -190,6 +190,22 @@ namespace HometownStoreAccess.Speech
             }
         }
 
+        /// <summary>
+        /// Whether the mod's language is the player's yet: until the game tells, it is English, and a missing English
+        /// voice is nothing to tell a player whose language has one.
+        /// </summary>
+        public static bool LanguageKnown
+        {
+            get => _languageKnown;
+            set
+            {
+                if (value && !_languageKnown) _voiceLanguage = null;
+                _languageKnown = value;
+            }
+        }
+
+        private static bool _languageKnown;
+
         /// <summary>Gives Windows speech the voice, speed and volume of the settings (nothing for a screen reader).</summary>
         public static void ApplyVoice()
         {
@@ -212,7 +228,7 @@ namespace HometownStoreAccess.Speech
                         // With no voice at all for it, everything would be silent: say so once, in English, which
                         // nearly every Windows voice can read.
                         bool automatic = !_voices.Exists(v => string.Equals(v.Name, s.WindowsVoice.Value, StringComparison.OrdinalIgnoreCase));
-                        if (automatic && _toldNoVoice.Add(Loc.Language)) Say(string.Format(Loc.EnglishText("speech_no_voice"), VoicePick.EnglishName(Loc.Language)), false);
+                        if (automatic && _languageKnown && _toldNoVoice.Add(Loc.Language)) Say(string.Format(Loc.EnglishText("speech_no_voice"), VoicePick.EnglishName(Loc.Language)), false);
                     }
                 }
                 if (HasRate) PrismNative.prism_backend_set_rate(_backend, VoicePick.Percent(s.WindowsSpeed.Value) ?? _ownRate);
@@ -321,7 +337,15 @@ namespace HometownStoreAccess.Speech
             bool replace = Interlocked.Exchange(ref _replaceRequested, 0) == 1;
             if (Interlocked.Exchange(ref _reselectRequested, 0) == 1 || replace)
             {
+                bool newer = Buffer.HasPending;
+                string outputBefore = BackendName;
                 SelectBackend(true, replace, announceFailure: false);
+                // The message the output broke on is said again (Ctrl+R still has it too).
+                bool other = !string.Equals(outputBefore, BackendName, StringComparison.Ordinal);
+                string lost = replace || other ? Lost.Take(newer, other) : null;
+                // (On its own not through the buffer, which takes the same text again so soon for a repeat.)
+                if (lost != null && Buffer.HasPending) Buffer.AddCleaned(lost, false);
+                else if (lost != null) Send(lost, false);
             }
             // (Another language of the mod may need another Windows voice.)
             if (!string.Equals(_voiceLanguage, Loc.Language, StringComparison.Ordinal)) ApplyVoice();
@@ -367,6 +391,7 @@ namespace HometownStoreAccess.Speech
         }
 
         private static double _sentAt = -1;
+        private static readonly LostSpeech Lost = new LostSpeech();
 
         private static void Send(string text, bool interrupt)
         {
@@ -379,8 +404,10 @@ namespace HometownStoreAccess.Speech
             try
             {
                 int err = PrismNative.prism_backend_output(_backend, PrismNative.Utf8Z(text), interrupt);
-                if (err != 0)
+                if (err == 0) Lost.Said();
+                else
                 {
+                    Lost.Failed(text, interrupt);
                     // At most once a second, so a backend that keeps failing is not made anew every frame.
                     int tick = Environment.TickCount;
                     if (unchecked(tick - _lastReplaceTick) > 1000 || _lastReplaceTick == 0)

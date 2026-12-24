@@ -28,6 +28,8 @@ namespace HometownStoreAccess.Patches
             return names;
         }
 
+        public static bool Exists(string name) => File.Exists(SaveSystem.SaveFileNamePath(name));
+
         public static void GentleSaveList()
         {
             ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
@@ -82,7 +84,7 @@ namespace HometownStoreAccess.Patches
             string raw = __instance.inputNameField.text ?? string.Empty;
             string trimmed = raw.Trim();
             // Empty defaults to "Save Game" in the game's own code; only non-empty invalid names are rejected.
-            if (trimmed.Length > 0 && !SaveNameValidator.IsValid(trimmed))
+            if (trimmed.Length > 0 && !SaveNameValidator.CanSave(trimmed, SaveFlow.Exists))
             {
                 AudioCues.Play(Cue.Error);
                 SpeechService.Say(Loc.Get("save_invalid_name", trimmed), true, MsgCategory.Notices);
@@ -149,7 +151,7 @@ namespace HometownStoreAccess.Patches
     {
         private static bool Prefix(string filename)
         {
-            if (!SaveNameValidator.IsValid(filename))
+            if (!SaveNameValidator.CanSave(filename, SaveFlow.Exists))
             {
                 SaveFlow.FailedInCurrentSave = true;
                 SaveFlow.GentleSaveList();
@@ -247,7 +249,7 @@ namespace HometownStoreAccess.Patches
         {
             try
             {
-                if (!SaveNameValidator.IsValid(filename) || !File.Exists(SaveSystem.SaveFileNamePath(filename)))
+                if (!SaveNameValidator.CanLoad(filename, n => File.Exists(SaveSystem.SaveFileNamePath(n))))
                 {
                     AudioCues.Play(Cue.Error);
                     SpeechService.Say(Loc.Get("save_load_failed", filename ?? string.Empty), true, MsgCategory.Notices);
@@ -320,7 +322,8 @@ namespace HometownStoreAccess.Patches
                     RestoreText(__instance);
                     return false;
                 }
-                if (!SaveNameValidator.IsValid(trimmed))
+                // (A name left as it is needs no check: a save made without the mod can have any.)
+                if (trimmed != _oldName && !SaveNameValidator.IsValid(trimmed))
                 {
                     _rejected = true;
                     AudioCues.Play(Cue.Error);

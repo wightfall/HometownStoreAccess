@@ -174,7 +174,7 @@ namespace HometownStoreAccess.Patches
                 string tableName = tableEnum.GetTableName();
                 if (LanguageFiles.TryGetActiveGameText(tableName, key, out string translated))
                 {
-                    __result = translated;
+                    __result = LocalizationManager.ReplaceIconTags(translated);
                     return;
                 }
                 if (!GameTextFallbackPatch.IsEnglishSelected())
@@ -182,7 +182,7 @@ namespace HometownStoreAccess.Patches
                     string english = GameTextFallbackPatch.EnglishText(tableName, key);
                     if (english != null)
                     {
-                        __result = english;
+                        __result = LocalizationManager.ReplaceIconTags(english);
                         return;
                     }
                 }
@@ -216,13 +216,13 @@ namespace HometownStoreAccess.Patches
             {
                 if (LanguageFiles.TryGetActiveGameText(table, key, out string translated))
                 {
-                    __result = translated;
+                    __result = LocalizationManager.ReplaceIconTags(translated);
                     return;
                 }
                 if (!GameTextFallbackPatch.IsEnglishSelected())
                 {
                     string english = GameTextFallbackPatch.EnglishText(table, key);
-                    if (english != null) __result = english;
+                    if (english != null) __result = LocalizationManager.ReplaceIconTags(english);
                 }
             }
             catch (Exception e)

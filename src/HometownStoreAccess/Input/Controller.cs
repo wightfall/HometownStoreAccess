@@ -137,6 +137,18 @@ namespace HometownStoreAccess.Input
                 _enabled = true;
                 _probeFound = -1;
             }
+            // Windows gives a controller's buttons to every program, and the game runs on behind other windows:
+            // they are the game's only while its window is in front, as the keyboard's keys are.
+            if (!Application.isFocused)
+            {
+                if (_rumbleUntil > 0f) StopRumble();
+                Mapping.Reset();
+                // A button held on the way back is not a new press.
+                _seedNext = true;
+                _simulatedFrames = 0;
+                _simulatedRelease = false;
+                return;
+            }
             if (_simulatedFrames > 0 || _simulatedRelease)
             {
                 PadState sim = _simulatedFrames > 0 ? _simulated : default(PadState);
@@ -324,10 +336,18 @@ namespace HometownStoreAccess.Input
                 case PadAction.Pause:
                     if (UI.TextEntry.Active) break;
                     if (Contexts.Overlay.IsOpen) Contexts.Overlay.Close();
-                    else if (!GameActions.PopupOpen && !(UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfCongratulationActive()) && GlobeOption.Instance != null)
+                    // (The main menu has a question of its own, about a save from another version.)
+                    else if (!GameActions.PopupOpen && !MainMenuAsks() && !(UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfCongratulationActive()) && GlobeOption.Instance != null)
                         GlobeOption.Instance.ToggleOptionPanel();
                     break;
             }
+        }
+
+        private static bool MainMenuAsks()
+        {
+            if (UIPanelManager.Instance != null) return false;
+            MainMenuControl m = UnityEngine.Object.FindFirstObjectByType<MainMenuControl>();
+            return m != null && m.CheckIfConfirmActive();
         }
 
         /// <summary>Short vibration (errors, blocked placement).</summary>

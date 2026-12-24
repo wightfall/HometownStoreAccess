@@ -45,6 +45,18 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ASaveThatExistsLoadsWhateverItsName()
+        {
+            foreach (string name in new[] { "Day 5.", new string('a', SaveNameValidator.MaxLength + 1), "Day 5" })
+            {
+                Assert.True(SaveNameValidator.CanLoad(name, n => n == name));
+                Assert.False(SaveNameValidator.CanLoad(name, n => false));
+            }
+            Assert.False(SaveNameValidator.CanLoad(null, n => true));
+            Assert.False(SaveNameValidator.CanLoad(" ", n => true));
+        }
+
+        [Fact]
         public void RejectsControlCharactersAndOverlongNames()
         {
             Assert.False(SaveNameValidator.IsValid("abc\ndef"));
@@ -54,6 +66,18 @@ namespace HometownStoreAccess.Tests
             Assert.False(SaveNameValidator.IsValid(new string('a', SaveNameValidator.MaxLength + 1)));
             Assert.True(SaveNameValidator.IsValid(new string('a', SaveNameValidator.MaxLength)));
             Assert.True(SaveNameValidator.IsValid("  " + new string('a', SaveNameValidator.MaxLength) + "  "));
+        }
+
+        [Theory]
+        [InlineData("Day 5.", true, true)]
+        [InlineData("Day 5.", false, false)]
+        [InlineData("Day 5", false, true)]
+        [InlineData("..\\AutoSave", true, false)]
+        [InlineData("a/b", true, false)]
+        [InlineData("", true, false)]
+        public void ASaveThatExistsCanBeSavedOver(string name, bool exists, bool can)
+        {
+            Assert.Equal(can, SaveNameValidator.CanSave(name, n => exists));
         }
     }
 }

@@ -91,6 +91,7 @@ namespace HometownStoreAccess.Tests
                 Add(zip, "winhttp.dll", "proxy");
                 Add(zip, "doorstop_config.ini", "[General]");
                 Add(zip, "BepInEx/core/BepInEx.dll", "bepinex");
+                Add(zip, "BepInEx/core/0Harmony.dll", "harmony");
                 Add(zip, "BepInEx/plugins/HometownStoreAccess/HometownStoreAccess.dll", "mod " + version);
                 Add(zip, "BepInEx/plugins/HometownStoreAccess/prism.dll", "prism");
                 Add(zip, "BepInEx/plugins/HometownStoreAccess/version.txt", version);
@@ -393,6 +394,27 @@ namespace HometownStoreAccess.Tests
                 Assert.True(r.Success);
                 Assert.True(r.InstalledBepInEx);
                 Assert.Equal("proxy", File.ReadAllText(Path.Combine(game, "winhttp.dll")));
+            }
+        }
+
+        [Theory]
+        [InlineData("doorstop_config.ini", "[General]")]
+        [InlineData("BepInEx/core/0Harmony.dll", "harmony")]
+        public void ReinstallPutsBackAMissingBepInExFileAndLeavesTheOthers(string missing, string content)
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.8"));
+                string file = Path.Combine(game, missing.Replace('/', Path.DirectorySeparatorChar));
+                File.Delete(file);
+                File.WriteAllText(Path.Combine(game, "winhttp.dll"), "theirs");
+                Assert.Equal(InstallState.Installed, ModInstaller.GetStatus(game).State);
+                InstallResult r = ModInstaller.Install(game, ReleaseZip("1.5.8"));
+                Assert.True(r.Success);
+                Assert.False(r.InstalledBepInEx);
+                Assert.Equal(content, File.ReadAllText(file));
+                Assert.Equal("theirs", File.ReadAllText(Path.Combine(game, "winhttp.dll")));
             }
         }
 

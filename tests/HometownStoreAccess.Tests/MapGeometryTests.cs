@@ -17,6 +17,16 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void AShopTheTokenHasLeftIsNotWhereYouAre()
+        {
+            var shop = new[] { new GridPoint(3, 1) };
+            Assert.True(MapGeometry.IsAt(new GridPoint(3, 1), shop));
+            Assert.False(MapGeometry.IsAt(new GridPoint(0, 0), shop));
+            Assert.False(MapGeometry.IsAt(new GridPoint(3, 1), new GridPoint[0]));
+            Assert.True(MapGeometry.IsAt(null, shop));
+        }
+
+        [Fact]
         public void StepsBetween_FollowsTheRoad()
         {
             var road = Road();

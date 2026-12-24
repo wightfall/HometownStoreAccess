@@ -162,11 +162,14 @@ namespace HometownStoreAccess.Contexts
                 // Where the token stands, the distance says "you are here". The game still counts the last shop as the
                 // current one after the token has left it for a road sign, so this is only for a map without a token.
                 if (prof != null && lt.CurrentAtLocationProfile == prof && TokenCoord(Board) == null) parts.Add(Loc.Get("map_you_are_here"));
+                bool quest = false;
                 foreach (Journal j in EventJournalManager.Instance.CurrentJournals)
                 {
-                    if (MarksPlace(j, loc.LocationID)) { parts.Add(Loc.Get("map_quest")); break; }
+                    if (MarksPlace(j, loc.LocationID)) { quest = true; break; }
                 }
-                if (!lt.locationAlreadyNotify.Contains(loc.LocationID)) parts.Add(Loc.Get("map_new"));
+                // The map draws one mark: the event's, or else the one for a new place.
+                if (quest) parts.Add(Loc.Get("map_quest"));
+                else if (!lt.locationAlreadyNotify.Contains(loc.LocationID)) parts.Add(Loc.Get("map_new"));
                 if (loc.LocationID.lotteryPanel) parts.Add(Loc.Get("map_lottery"));
                 if (loc.LocationID.vehiclePanel) parts.Add(Loc.Get("map_vehicle_shop"));
             }
@@ -254,15 +257,16 @@ namespace HometownStoreAccess.Contexts
                 LocationProfile prof = InfoProfile(p);
                 if (prof != null)
                 {
+                    // (As here on the map: what there is and how much, no price. That is shown in the shop.)
                     foreach (TradeItemSet t in prof.currentItemList.Where(t => t.item != null))
                     {
                         TradeItemSet set = t;
-                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.item), set.amount, PriceText.Each(set.pricePerUnit)), "good:" + set.item.name, () => GameText.ItemDetails(set.item)) { Group = info });
+                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.item), set.amount), "good:" + set.item.name, () => GameText.ItemDetails(set.item)) { Group = info });
                     }
                     foreach (TradeShelfSet t in prof.currentShelfList.Where(t => t.shelf != null))
                     {
                         TradeShelfSet set = t;
-                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.shelf), set.amount, PriceText.Each(set.pricePerUnit)), "goodb:" + set.shelf.name, () => GameText.BuildingInfo(set.shelf)) { Group = info });
+                        items.Add(new TextItem(() => Loc.Get("goods_line", GameText.Name(set.shelf), set.amount), "goodb:" + set.shelf.name, () => GameText.BuildingInfo(set.shelf)) { Group = info });
                     }
                 }
                 LocationTradeManager ltm = LocationTradeManager.Instance;
@@ -334,13 +338,16 @@ namespace HometownStoreAccess.Contexts
 
         /// <summary>
         /// True for the place you are at when it has a screen to open again (a shop with stock today, the
-        /// lottery, the vehicle shop), as the game decides when you arrive.
+        /// lottery, the vehicle shop), as the game decides when you arrive. Not for a shop you have left for a
+        /// road sign, which the game still counts as the current one: that is a trip again.
         /// </summary>
         private static bool GoInAgain(LocationProfile prof)
         {
             LocationTradeManager ltm = LocationTradeManager.Instance;
             if (prof == null || prof.locationTradeID == null || ltm == null || ltm.CurrentAtLocationProfile != prof) return false;
             LocationTrade id = prof.locationTradeID;
+            var tiles = Nodes().OfType<Content_SelectLocation>().Where(n => n.LocationID == id).Select(n => new GridPoint(n.spawnCoordinate.x, n.spawnCoordinate.y));
+            if (!MapGeometry.IsAt(TokenCoord(Board), tiles)) return false;
             return id.lotteryPanel || id.vehiclePanel
                 || (prof.currentItemList != null && prof.currentItemList.Count > 0)
                 || (prof.currentShelfList != null && prof.currentShelfList.Count > 0);

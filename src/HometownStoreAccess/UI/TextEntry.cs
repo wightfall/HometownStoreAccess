@@ -51,14 +51,14 @@ namespace HometownStoreAccess.UI
                     {
                         Contexts.InputGuard.HoldUntilReleased(UnityEngine.KeyCode.Escape);
                     }
-                    string done = TextCleaner.Clean(_field.text);
+                    string done = TextCleaner.CleanOwn(_field.text);
                     SpeechService.Say(Loc.Get("edit_done", done.Length == 0 ? Loc.Get("state_empty") : done));
                 }
                 _field = focused;
                 if (_field != null)
                 {
                     _lastText = _field.text ?? string.Empty;
-                    string current = TextCleaner.Clean(_lastText);
+                    string current = TextCleaner.CleanOwn(_lastText);
                     NoteCaret();
                     // The game selects the whole text of a box that opens: the first letter typed replaces it.
                     bool all = current.Length > 0 && System.Math.Abs(_lastCaret - _lastAnchor) >= _lastText.Length;
@@ -67,6 +67,8 @@ namespace HometownStoreAccess.UI
                 return;
             }
             if (_field == null) return;
+            // Escape is about to end the editing: it is not also for the screen behind the box.
+            if (KeyboardState.GetKeyDown(UnityEngine.KeyCode.Escape)) Contexts.InputGuard.HoldUntilReleased(UnityEngine.KeyCode.Escape);
             string text = _field.text ?? string.Empty;
             if (text == _lastText)
             {

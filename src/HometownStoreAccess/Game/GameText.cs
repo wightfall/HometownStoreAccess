@@ -325,11 +325,9 @@ namespace HometownStoreAccess.Game
             Employee id = e.EmployeeID;
             return TextCleaner.Join(". ",
                 Name(id),
-                FixedText.TranslateEmployeeRole(id.role.ToString()),
                 Description(id),
                 EmployeeStateText(e),
-                EmployeeHandText(e),
-                Loc.Get("emp_stats", id.walkSpeed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), id.runSpeed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), id.rateOfWork, id.power));
+                EmployeeHandText(e));
         }
 
         private static string EmployeeHandText(EmployeeObject e)

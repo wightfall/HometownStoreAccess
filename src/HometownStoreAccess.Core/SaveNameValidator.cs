@@ -20,6 +20,19 @@ namespace HometownStoreAccess.Core
             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
         };
 
+        /// <summary>
+        /// Whether a save of this name can be read, given whether its file exists. The rules for new names do not
+        /// count here: a save made without the mod can have a name such as "Day 5.", and its file is good.
+        /// </summary>
+        public static bool CanLoad(string name, Func<string, bool> fileExists) => !string.IsNullOrWhiteSpace(name) && fileExists(name);
+
+        /// <summary>
+        /// Whether the game may write a save of this name: a good new name, or the name of a save that is there
+        /// already ("Day 5." made without the mod can be saved over). Never a path out of the saves folder.
+        /// </summary>
+        public static bool CanSave(string name, Func<string, bool> fileExists) =>
+            IsValid(name) || (CanLoad(name, fileExists) && name.IndexOfAny(new[] { '/', '\\', ':' }) < 0);
+
         /// <summary>True when <paramref name="name"/> is a safe single file stem on Windows.</summary>
         public static bool IsValid(string name)
         {

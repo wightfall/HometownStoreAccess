@@ -13,7 +13,7 @@ namespace HometownStoreAccess.Patches
     [HarmonyPatch(typeof(MainMenuControl), "Update")]
     internal static class MainMenuUpdateGuard
     {
-        private static bool Prefix() => !InputGuard.BlockGame;
+        private static bool Prefix() => !InputGuard.BlockGame && !UI.TextEntry.Active;
     }
 
     [HarmonyPatch(typeof(DialogPanel), "Update")]

@@ -179,7 +179,7 @@
       <a class="lang-pill" href="manual-th.html" hreflang="th"><span lang="th">ภาษาไทย</span> (Thai Manual)</a>
     </div>
     <h1>Hometown Store Access — Complete Player Manual</h1>
-    <p class="subtitle">Version 1.5.8 &middot; For Hometown Store Demo 0.8.1 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
+    <p class="subtitle">Version 1.5.9 &middot; For Hometown Store Demo 0.8.2 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
   </header>
 
   <nav class="toc" aria-label="Table of contents">
@@ -216,7 +216,7 @@
       <ul>
         <li><strong>Supported screen readers:</strong> Speech runs through <strong>Prism</strong>, so it works natively with <strong>NVDA</strong>, <strong>JAWS</strong>, <strong>ZDSR</strong>, and other screen readers, and automatically falls back to Windows <strong>OneCore</strong> or <strong>SAPI</strong> voices when no screen reader is running.</li>
         <li><strong>Built-in languages (both mod and game):</strong> English (<code>en</code>), Thai (<code>th</code>), Japanese (<code>ja</code>), Indonesian (<code>id</code>), and Traditional Chinese (<code>zh-HK</code>), plus unlimited custom languages via plain-text translation files.</li>
-        <li><strong>Game version tested:</strong> Hometown Store Demo <strong>0.8.1</strong> (Steam App 4643920) with <strong>BepInEx 5.4.23.6</strong>. For game version 0.7.12, use version 1.5.4 of the mod.</li>
+        <li><strong>Game version tested:</strong> Hometown Store Demo <strong>0.8.2</strong> (Steam App 4643920) with <strong>BepInEx 5.4.23.6</strong>. For game version 0.8.1, use version 1.5.8 of the mod; for 0.7.12, use version 1.5.4.</li>
       </ul>
       <p class="back-top"><a href="#top">Back to contents</a></p>
     </section>
@@ -245,7 +245,7 @@
 
       <h3>Manual Installation (ZIP)</h3>
       <ol>
-        <li>Download <code>HometownStoreAccess-1.5.8.zip</code> from Releases.</li>
+        <li>Download <code>HometownStoreAccess-1.5.9.zip</code> from Releases.</li>
         <li>Extract everything directly into the game folder so that <code>winhttp.dll</code> sits next to <code>HometownStore.exe</code>.</li>
         <li>Launch the game from Steam. The first startup takes a few extra seconds while BepInEx initializes.</li>
       </ol>
@@ -405,7 +405,7 @@
       </div>
 
       <h3>Pause Menu / Options</h3>
-      <p>Press <kbd>Escape</kbd> (or <kbd>Start</kbd> on a controller) to open Options / Pause Menu, organized into four sections: <strong>General</strong> (Full screen, Show info, Game language), <strong>Sound</strong> (Master, Music, and Sound effects volume sliders), <strong>Game</strong> (Save, Return to main menu, Quit to desktop — in-game only), and <strong>About</strong> (shows the current game version, e.g., <em>Hometown Store version 0.8.1</em>).</p>
+      <p>Press <kbd>Escape</kbd> (or <kbd>Start</kbd> on a controller) to open Options / Pause Menu, organized into four sections: <strong>General</strong> (Full screen, Show info, Game language), <strong>Sound</strong> (Master, Music, and Sound effects volume sliders), <strong>Game</strong> (Save, Return to main menu, Quit to desktop — in-game only), and <strong>About</strong> (shows the current game version, e.g., <em>Hometown Store version 0.8.2</em>).</p>
 
       <h3>Saving, Autosaving, Overwriting, Renaming &amp; Deleting</h3>
       <ul>
@@ -486,8 +486,8 @@
       <p>Game version 0.7.12 introduced the employee system, and version 0.8.0 added hiring and events with employees (unlockable as you progress or in updates beyond the demo). The mod supports every part of it:</p>
       <ul>
         <li><strong>Unlock popup:</strong> When an event or reward unlocks a new employee, the reward screen announces <em>"You Unlock New Employee"</em> (the game's own title since version 0.8.1) with their name.</li>
-        <li><strong>Employees tab:</strong> Open the <strong>Customers</strong> panel from the Toolbar (or Town Map), press <kbd>Page Down</kbd> to reach <strong>Pages</strong>, and press <kbd>Enter</kbd> on <strong>Employees</strong>. Each employee card shows their name, stats (role such as <em>Restocker</em>, Walk speed, Run speed, Work ticks, and Hands carry slots), any items they are currently holding, and a <strong>Working</strong> toggle (<kbd>Enter</kbd> turns them on or off duty). If you have not unlocked any employees yet, the list reads <em>"No employees yet"</em>.</li>
-        <li><strong>On the shop floor:</strong> Employees appear in the <strong>Employees</strong> and <strong>Everything</strong> scanner categories, when walking across their cell, and when pressing <kbd>I</kbd> (which also reads their role and stats). You hear their name, what they are doing (<em>idle, going to storage, picking up stock, going to a shelf, restocking a shelf, returning to storage, putting leftovers back, going home</em>), and what items they are carrying.</li>
+        <li><strong>Employees tab:</strong> Open the <strong>Customers</strong> panel from the Toolbar (or Town Map), press <kbd>Page Down</kbd> to reach <strong>Pages</strong>, and press <kbd>Enter</kbd> on <strong>Employees</strong>. Each employee card shows their name, any items they are currently holding, and a <strong>Working</strong> toggle (<kbd>Enter</kbd> turns them on or off duty). If you have not unlocked any employees yet, the list reads <em>"No employees yet"</em>.</li>
+        <li><strong>On the shop floor:</strong> Employees appear in the <strong>Employees</strong> and <strong>Everything</strong> scanner categories, when walking across their cell, and when pressing <kbd>I</kbd>. You hear their name, what they are doing (<em>idle, going to storage, picking up stock, going to a shelf, restocking a shelf, returning to storage, putting leftovers back, going home</em>), and what items they are carrying.</li>
         <li><strong>Live activity notices:</strong> The mod announces when an employee starts or resumes work, restocks a shelf (with quantity and item name), returns leftovers to storage, or heads home. Toggle these anytime with <strong>Employee activity</strong> in <kbd>F5</kbd>.</li>
       </ul>
       <p class="back-top"><a href="#top">Back to contents</a></p>
@@ -572,9 +572,9 @@
 
       <h3>Lottery Stand</h3>
       <ol>
-        <li>First, activate <strong>Scratch the hint card</strong> to reveal today's hint (whether the winning number is greater than or less than a given number).</li>
-        <li>Choose your ticket number using <kbd>Left</kbd>/<kbd>Right</kbd> (or the <strong>Minus 10</strong> / <strong>Plus 10</strong> buttons), or press the <strong>Random</strong> button to pick a number matching the hint (if all hint-matching numbers are already bought, the mod announces that none are left).</li>
-        <li>Press <strong>Buy</strong> to add tickets to your ticket list, then press <strong>Check</strong>. The mod announces <em>"Drawing the winning number..."</em> while the draw plays and reads the winning number and prize result once ready.</li>
+        <li>Press <strong>Buy ticket</strong> to pay the day's price. You can play once a day. The mod says your money and goes to the first of nine tickets, each with a three-digit number.</li>
+        <li>Press <kbd>Enter</kbd> on a ticket to pick it. The mod announces <em>"Drawing the winning number..."</em> while the wheels turn, then reads the winning number, the result and your money.</li>
+        <li>After the draw, the list marks your ticket and the winning ticket. If you close the stand during the draw, you lose nothing: open it again to hear the result.</li>
       </ol>
 
       <h3>Vehicle Shop</h3>
@@ -752,7 +752,7 @@
       <ul>
         <li><strong>No speech at all:</strong> Confirm <code>winhttp.dll</code> and the <code>BepInEx</code> folder sit next to <code>HometownStore.exe</code>. Open <code>BepInEx\LogOutput.log</code> and check for <code>Hometown Store Access</code>. If your screen reader was not auto-detected, select it directly under <strong>Speech output</strong> in <kbd>F5</kbd>.</li>
         <li><strong>"Part of Hometown Store Access is not working":</strong> A game update changed something the mod needs. Only that part fails; the rest keeps working. The message names the version of the game and the version the mod was made for. Start the installer and press <strong>Check for updates</strong>; if there is no newer version yet, please report it as described at the end of this list.</li>
-        <li><strong>Without a screen reader, messages in your language are silent:</strong> Windows has no voice for that language. The mod says so once, in English. Add a voice in Windows Settings, Time and language, Speech, then start the game again.</li>
+        <li><strong>Without a screen reader, messages in your language are silent:</strong> Windows has no voice for that language. The mod says so once, in English. Add a voice in Windows Settings, Time and language, Speech, then start the game again, or choose another speech output in the settings (<kbd>F5</kbd>).</li>
         <li><strong>Speech feels too chatty:</strong> Open <kbd>F5</kbd> and disable optional notices you do not need (such as customer speech bubbles, customers leaving, weather, or key hints once you learn the keys).</li>
         <li><strong>Everything suddenly went quiet or empty:</strong> You likely pressed <kbd>F3</kbd> (the game's screenshot Hide HUD hotkey). Press <kbd>F3</kbd> again to restore the HUD.</li>
         <li><strong>Escape did not close a screen:</strong> Inside a text box (search box or save name box), the first <kbd>Escape</kbd> only stops typing; press <kbd>Escape</kbd> a second time to close the panel.</li>
@@ -764,7 +764,7 @@
   </main>
 
   <footer>
-    <p>Hometown Store Access v1.5.8 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
+    <p>Hometown Store Access v1.5.9 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
   </footer>
 </body>
 </html>

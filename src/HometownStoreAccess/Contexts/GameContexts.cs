@@ -67,7 +67,11 @@ namespace HometownStoreAccess.Contexts
         private static bool SkipHiddenGroup(GameObject go)
         {
             var cg = go.GetComponent<CanvasGroup>();
-            return cg != null && (cg.alpha <= 0.01f || !cg.blocksRaycasts);
+            if (cg != null && (cg.alpha <= 0.01f || !cg.blocksRaycasts)) return true;
+            // The envelope stays behind the opened letter, which covers it: Enter is then the letter's own.
+            if (go.name != "Letter" || go.transform.parent == null) return false;
+            Transform open = go.transform.parent.Find("LetterContent");
+            return open != null && open.gameObject.activeInHierarchy;
         }
     }
 }

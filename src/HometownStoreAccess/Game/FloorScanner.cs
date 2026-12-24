@@ -179,6 +179,7 @@ namespace HometownStoreAccess.Game
             {
                 string lastOccupant = null;
                 int freeStart = int.MinValue;
+                CellKind freeKind = CellKind.None;
                 foreach (FloorCell cell in row.Cells)
                 {
                     if (cell.Kind == CellKind.Special)
@@ -200,9 +201,11 @@ namespace HometownStoreAccess.Game
                     lastOccupant = null;
                     if (_category == Category.FreeSpots && cell.Kind != CellKind.None)
                     {
-                        if (freeStart == int.MinValue)
+                        // (Free shop floor right beside free back room is a second spot.)
+                        if (freeStart == int.MinValue || cell.Kind != freeKind)
                         {
                             freeStart = cell.X;
+                            freeKind = cell.Kind;
                             int length = 0;
                             for (int x = cell.X; row.At(x) != null && row.At(x).Occupant == null && row.At(x).Kind == cell.Kind; x++) length++;
                             string where = cell.Kind == CellKind.BackRoom ? Loc.Get("cell_back_room") : Loc.Get("cell_shop_floor");

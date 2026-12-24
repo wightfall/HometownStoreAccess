@@ -529,10 +529,8 @@ namespace HometownStoreAccess.Contexts
             if (cp != null && cp.gameObject.activeInHierarchy && cp.contentCustomerGroupParent != null && cp.transform.IsChildOf(p.transform))
             {
                 string customers = Loc.Get("label_customers");
-                foreach (Transform t in cp.contentCustomerGroupParent)
+                foreach (ContentCustomerGroup g in CustomerPanelContext.Cards(cp))
                 {
-                    var g = t.GetComponent<ContentCustomerGroup>();
-                    if (g == null || g.customerProfile == null || g.customerProfile.customerID == null || !t.gameObject.activeInHierarchy) continue;
                     CustomerProfile prof = g.customerProfile;
                     items.Add(new TextItem(() => CustomerPanelContext.Describe(prof), "tutcust:" + prof.customerID.name) { Group = customers });
                 }

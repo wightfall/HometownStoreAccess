@@ -49,6 +49,8 @@ namespace HometownStoreAccess.Installer
         private readonly List<string> _languageCodes = new List<string>(Loc.SupportedLanguages);
         private bool _loading = true;
         private bool _checkingUpdates;
+        // Check for updates was pressed while the check at start-up ran: that check tells its result.
+        private bool _updateResultWanted;
         private bool _busy;
 
         public MainForm(string detectedFolder)
@@ -268,7 +270,8 @@ namespace HometownStoreAccess.Installer
             _removeBepInEx.Enabled = _uninstall.Enabled && !st.OtherPluginsPresent;
             if (!preserveRemoveCheck || !_removeBepInEx.Enabled)
             {
-                _removeBepInEx.Checked = (unfinished ? _unfinishedRemoveBepInEx : st.BepInExInstalledByMod) && !st.OtherPluginsPresent;
+                // Never ticked by itself: it also deletes the settings and the player's own translations.
+                _removeBepInEx.Checked = unfinished && _unfinishedRemoveBepInEx && !st.OtherPluginsPresent;
             }
             else
             {
@@ -490,9 +493,14 @@ namespace HometownStoreAccess.Installer
         /// </summary>
         private async Task CheckForUpdates(bool manual)
         {
-            if (_checkingUpdates || _busy) return;
+            if (_busy) return;
+            if (_checkingUpdates)
+            {
+                if (manual) _updateResultWanted = true;
+                return;
+            }
             _checkingUpdates = true;
-            if (manual) _checkUpdates.Enabled = false;
+            // (The button stays on: switched off, it would lose the focus to the next one, "Open game folder".)
             try
             {
                 ReleaseInfo latest;
@@ -502,14 +510,14 @@ namespace HometownStoreAccess.Installer
                 }
                 catch (Exception e)
                 {
-                    if (manual && !IsDisposed && IsHandleCreated) MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    if ((manual || _updateResultWanted) && !IsDisposed && IsHandleCreated) MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 if (IsDisposed || !IsHandleCreated || _busy) return;
                 string current = HaveVersion();
                 if (latest == null || !UpdateInfo.ShouldOffer(latest.Version, _installedVersion, _payloadVersion))
                 {
-                    if (manual) MessageBox.Show(this, Loc.Get("inst_up_to_date", current ?? "?"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (manual || _updateResultWanted) MessageBox.Show(this, Loc.Get("inst_up_to_date", current ?? "?"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
                 using (var dlg = new UpdateForm(latest, current))
@@ -521,7 +529,9 @@ namespace HometownStoreAccess.Installer
             finally
             {
                 _checkingUpdates = false;
-                if (!IsDisposed && !_busy) _checkUpdates.Enabled = true;
+                _updateResultWanted = false;
+                // (Also while an install or uninstall runs: neither turns the button on again.)
+                if (!IsDisposed) _checkUpdates.Enabled = true;
             }
         }
 

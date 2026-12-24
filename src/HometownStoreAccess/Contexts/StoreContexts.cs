@@ -177,18 +177,21 @@ namespace HometownStoreAccess.Contexts
             }
             Add(ui.nextPhase, NextPhaseLabel);
             Add(ui.skipDayButton);
-            if (ui.phaseMaininterface != null)
+            PhaseMaininterface hud = StatusText.Hud();
+            if (hud != null)
             {
                 // The game disables the button of the current speed; say "current" rather than "unavailable".
-                foreach (Button b in new[] { ui.phaseMaininterface.pauseButton, ui.phaseMaininterface.x1Button, ui.phaseMaininterface.x2Button, ui.phaseMaininterface.x3Button })
+                foreach (Button b in new[] { hud._PauseButton, hud._X1Button, hud._X2Button, hud._X3Button })
                 {
                     if (b == null || added.Contains(b) || !UiUtil.IsShown(b.gameObject)) continue;
                     added.Add(b);
                     Button speed = b;
                     items.Add(new ActionItem(() => UiUtil.LabelFor(speed.gameObject), () =>
                     {
-                        if (speed.IsInteractable()) UiUtil.Click(speed.gameObject);
-                        else if (StatusText.IsCurrentSpeed(speed, ui.phaseMaininterface)) Speech.SpeechService.Say(Loc.Get("state_current"), true);
+                        // Outside opening hours the buttons can be pressed, but the game keeps its normal speed.
+                        bool open = GameControl.Instance != null && GameControl.Instance.CurrentGamePhase == GamePhase.Noon;
+                        if (open && speed.IsInteractable()) UiUtil.Click(speed.gameObject);
+                        else if (StatusText.IsCurrentSpeed(speed, hud)) Speech.SpeechService.Say(Loc.Get("state_current"), true);
                         else
                         {
                             // The button is still marked from before closing time, but time runs at normal speed.
@@ -199,7 +202,7 @@ namespace HometownStoreAccess.Contexts
                     {
                         // From the real game speed: once the shop has closed the game runs at normal speed
                         // but leaves the old speed button marked.
-                        ValueFunc = () => StatusText.IsCurrentSpeed(speed, ui.phaseMaininterface) ? Loc.Get("state_current") : null,
+                        ValueFunc = () => StatusText.IsCurrentSpeed(speed, hud) ? Loc.Get("state_current") : null,
                         TargetObject = speed.gameObject,
                     });
                 }
@@ -442,7 +445,8 @@ namespace HometownStoreAccess.Contexts
                 {
                     Group = bp,
                     DetailFunc = () => BlueprintDetails(b),
-                    OnActivateAlt = () => GameActions.SellBlueprint(b),
+                    // (The game does not buy a cash register back.)
+                    OnActivateAlt = b is Cashier ? (System.Action)null : () => GameActions.SellBlueprint(b),
                 });
             }
             if (blueprints.Count == 0)
@@ -478,7 +482,7 @@ namespace HometownStoreAccess.Contexts
 
         // The game colours each blueprint card by its goods category: said with the details.
         private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b),
-            Loc.Get("building_category", TradeContext.CategoryLabel(b.buildingCategory.ToString())), Hints.Get("hint_blueprint"));
+            Loc.Get("building_category", TradeContext.CategoryLabel(b.buildingCategory.ToString())), b is Cashier ? null : Hints.Get("hint_blueprint"));
 
         /// <summary>
         /// True when a name in the build list starts with B (then B is a letter jump there). Every blueprint
@@ -678,16 +682,29 @@ namespace HometownStoreAccess.Contexts
             return TextCleaner.Join(", ", parts.ToArray());
         }
 
+        /// <summary>The bar with the money, the time of day and the speed buttons that is on the screen, or null (the game has several).</summary>
+        public static PhaseMaininterface Hud()
+        {
+            UIPanelManager ui = UIPanelManager.Instance;
+            if (ui == null || ui.mainInterface == null) return null;
+            foreach (GameObject root in ui.mainInterface)
+            {
+                if (root == null || !root.activeInHierarchy) continue;
+                foreach (PhaseMaininterface h in root.GetComponentsInChildren<PhaseMaininterface>()) return h;
+            }
+            return null;
+        }
+
         /// <summary>True when this speed button is the speed the game runs at now.</summary>
         public static bool IsCurrentSpeed(Button b, PhaseMaininterface hud)
         {
             TimeControl tc = TimeControl.Instance;
             if (b == null || hud == null || tc == null) return false;
             float s = Time.timeScale;
-            if (b == hud.pauseButton) return s == 0f;
-            if (b == hud.x1Button) return Mathf.Approximately(s, tc.X1TimeScale);
-            if (b == hud.x2Button) return Mathf.Approximately(s, tc.X2TimeScale);
-            if (b == hud.x3Button) return Mathf.Approximately(s, tc.X3TimeScale);
+            if (b == hud._PauseButton) return s == 0f;
+            if (b == hud._X1Button) return Mathf.Approximately(s, tc.X1TimeScale);
+            if (b == hud._X2Button) return Mathf.Approximately(s, tc.X2TimeScale);
+            if (b == hud._X3Button) return Mathf.Approximately(s, tc.X3TimeScale);
             return false;
         }
 
