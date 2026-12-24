@@ -95,6 +95,32 @@ namespace HometownStoreAccess.Core
         private readonly KeyRepeater _newer = new KeyRepeater();
         private readonly List<PadAction> _actions = new List<PadAction>(8);
         private PadState _previous;
+        // The axis each stick is pushed along (see Steady).
+        private StickAxis _leftAxis, _rightAxis;
+
+        private enum StickAxis { None, Across, Upright }
+
+        /// <summary>
+        /// A stick held at a slant keeps the direction it has until the other one is clearly stronger: a trembling
+        /// thumb near 45 degrees would press the two in turn.
+        /// </summary>
+        private static void Steady(ref float x, ref float y, ref StickAxis axis)
+        {
+            const float pushed = 0.55f, clearly = 1.2f;
+            float across = Math.Abs(x), upright = Math.Abs(y);
+            if (across <= pushed && upright <= pushed) axis = StickAxis.None;
+            else if (axis == StickAxis.None) axis = upright >= across ? StickAxis.Upright : StickAxis.Across;
+            else if (axis == StickAxis.Across && (across <= pushed || upright > across * clearly)) axis = StickAxis.Upright;
+            else if (axis == StickAxis.Upright && (upright <= pushed || across > upright * clearly)) axis = StickAxis.Across;
+            if (axis == StickAxis.Across) y = 0f;
+            else if (axis == StickAxis.Upright) x = 0f;
+        }
+
+        private void Steady(ref PadState state)
+        {
+            Steady(ref state.LeftX, ref state.LeftY, ref _leftAxis);
+            Steady(ref state.RightX, ref state.RightY, ref _rightAxis);
+        }
 
         /// <summary>Holding a button this long (seconds) gives its second action.</summary>
         public const double LongPress = 0.6;
@@ -135,6 +161,7 @@ namespace HometownStoreAccess.Core
         public void Reset()
         {
             _previous = default(PadState);
+            _leftAxis = _rightAxis = StickAxis.None;
             _backDownAt = _startDownAt = _ltDownAt = _rtDownAt = -1;
             _xDownAt = _yDownAt = _lbDownAt = _rbDownAt = _rsDownAt = _lsDownAt = -1;
             _backLongFired = _startLongFired = _ltLongFired = _rtLongFired = false;
@@ -154,6 +181,7 @@ namespace HometownStoreAccess.Core
         public void Seed(PadState state, double now)
         {
             Reset();
+            Steady(ref state);
             bool up = (state.Buttons & PadButtons.DPadUp) != 0 || state.StickUp;
             bool down = (state.Buttons & PadButtons.DPadDown) != 0 || state.StickDown;
             bool left = (state.Buttons & PadButtons.DPadLeft) != 0 || state.StickLeft;
@@ -181,6 +209,7 @@ namespace HometownStoreAccess.Core
         {
             var actions = _actions;
             actions.Clear();
+            Steady(ref state);
             bool up = (state.Buttons & PadButtons.DPadUp) != 0 || state.StickUp;
             bool down = (state.Buttons & PadButtons.DPadDown) != 0 || state.StickDown;
             bool left = (state.Buttons & PadButtons.DPadLeft) != 0 || state.StickLeft;

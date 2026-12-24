@@ -122,12 +122,27 @@ namespace HometownStoreAccess.Core
             return c;
         }
 
+        // (Also while an editor has it open, when that lets others read.)
+        private static FileStream Open(string path) => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+        public static bool CanRead(string path)
+        {
+            try
+            {
+                using (Open(path)) return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
         public static LangFile Load(string path)
         {
             var f = new LangFile();
             try
             {
-                using (var reader = new StreamReader(path, Encoding.UTF8))
+                using (var reader = new StreamReader(Open(path), Encoding.UTF8))
                 {
                     int lineNum = 0;
                     string line;

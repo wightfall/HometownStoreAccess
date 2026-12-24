@@ -217,7 +217,7 @@ Hold Ctrl while a list is open.
 | T | Day, phase and time (travel points in the evening), money, shop level and weather |
 | P | Pause or resume while the shop is open |
 | 1, 2, 3 | Normal, double, fast game speed |
-| N | Next phase: open the shop, go to the map, or end the day |
+| N | Next phase: open the shop or go to the map; on the map, back to the shop. End of the day is an entry of the map. |
 | B | Build mode; B again closes it (not while the map is up) |
 | K | Customers in the shop and what they are doing |
 | J | Current goal or tutorial step |
@@ -318,7 +318,8 @@ keys take over again when you press one.
 
 A save can hold two buildings on the same spot, or one outside the shop. The game would lose one of
 them, with its goods. The mod moves it to the nearest free place as the save loads. When there is no
-room, it goes back into your blueprints and its goods into the storage, and you hear which one.
+room, it goes back into your blueprints and its goods into the storage (or onto the delivery truck,
+when the storage is full), and you hear which one.
 
 When no blueprint is left, also right after you place or sell the last one, the list has the game's
 own warning where the blueprints were ("You don't have any buildings available").

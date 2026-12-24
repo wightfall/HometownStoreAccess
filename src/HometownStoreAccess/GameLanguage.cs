@@ -57,6 +57,7 @@ namespace HometownStoreAccess
         private static readonly object ScanLock = new object();
         private static volatile string _scanError;
         private static bool _templatesWritten;
+        private static bool _folderFailed;
         private static bool _gameTextDirty = true;
 
         public static string Folder => Path.Combine(Plugin.PluginDirectory, "lang");
@@ -176,8 +177,18 @@ namespace HometownStoreAccess
                 {
                     // A worker's older result would only repeat what this scan finds.
                     lock (ScanLock) _scanResult = null;
-                    Directory.CreateDirectory(Folder);
-                    changed = ScanForChanges();
+                    try
+                    {
+                        Directory.CreateDirectory(Folder);
+                        changed = ScanForChanges();
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        // Without the player's own files; the built-in texts still go in.
+                        changed = false;
+                        if (!_folderFailed) Log.Warn("Language files: " + e.Message);
+                        _folderFailed = true;
+                    }
                 }
                 else
                 {
@@ -226,12 +237,15 @@ namespace HometownStoreAccess
         }
 
         /// <summary>The write time of every translation file in the folder (safe on any thread).</summary>
-        private static Dictionary<string, DateTime> ReadStamps()
+        /// <param name="known">The times found before: a file that could not be read then (no time) keeps none until it can.</param>
+        private static Dictionary<string, DateTime> ReadStamps(Dictionary<string, DateTime> known)
         {
             var now = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
             foreach (string file in Directory.GetFiles(Folder, "*.txt"))
             {
-                if (IsTranslationFileName(Path.GetFileName(file))) now[file] = File.GetLastWriteTimeUtc(file);
+                if (!IsTranslationFileName(Path.GetFileName(file))) continue;
+                bool waiting = known.TryGetValue(file, out DateTime before) && before == DateTime.MinValue && !LangFile.CanRead(file);
+                now[file] = waiting ? DateTime.MinValue : File.GetLastWriteTimeUtc(file);
             }
             return now;
         }
@@ -255,7 +269,7 @@ namespace HometownStoreAccess
         /// <summary>Reads the folder now (start-up); true when a file was added, changed or removed.</summary>
         private static bool ScanForChanges()
         {
-            Dictionary<string, DateTime> now = ReadStamps();
+            Dictionary<string, DateTime> now = ReadStamps(Stamps);
             if (SameStamps(now, Stamps)) return false;
             UseStamps(now);
             return true;
@@ -274,7 +288,7 @@ namespace HometownStoreAccess
                 try
                 {
                     if (!Directory.Exists(Folder)) return;
-                    Dictionary<string, DateTime> now = ReadStamps();
+                    Dictionary<string, DateTime> now = ReadStamps(known);
                     if (!SameStamps(now, known))
                     {
                         lock (ScanLock) _scanResult = now;
@@ -962,6 +976,7 @@ namespace HometownStoreAccess
             // With the mod language on Automatic, the message is already in the new language.
             SyncModLanguage();
             SpeechService.Say(Loc.Get("language_changed", name), true);
+            if (Plugin.Settings.TakeSaveFailed()) SpeechService.Say(Loc.Get("set_not_saved"), false, MsgCategory.Notices);
         }
 
         /// <summary>

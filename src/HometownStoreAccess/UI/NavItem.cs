@@ -184,6 +184,11 @@ namespace HometownStoreAccess.UI
         private readonly string _key;
         public Func<string> DetailFunc;
         public Func<string> ValueFunc;
+        /// <summary>Asked before the click: true when the button must not be pressed now, and why has been said.</summary>
+        public Func<bool> Refuses;
+        private bool _refused;
+
+        public override bool PlaysOwnSound => _refused;
 
         public ButtonItem(Selectable sel, Func<string> label = null, string key = null)
         {
@@ -208,7 +213,14 @@ namespace HometownStoreAccess.UI
 
         public override bool Activate()
         {
+            _refused = false;
             if (_sel == null) return false;
+            if (Enabled && Refuses != null && Refuses())
+            {
+                _refused = true;
+                Audio.AudioCues.Play(Audio.Cue.Error);
+                return true;
+            }
             if (!Enabled)
             {
                 string unavailable = Loc.Get("state_unavailable");

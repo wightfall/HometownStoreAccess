@@ -190,6 +190,23 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ATremblingSlantedStickKeepsItsDirection()
+        {
+            var m = new ControllerMapping();
+            var fired = new List<PadAction>();
+            for (int i = 0; i < 20; i++)
+            {
+                float d = i % 2 == 0 ? 0.03f : -0.03f;
+                fired.AddRange(m.Update(new PadState { LeftX = 0.7f + d, LeftY = 0.7f - d }, i * 0.016));
+            }
+            Assert.Equal(new[] { PadAction.Right }, fired);
+            // Clearly the other way now.
+            Assert.Contains(PadAction.Up, m.Update(new PadState { LeftX = 0.6f, LeftY = 0.8f }, 0.4));
+            Assert.Empty(m.Update(new PadState(), 0.5));
+            Assert.Contains(PadAction.Up, m.Update(new PadState { LeftX = 0.69f, LeftY = 0.7f }, 0.6));
+        }
+
+        [Fact]
         public void StickActsLikeDpad()
         {
             var m = new ControllerMapping();

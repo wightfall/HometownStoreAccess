@@ -245,7 +245,7 @@ namespace HometownStoreAccess.Contexts
                 Transfer.AddAll(items, s.giveAllButton, t._refInventory, tName, actions, () => Loc.Get("label_give_all", sName, tName));
                 Transfer.AddAll(items, s.takeAllButton, s._refInventory, sName, actions, () => Loc.Get("label_take_all", tName, sName));
             }
-            UiScan.AddControl(items, t.closeButton, Loc.Get("group_actions"), () => Loc.Get("label_close"));
+            if (UiScan.AddControl(items, t.closeButton, Loc.Get("group_actions"), () => Loc.Get("label_close")) is ButtonItem close) close.Refuses = KeptOpen;
             if (t._refShelfObject != null)
             {
                 string canHold = Loc.Get("group_can_hold");

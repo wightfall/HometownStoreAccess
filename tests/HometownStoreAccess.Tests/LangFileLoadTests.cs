@@ -29,6 +29,12 @@ namespace HometownStoreAccess.Tests
                 {
                     Assert.True(LangFile.Load(path).ReadFailed);
                 }
+                // An editor that lets others read is no obstacle.
+                using (new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.ReadWrite, System.IO.FileShare.ReadWrite))
+                {
+                    Assert.True(LangFile.CanRead(path));
+                    Assert.False(LangFile.Load(path).ReadFailed);
+                }
                 LangFile f = LangFile.Load(path);
                 Assert.False(f.ReadFailed);
                 Assert.Equal("Cargado", f.Entries["mod_ready"]);

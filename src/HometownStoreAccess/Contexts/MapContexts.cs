@@ -55,7 +55,7 @@ namespace HometownStoreAccess.Contexts
 
         public override void OnEnter()
         {
-            _visit = false;
+            _visit = _closeAfterStep = false;
             _lastIndex = Board != null ? Board._currentIndex : -1;
             _wasMoving = false;
             _lastInfoKey = Panel?.previousShowTarget;
@@ -314,7 +314,7 @@ namespace HometownStoreAccess.Contexts
                 items.Add(new ActionItem(() => UiUtil.LabelFor(end.gameObject), () => UiUtil.Click(end.gameObject), "end_day")
                 {
                     Group = map,
-                    EnabledFunc = () => (Board == null || !Board._isMoving) && end.IsInteractable(),
+                    EnabledFunc = () => (Board == null || !Board._isMoving) && !Patches.AreaChange.Running(p) && end.IsInteractable(),
                     TargetObject = end.gameObject,
                 });
             }
@@ -437,6 +437,11 @@ namespace HometownStoreAccess.Contexts
             UiUtil.Click(node.gameObject);
         }
 
+        // N in walk mode, pressed during a step.
+        private bool _closeAfterStep;
+
+        internal void CloseAfterStep() => _closeAfterStep = _walkMode;
+
         public override void Tick()
         {
             SelectLocationPanel p = Panel;
@@ -490,6 +495,12 @@ namespace HometownStoreAccess.Contexts
             {
                 _visit = false;
                 if (_walkMode) VisitHere(b);
+            }
+            if (_closeAfterStep && !b._isMoving)
+            {
+                _closeAfterStep = false;
+                GameActions.ClickIfAvailable(UIPanelManager.Instance.nextPhase, Loc.Get("next_phase_unavailable"));
+                return;
             }
 
             // Info panel for a newly selected place: read it and focus Travel.

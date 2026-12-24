@@ -11,7 +11,7 @@ namespace HometownStoreAccess.Game
     /// saved there. As such a save loads, the game takes the cells at that point, and when another building has one of
     /// them, it leaves the building out, with all that is in it. Up to 1.5.9 a click of the mouse while the keyboard
     /// placed a building could also save it on cells that were taken, or not for it. Here such a building gets the
-    /// nearest free cells first; without any, it goes back into the blueprints and its goods into the storage.
+    /// nearest free cells first; without any, it goes back into the blueprints and its goods into the storage, or onto the truck.
     /// </summary>
     [HarmonyLib.HarmonyPatch(typeof(BuildingSystem), nameof(BuildingSystem.LoadData))]
     internal static class MisplacedBuildings
@@ -40,21 +40,36 @@ namespace HometownStoreAccess.Game
             NoRoom.Clear();
         }
 
-        /// <summary>As the game picks a building up: made once more with its goods, then taken away again.</summary>
+        /// <summary>
+        /// Back into the blueprints, without making the building once more: the game's own way to take one away leaves
+        /// goods out when a storage slot takes only some of a stack, and takes a storage's slots off twice.
+        /// </summary>
         private static void PutAway(BuildingSystem bs, BuildingObjectData b)
         {
-            BuildingObject held = bs.currentTempBuilding;
-            bs.InstantiateBuilding(b.ID, b.Position);
-            BuildingObject made = bs.currentTempBuilding;
-            bs.currentTempBuilding = held;
-            if (made is ShelfObject shelf) shelf.ShelfInventory.ConvertTo(b.ShelfInventory);
-            if (made is ManufactureObject machine)
+            bs.AddBlueprint(b.ID, 1, isNew: false);
+            bool stored = false, onTruck = false;
+            ResourceManager rm = ResourceManager.Instance;
+            foreach (Inventory from in new[] { b.ShelfInventory, b.OutputInventory })
             {
-                machine.InputInventory.ConvertTo(b.ShelfInventory);
-                machine.OutputInventory.ConvertTo(b.OutputInventory);
+                if (from?.ItemList == null) continue;
+                foreach (ItemSlotData stack in from.ItemList)
+                {
+                    if (stack == null || stack.ID == null) continue;
+                    int left = stack.currentAmount;
+                    int room;
+                    while (left > 0 && (room = Mathf.Min(left, rm.storage.AddableToFillExistsSlot(stack.ID))) > 0)
+                    {
+                        rm.storage.AddItem(stack.ID, room);
+                        left -= room;
+                        stored = true;
+                    }
+                    if (left <= 0) continue;
+                    rm.delivery.AddItem(stack.ID, left);
+                    onTruck = true;
+                }
             }
-            bs.PickupBuilding(made, force: true);
-            Speech.SpeechService.Say(Loc.Get("no_room_for", GameText.Name(b.ID)), false, MsgCategory.Notices);
+            string goods = stored ? Loc.Get(onTruck ? "goods_put_both" : "goods_put_storage") : onTruck ? Loc.Get("goods_put_truck") : null;
+            Speech.SpeechService.Say(TextCleaner.Join(". ", Loc.Get("no_room_for", GameText.Name(b.ID)), goods), false, MsgCategory.Notices);
         }
 
         private static void Repair(BuildingSystem bs, List<BuildingObjectData> buildings)

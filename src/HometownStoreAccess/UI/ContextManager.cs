@@ -215,6 +215,16 @@ namespace HometownStoreAccess.UI
             Rebuild(false);
         }
 
+        /// <summary>As <see cref="Refresh"/>, for a caller that says the new list and its focus itself.</summary>
+        public void RefreshQuietly()
+        {
+            _quietRebuild = true;
+            try { Refresh(false); }
+            finally { _quietRebuild = false; }
+        }
+
+        private bool _quietRebuild;
+
         /// <summary>Asks the next rebuild to re-announce focus when the focused item vanished (after an action).</summary>
         public void AnnounceFocusIfChanged() => AskFocusAnnouncement();
 
@@ -356,7 +366,7 @@ namespace HometownStoreAccess.UI
             bool changed = _cursor.Reset(_keys, preferFirst);
             if (changed && before != null && !_keys.Contains(before))
             {
-                if (Current.SaysLostFocus) AskFocusAnnouncement();
+                if (Current.SaysLostFocus && !_quietRebuild) AskFocusAnnouncement();
                 string preferred = null;
                 try { preferred = Current.PreferredFocusKey(); } catch (Exception e) { Log.Debug("PreferredFocusKey " + Current.Id + " threw " + e.Message); }
                 int at = preferred != null ? _keys.IndexOf(preferred) : -1;

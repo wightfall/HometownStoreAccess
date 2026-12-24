@@ -173,7 +173,7 @@ namespace HometownStoreAccess.Contexts
             {
                 if (s == null || added.Contains(s) || !UiUtil.IsShown(s.gameObject)) return;
                 added.Add(s);
-                items.Add(new ButtonItem(s, label));
+                items.Add(new ButtonItem(s, label) { Refuses = Input.GameKeys.MapInTheWay });
             }
             Add(ui.nextPhase, NextPhaseLabel);
             Add(ui.skipDayButton);
