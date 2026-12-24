@@ -28,8 +28,12 @@ namespace HometownStoreAccess.Core
             ["en"] = "English", ["th"] = "Thai", ["ja"] = "Japanese", ["id"] = "Indonesian", ["zh"] = "Chinese",
         };
 
-        /// <summary>"Thai" for "th"; the code itself for a language the mod does not ship.</summary>
-        public static string EnglishName(string language) => EnglishNames.TryGetValue(Primary(language), out string n) ? n : language;
+        /// <summary>"Thai" for "th", "Spanish" for "es"; the code itself for a language Windows does not know.</summary>
+        public static string EnglishName(string language)
+        {
+            string code = Primary(language);
+            return EnglishNames.TryGetValue(code, out string n) || WindowsNames.TryGetValue(code, out n) ? n : language;
+        }
 
         /// <summary>"zh" for "zh-HK", "en" for "en_US".</summary>
         public static string Primary(string tag)

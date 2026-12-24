@@ -90,5 +90,15 @@ namespace HometownStoreAccess.Tests
             Assert.True(Moves("Slow") < Moves("Normal") && Moves("Normal") < Moves("Fast"));
             Assert.Equal(Moves("Normal"), Moves("nonsense"));
         }
+
+        [Theory]
+        [InlineData("th", "Thai")]
+        [InlineData("es", "Spanish")]
+        [InlineData("es-MX", "Spanish")]
+        [InlineData("qqq", "qqq")]
+        public void LanguagesAreNamedInEnglish(string code, string name)
+        {
+            Assert.Equal(name, VoicePick.EnglishName(code));
+        }
     }
 }

@@ -67,6 +67,8 @@ namespace HometownStoreAccess.UI
                 return;
             }
             if (_field == null) return;
+            // Escape is about to end the editing: it is not also for the screen behind the box.
+            if (KeyboardState.GetKeyDown(UnityEngine.KeyCode.Escape)) Contexts.InputGuard.HoldUntilReleased(UnityEngine.KeyCode.Escape);
             string text = _field.text ?? string.Empty;
             if (text == _lastText)
             {

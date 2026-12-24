@@ -51,5 +51,24 @@ namespace HometownStoreAccess.Tests
             l.Failed("two", true);
             Assert.Equal("two", l.Take(false));
         }
+
+        [Fact]
+        public void WhenItFailsTwiceTheNextOutputGetsIt()
+        {
+            var l = new LostSpeech();
+            l.Failed("one", true);
+            Assert.Equal("one", l.Take(false));
+            l.Failed("one", true);
+            Assert.Null(l.Take(false));
+            Assert.Equal("one", l.Take(false, otherOutput: true));
+            l.Said();
+            Assert.Null(l.Take(false, otherOutput: true));
+            // Newer text makes it old there too.
+            l.Failed("two", true);
+            l.Take(false);
+            l.Failed("two", true);
+            Assert.Null(l.Take(true, otherOutput: true));
+            Assert.Null(l.Take(false, otherOutput: true));
+        }
     }
 }

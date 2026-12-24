@@ -32,6 +32,9 @@ namespace HometownStoreAccess
             Log.DebugEnabled = Settings.DebugLogging.Value;
 
             SpeechService.LogSpeech = Settings.LogSpeech.Value;
+            string early = GameLanguage.EarlyLanguage();
+            if (early != null) Core.Loc.SetLanguage(early);
+            SpeechService.LanguageKnown = early != null;
             SpeechService.Initialize(PluginDirectory, Settings.SpeechBackend.Value);
 
             try

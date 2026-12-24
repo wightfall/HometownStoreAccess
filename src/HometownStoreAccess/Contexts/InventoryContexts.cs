@@ -36,7 +36,7 @@ namespace HometownStoreAccess.Contexts
                 SpeechService.Say(Loc.Get("transfer_too_few"), true);
                 return;
             }
-            if (!to.IsItemsStoreAble(slot.ID))
+            if (!to.IsItemsStoreAbleSilent(slot.ID))
             {
                 AudioCues.Play(Cue.Error);
                 SpeechService.Say(Loc.Get("transfer_not_storable", GameText.Name(slot.ID), toName), true);
@@ -94,7 +94,7 @@ namespace HometownStoreAccess.Contexts
                     OnActivateAlt = () => Move(slot, inv, target, targetName, Amount.Half),
                     OnActivateThird = () => Move(slot, inv, target, targetName, Amount.One),
                 };
-                if (target != null && !target.IsItemsStoreAble(slot.ID)) item.ValueFunc = () => Loc.Get("transfer_cannot_go", targetName);
+                if (target != null && !target.IsItemsStoreAbleSilent(slot.ID)) item.ValueFunc = () => Loc.Get("transfer_cannot_go", targetName);
                 items.Add(item);
                 if (lockable) items.Add(LockItem(inv, slot, group, keyPrefix + ":lock:" + slot.ID.name + ":" + k));
             }

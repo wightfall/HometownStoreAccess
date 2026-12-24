@@ -93,6 +93,24 @@ namespace HometownStoreAccess.Game
     }
 
     /// <summary>
+    /// Game bug (0.8.2): a save brings its own list of customers, so one that a newer game version added is missing
+    /// after loading an older save. An event that sends such a customer (the aunty who asks for work) then never
+    /// happens, and the game fails at it again and again. The missing ones are added, as the game does for a new game.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(CustomerManager), nameof(CustomerManager.LoadData))]
+    internal static class NewCustomersInOldSavesPatch
+    {
+        private static void Postfix(CustomerManager __instance)
+        {
+            if (__instance == null || __instance.customerProfilesList == null) return;
+            int before = __instance.customerProfilesList.Count;
+            foreach (Customer c in Resources.LoadAll<Customer>("")) __instance.AddCustomerProfile(c);
+            int added = __instance.customerProfilesList.Count - before;
+            if (added > 0) Log.Info("Customers this save did not know yet: " + added);
+        }
+    }
+
+    /// <summary>
     /// Game bug (0.8.1): Travel to the place or road sign the token already stands on does nothing the first time.
     /// The game reports the arrival at once, before it has begun to listen for it. It is reported a frame later.
     /// </summary>

@@ -65,7 +65,9 @@ namespace HometownStoreAccess.Contexts
         public override string Title()
         {
             TradePanel p = Panel;
-            return TextCleaner.Join(", ", UiUtil.Text(p.locationNameText), Loc.Get("trade_cash", UiUtil.Text(p.currentCashText)));
+            // (The game writes the name only for another shop than last time: after a change of language it is the old one.)
+            string name = p.locationProfile != null && p.locationProfile.locationTradeID != null ? GameText.Name(p.locationProfile.locationTradeID) : UiUtil.Text(p.locationNameText);
+            return TextCleaner.Join(", ", name, Loc.Get("trade_cash", UiUtil.Text(p.currentCashText)));
         }
 
         public override bool HandleInput() => _filter.HandleKeys();
@@ -256,6 +258,10 @@ namespace HometownStoreAccess.Contexts
             return TextCleaner.Join(". ", GameText.BuildingInfo(shelf), Hints.Get("hint_trade"));
         }
 
+        private static bool OnOffer(TradePanel p, Item item, Building shelf) => item != null
+            ? p.locationProfile.currentItemList != null && p.locationProfile.currentItemList.Any(x => x.item == item)
+            : p.locationProfile.currentShelfList != null && p.locationProfile.currentShelfList.Any(x => x.shelf == shelf);
+
         private static void Change(TradePanel p, Item item, Building shelf, int delta)
         {
             var before = Data(p, item, shelf);
@@ -266,7 +272,15 @@ namespace HometownStoreAccess.Contexts
                 SpeechService.Say(ProductValue(p, item, shelf), true);
                 return;
             }
-            if (item != null) p.ModifyBasketItemQuantity(item, delta);
+            if (delta < 0 && !OnOffer(p, item, shelf))
+            {
+                // Left in the basket on another day and not for sale today: the game keeps it there and refuses
+                // the whole purchase, so it can be taken out here.
+                if (item != null) p.basketItem.Remove(item);
+                else p.basketShelf.Remove(shelf);
+                p.Refresh();
+            }
+            else if (item != null) p.ModifyBasketItemQuantity(item, delta);
             else p.ModifyBasketShelfQuantity(shelf, delta);
             var after = Data(p, item, shelf);
             if (after.inBasket == before.inBasket) AudioCues.Play(Cue.Edge);

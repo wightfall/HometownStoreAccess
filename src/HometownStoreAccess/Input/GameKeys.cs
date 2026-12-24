@@ -221,7 +221,7 @@ namespace HometownStoreAccess.Input
 
         public static string CurrentText()
         {
-            var parts = new List<string> { TutorialBox.LineText(), TutorialBox.Checklist() };
+            var parts = new List<string> { TutorialBox.LineText(), TutorialBox.ChecklistHeading(), TutorialBox.Checklist() };
             foreach (GameObject n in Notes())
             {
                 string s = TextOf(n);

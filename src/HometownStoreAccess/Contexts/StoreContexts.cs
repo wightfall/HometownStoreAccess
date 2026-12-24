@@ -188,7 +188,9 @@ namespace HometownStoreAccess.Contexts
                     Button speed = b;
                     items.Add(new ActionItem(() => UiUtil.LabelFor(speed.gameObject), () =>
                     {
-                        if (speed.IsInteractable()) UiUtil.Click(speed.gameObject);
+                        // Outside opening hours the buttons can be pressed, but the game keeps its normal speed.
+                        bool open = GameControl.Instance != null && GameControl.Instance.CurrentGamePhase == GamePhase.Noon;
+                        if (open && speed.IsInteractable()) UiUtil.Click(speed.gameObject);
                         else if (StatusText.IsCurrentSpeed(speed, hud)) Speech.SpeechService.Say(Loc.Get("state_current"), true);
                         else
                         {
@@ -443,7 +445,8 @@ namespace HometownStoreAccess.Contexts
                 {
                     Group = bp,
                     DetailFunc = () => BlueprintDetails(b),
-                    OnActivateAlt = () => GameActions.SellBlueprint(b),
+                    // (The game does not buy a cash register back.)
+                    OnActivateAlt = b is Cashier ? (System.Action)null : () => GameActions.SellBlueprint(b),
                 });
             }
             if (blueprints.Count == 0)
@@ -479,7 +482,7 @@ namespace HometownStoreAccess.Contexts
 
         // The game colours each blueprint card by its goods category: said with the details.
         private static string BlueprintDetails(Building b) => TextCleaner.Join(". ", GameText.BuildingInfo(b),
-            Loc.Get("building_category", TradeContext.CategoryLabel(b.buildingCategory.ToString())), Hints.Get("hint_blueprint"));
+            Loc.Get("building_category", TradeContext.CategoryLabel(b.buildingCategory.ToString())), b is Cashier ? null : Hints.Get("hint_blueprint"));
 
         /// <summary>
         /// True when a name in the build list starts with B (then B is a letter jump there). Every blueprint

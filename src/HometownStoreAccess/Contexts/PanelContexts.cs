@@ -726,6 +726,18 @@ namespace HometownStoreAccess.Contexts
             }
         }
 
+        /// <summary>Closed while the wheels turned: the prize, which was not said at the pick, is in the money shown now.</summary>
+        public override void OnExit()
+        {
+            LuckyDrawPanel p = Panel;
+            if (!_drawing || p == null || IsActive()) return;
+            _drawing = false;
+            if (Plugin.Settings.AnnounceCashChanges.Value && p.hasPicked && p.pickedIndex == p.winningIndex)
+            {
+                SpeechService.Say(Loc.Get("cash_plus", p.Setting.reward, ResourceManager.Instance.cash), false, MsgCategory.Sales);
+            }
+        }
+
         /// <summary>The result is on screen (the prize is paid as the ticket is picked, before the wheels stop).</summary>
         private static bool Drawn(LuckyDrawPanel p) => p.hasPicked && !p.isDrawing;
 
@@ -761,10 +773,8 @@ namespace HometownStoreAccess.Contexts
             if (p.hasPicked) return new TextItem(() => TextCleaner.Join(", ", UiUtil.Text(t.numberText), Marks(p, index)), key) { Group = group };
             return new ActionItem(() => UiUtil.Text(t.numberText), () =>
             {
-                // The game pays the prize at once: said now, it would give the result away before the draw.
-                EventAnnouncer.QuietCash(a => a > 0);
+                // (The prize money: see LuckyDrawPickPatch.)
                 UiUtil.Click(t.Button.gameObject);
-                EventAnnouncer.ClearCashQuiet();
             }, key) { Group = group, TargetObject = t.Button.gameObject, EnabledFunc = () => t.Button.interactable };
         }
 
@@ -775,11 +785,8 @@ namespace HometownStoreAccess.Contexts
 
         private static void Buy(LuckyDrawPanel p)
         {
-            // The money left is said here.
-            EventAnnouncer.QuietCash(a => a < 0);
-            bool clicked = UiUtil.ClickThen(p.buyButton.gameObject, () =>
+            UiUtil.ClickThen(p.buyButton.gameObject, () =>
             {
-                EventAnnouncer.ClearCashQuiet();
                 // Not enough money: the game shows a notice, which is read instead.
                 if (!p.hasPaid) return;
                 SpeechService.Say(Loc.Get("lottery_money", UiUtil.Text(p.currentMoneyText)), true, MsgCategory.Shop);
@@ -795,7 +802,6 @@ namespace HometownStoreAccess.Contexts
                     cm.AnnounceFocus(includeGroup: true, interrupt: false);
                 });
             });
-            if (!clicked) EventAnnouncer.ClearCashQuiet();
         }
 
         /// <summary>The number on the wheels; until the draw is over (the game shows "???"), that in words.</summary>

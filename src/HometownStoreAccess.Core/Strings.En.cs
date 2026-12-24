@@ -454,7 +454,6 @@ namespace HometownStoreAccess.Core
             ["speed_other"] = "Speed {0} times",
             ["pause_only_open"] = "Time only runs while the shop is open.",
             ["next_phase_unavailable"] = "Not available yet. It can be used after closing time.",
-            ["journal_completed"] = "Event completed: {0}.",
             ["store_level_up"] = "Your shop grew to level {0}! All buildings went back into your blueprints, place them again.",
 
             // Goals
@@ -573,7 +572,7 @@ namespace HometownStoreAccess.Core
             ["map_quests_here"] = "Events here: {0}",
             ["map_traveling"] = "Travelling...",
             ["map_arrived"] = "Arrived at {0}.",
-            ["goods_line"] = "{0}: {1} in stock, {2} baht each",
+            ["goods_line"] = "{0}: {1} in stock",
             ["purchased_nothing"] = "Nothing bought today.",
             ["unmet_wishes"] = "Customers asked for, not found: {0}",
             ["wish_entry"] = "{0} ({1})",

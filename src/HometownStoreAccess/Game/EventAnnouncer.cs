@@ -303,8 +303,9 @@ namespace HometownStoreAccess.Game
             string checklist = TutorialBox.Checklist();
             if (checklist != _checklist)
             {
+                string heading = _checklist.Length == 0 ? TutorialBox.ChecklistHeading() : null;
                 _checklist = checklist;
-                if (checklist.Length > 0) SpeechService.Say(Loc.Get("tutorial_note", checklist), false, MsgCategory.Tutorial);
+                if (checklist.Length > 0) SpeechService.Say(Loc.Get("tutorial_note", TextCleaner.Join(". ", heading, checklist)), false, MsgCategory.Tutorial);
             }
 
             foreach (GameObject note in TutorialHints.Notes())
@@ -614,30 +615,6 @@ namespace HometownStoreAccess.Game
         }
     }
 
-    /// <summary>Announces when an active event journal completes its conditions.</summary>
-    [HarmonyPatch(typeof(EventJournalManager), nameof(EventJournalManager.CheckJournalCondition), new System.Type[0])]
-    internal static class JournalCompletedPatch
-    {
-        private static void Prefix(EventJournalManager __instance, out List<Journal> __state)
-        {
-            __state = __instance != null && __instance.CurrentJournals != null && __instance.CurrentJournals.Count > 0
-                ? new List<Journal>(__instance.CurrentJournals)
-                : null;
-        }
-
-        private static void Postfix(EventJournalManager __instance, List<Journal> __state)
-        {
-            if (__state == null || __instance == null || __instance.CurrentJournals == null) return;
-            foreach (Journal j in __state)
-            {
-                if (j != null && j.showToPlayer && !__instance.CurrentJournals.Contains(j))
-                {
-                    SpeechService.Say(Loc.Get("journal_completed", GameText.Name(j)), false, MsgCategory.Events);
-                }
-            }
-        }
-    }
-
     /// <summary>Employee work activity (restocking shelves, returning leftovers, starting work, going home).</summary>
     [HarmonyPatch(typeof(EmployeeObject), "ShowFloatingText")]
     internal static class EmployeeActivityPatch
@@ -736,6 +713,26 @@ namespace HometownStoreAccess.Game
             if (root != null && (!root.InGame || Time.unscaledTime - root.SceneLoadedAt < 2f)) return;
             SpeechService.Say(Loc.Get(amount > 0 ? "cash_plus" : "cash_minus", Mathf.Abs(amount), ResourceManager.Instance.cash), false, MsgCategory.Sales);
         }
+    }
+
+    /// <summary>The lottery pays the prize as the ticket is picked: said then, it would give the result away before the draw.</summary>
+    [HarmonyPatch(typeof(LuckyDrawPanel), "OnClickTicket")]
+    internal static class LuckyDrawPickPatch
+    {
+        private static void Prefix() => EventAnnouncer.QuietCash(a => a > 0);
+        private static void Finalizer() => EventAnnouncer.ClearCashQuiet();
+    }
+
+    /// <summary>The lottery's price: the mod's own Buy says the money left.</summary>
+    [HarmonyPatch(typeof(LuckyDrawPanel), "OnClickBuy")]
+    internal static class LuckyDrawBuyPatch
+    {
+        private static void Prefix()
+        {
+            if (UI.UiUtil.Clicking) EventAnnouncer.QuietCash(a => a < 0);
+        }
+
+        private static void Finalizer() => EventAnnouncer.ClearCashQuiet();
     }
 
     [HarmonyPatch(typeof(TradePanel), nameof(TradePanel.CheckOut))]

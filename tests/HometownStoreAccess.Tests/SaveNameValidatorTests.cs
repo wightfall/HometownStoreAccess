@@ -67,5 +67,17 @@ namespace HometownStoreAccess.Tests
             Assert.True(SaveNameValidator.IsValid(new string('a', SaveNameValidator.MaxLength)));
             Assert.True(SaveNameValidator.IsValid("  " + new string('a', SaveNameValidator.MaxLength) + "  "));
         }
+
+        [Theory]
+        [InlineData("Day 5.", true, true)]
+        [InlineData("Day 5.", false, false)]
+        [InlineData("Day 5", false, true)]
+        [InlineData("..\\AutoSave", true, false)]
+        [InlineData("a/b", true, false)]
+        [InlineData("", true, false)]
+        public void ASaveThatExistsCanBeSavedOver(string name, bool exists, bool can)
+        {
+            Assert.Equal(can, SaveNameValidator.CanSave(name, n => exists));
+        }
     }
 }

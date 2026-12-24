@@ -270,7 +270,8 @@ namespace HometownStoreAccess.Installer
             _removeBepInEx.Enabled = _uninstall.Enabled && !st.OtherPluginsPresent;
             if (!preserveRemoveCheck || !_removeBepInEx.Enabled)
             {
-                _removeBepInEx.Checked = (unfinished ? _unfinishedRemoveBepInEx : st.BepInExInstalledByMod) && !st.OtherPluginsPresent;
+                // Never ticked by itself: it also deletes the settings and the player's own translations.
+                _removeBepInEx.Checked = unfinished && _unfinishedRemoveBepInEx && !st.OtherPluginsPresent;
             }
             else
             {
@@ -499,7 +500,7 @@ namespace HometownStoreAccess.Installer
                 return;
             }
             _checkingUpdates = true;
-            if (manual) _checkUpdates.Enabled = false;
+            // (The button stays on: switched off, it would lose the focus to the next one, "Open game folder".)
             try
             {
                 ReleaseInfo latest;

@@ -336,10 +336,18 @@ namespace HometownStoreAccess.Input
                 case PadAction.Pause:
                     if (UI.TextEntry.Active) break;
                     if (Contexts.Overlay.IsOpen) Contexts.Overlay.Close();
-                    else if (!GameActions.PopupOpen && !(UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfCongratulationActive()) && GlobeOption.Instance != null)
+                    // (The main menu has a question of its own, about a save from another version.)
+                    else if (!GameActions.PopupOpen && !MainMenuAsks() && !(UIPanelManager.Instance != null && UIPanelManager.Instance.CheckIfCongratulationActive()) && GlobeOption.Instance != null)
                         GlobeOption.Instance.ToggleOptionPanel();
                     break;
             }
+        }
+
+        private static bool MainMenuAsks()
+        {
+            if (UIPanelManager.Instance != null) return false;
+            MainMenuControl m = UnityEngine.Object.FindFirstObjectByType<MainMenuControl>();
+            return m != null && m.CheckIfConfirmActive();
         }
 
         /// <summary>Short vibration (errors, blocked placement).</summary>

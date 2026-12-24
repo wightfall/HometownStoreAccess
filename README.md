@@ -503,7 +503,7 @@ and the others. That is how you open build mode and move the day on with a contr
 journal and build mode say "new" while the game shows its mark for something new on them, until you
 open them. Only typing (a save's name), the first and last message of the history and F3 need the
 keyboard. Steps of ten (Shift with Left and Right) are the game's own Minus 10 and Plus 10 buttons,
-listed below the lottery number and a machine's daily limit; in a shop with two floors, up and down
+listed below a machine's daily limit; in a shop with two floors, up and down
 (the scanner) also take you to the other row.
 
 The buttons with a second action on hold (X, Y, LB, RB, Start, Back, LT, RT, LS and RS) act when you
@@ -651,14 +651,14 @@ the mod also becomes the game's own choice when it is English or Thai.
 
 The game's Japanese, Indonesian and Chinese text is mostly untranslated in the demo. The mod ships
 complete translations of the game text for these languages (story, items, places, customers and
-menus, including the new lines of game version 0.8.1), in
+menus, including the new lines of game version 0.8.2), in
 `BepInEx\plugins\HometownStoreAccess\translations`. Text the game still lacks falls back to English
 instead of showing an error. When a later game version rewrites a line or translates it itself, the
 mod leaves its own translation of that line out and speaks the game's, so you never hear an old text
 in place of a new one. Some captions the game leaves in English in every language ("Next Day", "Quit
 To OS", the reward screen and others) are spoken in your language too. A few spelling mistakes in
-the game's Thai text that make a voice misread them are corrected (for example the detergent,
-"ผงซักฟอก", or "ปฏิเสธ" for Decline); the game shows the corrected text too.
+the game's Thai text that make a voice misread them are corrected (for example
+"ปฏิเสธ" for Decline); the game shows the corrected text too.
 
 Language names are also said in English ("ไทย, Thai", "日本語, Japanese"), so you always hear which
 language you picked. With the mod language on Automatic, the mod speaks the game's language. If your
@@ -748,8 +748,8 @@ echo state> BepInEx\hsa_cmd.txt
 ```
 
 The results, and everything the mod says (lines with `[Speech]`), are written to
-`BepInEx\LogOutput.log`. The game only runs while its window has the focus, so a command waits
-until you switch back to the game. Write the next command only after the file is gone (writing it
+`BepInEx\LogOutput.log`. The game runs on behind other windows, so commands
+work there too, but `pad` is ignored until the game's window is in front. Write the next command only after the file is gone (writing it
 again before then replaces the commands not yet read). Several lines in one file run together: key
 presses with the same Shift, Ctrl and Alt arrive in the same frame, and another combination or the
 same key again in the next frame. Lines that start with `#` are skipped.

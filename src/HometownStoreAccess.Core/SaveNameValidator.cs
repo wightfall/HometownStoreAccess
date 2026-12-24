@@ -26,6 +26,13 @@ namespace HometownStoreAccess.Core
         /// </summary>
         public static bool CanLoad(string name, Func<string, bool> fileExists) => !string.IsNullOrWhiteSpace(name) && fileExists(name);
 
+        /// <summary>
+        /// Whether the game may write a save of this name: a good new name, or the name of a save that is there
+        /// already ("Day 5." made without the mod can be saved over). Never a path out of the saves folder.
+        /// </summary>
+        public static bool CanSave(string name, Func<string, bool> fileExists) =>
+            IsValid(name) || (CanLoad(name, fileExists) && name.IndexOfAny(new[] { '/', '\\', ':' }) < 0);
+
         /// <summary>True when <paramref name="name"/> is a safe single file stem on Windows.</summary>
         public static bool IsValid(string name)
         {
