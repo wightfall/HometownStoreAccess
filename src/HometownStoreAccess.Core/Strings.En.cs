@@ -702,7 +702,7 @@ namespace HometownStoreAccess.Core
             ["set_group_speech"] = "Speech and language",
             ["set_mod_language"] = "Language of the mod",
             ["set_backend"] = "Speech output",
-            ["speech_no_voice"] = "Windows has no voice for {0}, so messages in it may be silent. Add one in Windows Settings, Time and language, Speech.",
+            ["speech_no_voice"] = "This speech output has no voice for {0}, so messages in it may be silent. Choose another speech output in the mod settings, or add a voice in Windows Settings, Time and language, Speech.",
             ["set_voice"] = "Voice of Windows speech",
             ["set_voice_speed"] = "Speed of Windows speech",
             ["set_voice_volume"] = "Volume of Windows speech",

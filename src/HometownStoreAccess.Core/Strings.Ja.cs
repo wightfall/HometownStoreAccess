@@ -658,7 +658,7 @@ namespace HometownStoreAccess.Core
             ["set_group_speech"] = "読み上げと言語",
             ["set_mod_language"] = "MOD の言語",
             ["set_backend"] = "読み上げの出力先",
-            ["speech_no_voice"] = "Windows に {0} の音声がないため、この言語のメッセージは読み上げられないことがあります。Windows の設定の「時刻と言語」、「音声認識」で追加できます。",
+            ["speech_no_voice"] = "この読み上げの出力先には {0} の音声がないため、この言語のメッセージは読み上げられないことがあります。MOD の設定で別の出力先を選ぶか、Windows の設定の「時刻と言語」、「音声認識」で音声を追加してください。",
             ["set_voice"] = "Windows の音声",
             ["set_voice_speed"] = "Windows 音声の速さ",
             ["set_voice_volume"] = "Windows 音声の音量",

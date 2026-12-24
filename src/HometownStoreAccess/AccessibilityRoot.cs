@@ -219,6 +219,8 @@ namespace HometownStoreAccess
                 _labelsRedrawn = true;
                 LanguageFiles.RefreshGameText();
             }
+            // However long the game takes to get there, the first screen does not cut the welcome off.
+            if (!_firstScreenLogged) Contexts.GentleNextEntry = true;
             Contexts.Update();
             if (!_firstScreenLogged && Contexts.Current != null)
             {

@@ -658,7 +658,7 @@ namespace HometownStoreAccess.Core
             ["set_group_speech"] = "Suara dan bahasa",
             ["set_mod_language"] = "Bahasa mod",
             ["set_backend"] = "Keluaran suara",
-            ["speech_no_voice"] = "Windows tidak punya suara untuk {0}, jadi pesan dalam bahasa itu mungkin tidak terdengar. Tambahkan di Pengaturan Windows, Waktu dan bahasa, Ucapan.",
+            ["speech_no_voice"] = "Keluaran suara ini tidak punya suara untuk {0}, jadi pesan dalam bahasa itu mungkin tidak terdengar. Pilih keluaran suara lain di pengaturan mod, atau tambahkan suara di Pengaturan Windows, Waktu dan bahasa, Ucapan.",
             ["set_voice"] = "Suara ucapan Windows",
             ["set_voice_speed"] = "Kecepatan ucapan Windows",
             ["set_voice_volume"] = "Volume ucapan Windows",

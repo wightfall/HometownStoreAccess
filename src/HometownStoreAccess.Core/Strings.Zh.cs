@@ -658,7 +658,7 @@ namespace HometownStoreAccess.Core
             ["set_group_speech"] = "語音和語言",
             ["set_mod_language"] = "模組語言",
             ["set_backend"] = "語音輸出",
-            ["speech_no_voice"] = "Windows 沒有 {0} 的語音，因此該語言的訊息可能沒有聲音。可以在 Windows 設定的「時間與語言」、「語音」中新增。",
+            ["speech_no_voice"] = "這個語音輸出沒有 {0} 的語音，因此該語言的訊息可能沒有聲音。請在模組設定選擇另一個語音輸出，或在 Windows 設定的「時間與語言」、「語音」中新增語音。",
             ["set_voice"] = "Windows 語音的聲音",
             ["set_voice_speed"] = "Windows 語音的速度",
             ["set_voice_volume"] = "Windows 語音的音量",

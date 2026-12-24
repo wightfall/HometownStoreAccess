@@ -678,7 +678,7 @@ For any other language, you can translate both the mod and the game text with pl
   available.
 - **Without a screen reader, messages in your language are silent:** Windows has no voice for that
   language. The mod says so once, in English. Add a voice in Windows Settings, Time and language,
-  Speech, then start the game again.
+  Speech, then start the game again, or choose another speech output in the settings (F5).
 - **Speech is too chatty:** turn off announcements you do not need in the settings, for example
   every change of money.
 - **"Part of Hometown Store Access is not working":** a game update has changed something the mod
