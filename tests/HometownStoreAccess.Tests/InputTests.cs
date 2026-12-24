@@ -94,6 +94,21 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void WhatIsHeldDoesNotGoOnInAScreenThatOpens()
+        {
+            var m = new ControllerMapping();
+            Assert.False(m.ScreenChanged());
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown | PadButtons.X), 0));
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown | PadButtons.X), 0.45));
+            Assert.True(m.ScreenChanged());
+            for (double t = 0.6; t < 3; t += 0.1) Assert.Empty(m.Update(Buttons(PadButtons.DPadDown | PadButtons.X), t));
+            Assert.Empty(m.Update(Buttons(PadButtons.None), 3.1));
+            // Pressed again: it steps and repeats.
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 3.2));
+            Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 3.7));
+        }
+
+        [Fact]
         public void AButtonHeldWhenTheControllerDroppedOutDoesNotFireOnReconnect()
         {
             var m = new ControllerMapping();
@@ -175,6 +190,35 @@ namespace HometownStoreAccess.Tests
             Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 0));
             Assert.DoesNotContain(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 0.2));
             Assert.Contains(PadAction.Down, m.Update(Buttons(PadButtons.DPadDown), 0.5));
+        }
+
+        [Theory]
+        [InlineData(0.8f, 0.6f, false, false, false, true)]
+        [InlineData(-0.8f, 0.6f, false, false, true, false)]
+        [InlineData(0.6f, 0.8f, true, false, false, false)]
+        [InlineData(0.6f, -0.8f, false, true, false, false)]
+        [InlineData(0.7f, 0.7f, true, false, false, false)]
+        public void ASlantedLeftStickIsOneDirection(float x, float y, bool up, bool down, bool left, bool right)
+        {
+            var s = new PadState { LeftX = x, LeftY = y };
+            Assert.Equal(new[] { up, down, left, right }, new[] { s.StickUp, s.StickDown, s.StickLeft, s.StickRight });
+        }
+
+        [Fact]
+        public void ATremblingSlantedStickKeepsItsDirection()
+        {
+            var m = new ControllerMapping();
+            var fired = new List<PadAction>();
+            for (int i = 0; i < 20; i++)
+            {
+                float d = i % 2 == 0 ? 0.03f : -0.03f;
+                fired.AddRange(m.Update(new PadState { LeftX = 0.7f + d, LeftY = 0.7f - d }, i * 0.016));
+            }
+            Assert.Equal(new[] { PadAction.Right }, fired);
+            // Clearly the other way now.
+            Assert.Contains(PadAction.Up, m.Update(new PadState { LeftX = 0.6f, LeftY = 0.8f }, 0.4));
+            Assert.Empty(m.Update(new PadState(), 0.5));
+            Assert.Contains(PadAction.Up, m.Update(new PadState { LeftX = 0.69f, LeftY = 0.7f }, 0.6));
         }
 
         [Fact]

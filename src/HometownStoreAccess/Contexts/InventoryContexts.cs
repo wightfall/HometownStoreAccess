@@ -110,11 +110,11 @@ namespace HometownStoreAccess.Contexts
             if (button == null || to == null || !UiUtil.IsShown(button.gameObject)) return;
             items.Add(new ActionItem(label, () =>
             {
-                Dictionary<Item, int> before = to.SummaryItemDictionary();
+                Dictionary<Item, int> before = GameText.Summary(to);
                 UiUtil.ClickThen(button.gameObject, () =>
                 {
                     var moved = new List<string>();
-                    foreach (KeyValuePair<Item, int> kv in to.SummaryItemDictionary())
+                    foreach (KeyValuePair<Item, int> kv in GameText.Summary(to))
                     {
                         before.TryGetValue(kv.Key, out int was);
                         if (kv.Key != null && kv.Value > was) moved.Add(Loc.Get("item_stack", GameText.Name(kv.Key), kv.Value - was));
@@ -170,6 +170,7 @@ namespace HometownStoreAccess.Contexts
         public override string Id => "shelf";
         public override int Priority => 54;
         public override bool ResetFocusOnNewVisit => true;
+        public override bool SaysLostFocus => true;
 
         private static ShelfPanel Target => UIPanelManager.Instance != null ? UIPanelManager.Instance._refShelfPanel : null;
         private static ShelfPanel Source => UIPanelManager.Instance != null ? UIPanelManager.Instance._refTransferPanel : null;
@@ -196,7 +197,20 @@ namespace HometownStoreAccess.Contexts
             i => i.Key != null && (i.Key.StartsWith("t:") || i.Key.StartsWith("s:") || i.Key.StartsWith("hold:"))
                 && !i.Key.EndsWith(":none") && !i.Key.EndsWith(":empty"));
 
-        public override bool HandleInput() => _filter.HandleKeys();
+        public override bool HandleInput() => (Input.ModInput.Down(KeyCode.Escape) && KeptOpen()) || _filter.HandleKeys();
+
+        /// <summary>
+        /// True (and said) while the tutorial holds the shelf open: closed, the game would open it again at once.
+        /// </summary>
+        public static bool KeptOpen()
+        {
+            TutorialManager t = SceneCache.Get<TutorialManager>();
+            if (t == null || !t.IsTutorial2Complete || t.IsTutorial3finalComplete) return false;
+            InputGuard.HoldUntilReleased(KeyCode.Escape);
+            string no = Loc.Get("not_available_now");
+            SpeechService.Say(TutorialBox.Waiting ? Hints.Add(no, "tg_next") : no, true);
+            return true;
+        }
 
         /// <summary>A closed screen starts again with every category; a popup on top keeps the choice.</summary>
         public override void OnExit()
@@ -231,7 +245,7 @@ namespace HometownStoreAccess.Contexts
                 Transfer.AddAll(items, s.giveAllButton, t._refInventory, tName, actions, () => Loc.Get("label_give_all", sName, tName));
                 Transfer.AddAll(items, s.takeAllButton, s._refInventory, sName, actions, () => Loc.Get("label_take_all", tName, sName));
             }
-            UiScan.AddControl(items, t.closeButton, Loc.Get("group_actions"), () => Loc.Get("label_close"));
+            if (UiScan.AddControl(items, t.closeButton, Loc.Get("group_actions"), () => Loc.Get("label_close")) is ButtonItem close) close.Refuses = KeptOpen;
             if (t._refShelfObject != null)
             {
                 string canHold = Loc.Get("group_can_hold");
@@ -258,6 +272,8 @@ namespace HometownStoreAccess.Contexts
         // Whether the recipe chooser was open at the last rebuild, and whether it has just closed.
         private bool _chooserOpen, _chooserClosed;
         public override bool ResetFocusOnNewVisit => true;
+        // (Not for the recipe chooser, whose opening and closing is said.)
+        public override bool SaysLostFocus => !_chooserOpen && !_chooserClosed;
 
         private static ManufacturePanel Panel => UIPanelManager.Instance != null ? UIPanelManager.Instance._refManufacturePanel : null;
         private static ShelfPanel Storage => UIPanelManager.Instance != null ? UIPanelManager.Instance._refTransferPanel : null;

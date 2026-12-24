@@ -104,7 +104,7 @@ namespace HometownStoreAccess.UI
             AudioCues.Play(wrapped ? Cue.Wrap : Cue.Move);
             OnChanged?.Invoke(cur);
             ContextManager cm = AccessibilityRoot.Instance.Contexts;
-            cm.Refresh(false);
+            cm.RefreshQuietly();
             string message = Loc.Get("category_count", Label(cur), CountOf(cur));
             if (fromItem)
             {

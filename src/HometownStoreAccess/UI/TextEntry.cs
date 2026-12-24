@@ -52,7 +52,7 @@ namespace HometownStoreAccess.UI
                         Contexts.InputGuard.HoldUntilReleased(UnityEngine.KeyCode.Escape);
                     }
                     string done = TextCleaner.CleanOwn(_field.text);
-                    SpeechService.Say(Loc.Get("edit_done", done.Length == 0 ? Loc.Get("state_empty") : done));
+                    SpeechService.SayOwn(Loc.Get("edit_done", done.Length == 0 ? Loc.Get("state_empty") : done));
                 }
                 _field = focused;
                 if (_field != null)
@@ -62,7 +62,7 @@ namespace HometownStoreAccess.UI
                     NoteCaret();
                     // The game selects the whole text of a box that opens: the first letter typed replaces it.
                     bool all = current.Length > 0 && System.Math.Abs(_lastCaret - _lastAnchor) >= _lastText.Length;
-                    SpeechService.Say(Hints.Add(Loc.Get(all ? "edit_start_selected" : "edit_start", current.Length == 0 ? Loc.Get("state_empty") : current), "hint_edit"));
+                    SpeechService.SayOwn(Hints.Add(Loc.Get(all ? "edit_start_selected" : "edit_start", current.Length == 0 ? Loc.Get("state_empty") : current), "hint_edit"));
                 }
                 return;
             }
@@ -75,10 +75,10 @@ namespace HometownStoreAccess.UI
                 // Left, Right, Home and End: the character the caret stands before, as a screen reader says it.
                 if (_field.selectionStringFocusPosition == _lastCaret && _field.selectionStringAnchorPosition == _lastAnchor) return;
                 NoteCaret();
-                SpeechService.Say(EditEcho.AtCaret(text, _lastCaret), true);
+                SpeechService.SayOwn(EditEcho.AtCaret(text, _lastCaret), true);
                 return;
             }
-            SpeechService.Say(EditEcho.DescribeChange(_lastText, text));
+            SpeechService.SayOwn(EditEcho.DescribeChange(_lastText, text));
             _lastText = text;
             NoteCaret();
         }

@@ -79,10 +79,10 @@ namespace HometownStoreAccess.Tests
         [Fact]
         public void JaccardThresholdAcceptsThreeOfFiveAndRejectsHalf()
         {
-            // 4 shared words / 6 union -> 2/3 >= 3/5 (fits); 2 shared / 4 union -> 1/2 < 3/5 (does not fit).
+            // 3 shared words of 5 in all fit; 3 of 6 do not.
             string mark4 = LineMark.Of("alpha beta gamma delta");
             Assert.True(LineMark.Fits(mark4, "alpha beta gamma epsilon"));
-            Assert.False(LineMark.Fits(mark4, "alpha beta epsilon zeta"));
+            Assert.False(LineMark.Fits(mark4, "alpha beta gamma epsilon zeta"));
         }
     }
 }

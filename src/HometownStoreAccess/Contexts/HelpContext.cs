@@ -154,6 +154,13 @@ namespace HometownStoreAccess.Contexts
         public override bool IsActive() => Overlay.Open == Overlay.Kind.Settings;
         public override string ListStamp => SpeechService.BackendName;
         public override string Title() => Loc.Get("ctx_mod_settings");
+
+        // (After the new value, which is said at once.)
+        public override void Tick()
+        {
+            if (Plugin.Settings.TakeSaveFailed()) SpeechService.Say(Loc.Get("set_not_saved"), false, MsgCategory.Notices);
+        }
+
         public override string Intro() => Hints.Get("hint_settings");
 
         public override void Build(List<NavItem> items)
@@ -352,7 +359,13 @@ namespace HometownStoreAccess.Contexts
             return i < 0 ? _entry.Value : c[i].Value + " (" + (i + 1) + "/" + c.Count + ")";
         }
 
-        private int Index(List<KeyValuePair<string, string>> c) => c.FindIndex(kv => string.Equals(kv.Key, _entry.Value, StringComparison.OrdinalIgnoreCase));
+        private int Index(List<KeyValuePair<string, string>> c)
+        {
+            int i = c.FindIndex(kv => string.Equals(kv.Key, _entry.Value, StringComparison.OrdinalIgnoreCase));
+            // ("zh-HK" in the settings file is the mod's "zh".)
+            if (i < 0 && _entry.Definition.Key == "ModLanguage") i = c.FindIndex(kv => kv.Key == LangFile.GameTextLanguage(_entry.Value));
+            return i;
+        }
 
         /// <summary>Left and right: the previous or next value (round the ends when wrapping is on).</summary>
         public override bool Adjust(int direction, bool large) => Step(direction, NavSettings.Wrap);

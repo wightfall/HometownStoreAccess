@@ -51,8 +51,21 @@ namespace HometownStoreAccess.Audio
                 src.priority = 0;
                 Pool.Add(src);
             }
+            MakeClips();
+            // Another sound device (a headset plugged in): Unity starts its sound anew, and a clip made in memory may
+            // come out of that empty.
+            AudioSettings.OnAudioConfigurationChanged += _ => MakeClips();
+        }
+
+        private static void MakeClips()
+        {
             try
             {
+                foreach (AudioClip old in Clips.Values)
+                {
+                    if (old != null) UnityEngine.Object.Destroy(old);
+                }
+                Clips.Clear();
                 Clips[Cue.Move] = Tone("move", 0.028, 880, 0.25, Wave.Sine);
                 Clips[Cue.Wrap] = Sequence("wrap", new[] { 1175.0, 784.0 }, 0.045, 0.3);
                 // Low cues need overtones above 300 Hz, or small speakers hardly play them: these four

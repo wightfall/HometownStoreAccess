@@ -126,6 +126,26 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void AnInstallWithoutTheFileThatStartsTheModIsNoSuccess()
+        {
+            using (var temp = new TempDir())
+            {
+                // As when a virus scanner takes winhttp.dll away.
+                string game = FakeGame.Create(temp.Path);
+                var ms = new MemoryStream();
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    Add(zip, "BepInEx/core/BepInEx.dll", "bepinex");
+                    Add(zip, "BepInEx/plugins/HometownStoreAccess/HometownStoreAccess.dll", "mod");
+                }
+                ms.Position = 0;
+                InstallResult r = ModInstaller.Install(game, ms);
+                Assert.False(r.Success);
+                Assert.Contains("install_incomplete", r.Messages);
+            }
+        }
+
+        [Fact]
         public void UpdateKeepsExistingBepInExAndRemovesStaleModFiles()
         {
             using (var temp = new TempDir())
@@ -468,6 +488,31 @@ namespace HometownStoreAccess.Tests
                 Assert.Equal("mod 1.5.7", File.ReadAllText(Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess", "HometownStoreAccess.dll")));
                 Assert.False(File.Exists(Path.Combine(game, "BepInEx", "plugins", "HometownStoreAccess", "old-file.txt")));
                 Assert.Equal("1.5.7", ModInstaller.GetStatus(game).InstalledVersion);
+            }
+        }
+
+        [Fact]
+        public void AnInstallLetsTheLoaderWriteItsFiles()
+        {
+            using (var temp = new TempDir())
+            {
+                string game = FakeGame.Create(temp.Path);
+                ModInstaller.Install(game, ReleaseZip("1.5.9"));
+                // The loader stops without this folder when it cannot make it itself; it is not another mod.
+                Assert.True(Directory.Exists(Path.Combine(game, "BepInEx", "patchers")));
+                Assert.False(ModInstaller.GetStatus(game).OtherPluginsPresent);
+                foreach (string file in ModInstaller.LoaderFiles(game))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    File.WriteAllText(file, "kept");
+                    File.SetAttributes(file, FileAttributes.ReadOnly);
+                }
+                Assert.True(ModInstaller.Install(game, ReleaseZip("1.5.9")).Success);
+                foreach (string file in ModInstaller.LoaderFiles(game))
+                {
+                    Assert.Equal((FileAttributes)0, File.GetAttributes(file) & FileAttributes.ReadOnly);
+                    Assert.Equal("kept", File.ReadAllText(file));
+                }
             }
         }
 

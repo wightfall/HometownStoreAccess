@@ -52,6 +52,8 @@ namespace HometownStoreAccess.Installer
         // Check for updates was pressed while the check at start-up ran: that check tells its result.
         private bool _updateResultWanted;
         private bool _busy;
+        // The copy with administrator rights is at work.
+        private bool _copyAtWork;
 
         public MainForm(string detectedFolder)
         {
@@ -282,11 +284,23 @@ namespace HometownStoreAccess.Installer
 
         private void Browse()
         {
-            using (var dlg = new FolderBrowserDialog { Description = Loc.Get("inst_choose_folder"), ShowNewFolderButton = false })
+            if (_busy) return;
+            string chosen = null;
+            // (The answer about updates waits: an Enter meant for this window would start the download.)
+            _busy = true;
+            try
             {
-                if (Directory.Exists(GameFolder)) dlg.SelectedPath = GameFolder;
-                if (dlg.ShowDialog(this) == DialogResult.OK) _folder.Text = dlg.SelectedPath;
+                using (var dlg = new FolderBrowserDialog { Description = Loc.Get("inst_choose_folder"), ShowNewFolderButton = false })
+                {
+                    if (Directory.Exists(GameFolder)) dlg.SelectedPath = GameFolder;
+                    if (dlg.ShowDialog(this) == DialogResult.OK) chosen = dlg.SelectedPath;
+                }
             }
+            finally
+            {
+                _busy = false;
+            }
+            if (chosen != null) _folder.Text = chosen;
             _folder.Focus();
         }
 
@@ -323,6 +337,7 @@ namespace HometownStoreAccess.Installer
                         }
                         UseWaitCursor = true;
                         InstallResult r = ModInstaller.Install(GameFolder, zip);
+                        if (IsElevated()) FolderRights.OpenWhatTheGameWrites(GameFolder);
                         UseWaitCursor = false;
                         if (r.Success && _setGameLanguage.Checked) WriteLanguageChoice(GameFolder, Loc.Language);
                         _busy = false;
@@ -345,12 +360,12 @@ namespace HometownStoreAccess.Installer
             }
             finally
             {
-                _busy = false;
+                _busy = _copyAtWork;
             }
-            _install.Focus();
+            if (!_busy) _install.Focus();
         }
 
-        private static bool IsElevated()
+        internal static bool IsElevated()
         {
             using (var id = System.Security.Principal.WindowsIdentity.GetCurrent())
             {
@@ -372,17 +387,33 @@ namespace HometownStoreAccess.Installer
             if (install && _launchAfter.Checked) args.Add("/launch");
             if (install && _setGameLanguage.Checked) args.Add("/gamelang");
             if (!install && _removeBepInEx.Checked) args.Add("/removebepinex");
-            args.Add(Quote(GameFolder));
+            string folder = GameFolder;
+            bool removeBepInEx = _removeBepInEx.Checked;
+            args.Add(Quote(folder));
             try
             {
                 Process p = Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args)) { UseShellExecute = true, Verb = "runas" });
                 if (p == null) return;
-                p.EnableRaisingEvents = true;
+                _copyAtWork = true;
+                SetBusy(true);
+                _status.Focus();
                 p.Exited += (s, e) =>
                 {
                     try
                     {
-                        if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() => RefreshStatus(preserveRemoveCheck: false)));
+                        // (1: a file was locked, so Uninstall has to be pressed again.)
+                        bool unfinished = !install && ExitCodeOf(p) == 1;
+                        if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() =>
+                        {
+                            _copyAtWork = false;
+                            SetBusy(false);
+                            if (!install)
+                            {
+                                _unfinishedFolder = unfinished ? folder : null;
+                                _unfinishedRemoveBepInEx = removeBepInEx;
+                            }
+                            RefreshStatus(preserveRemoveCheck: false);
+                        }));
                     }
                     catch (ObjectDisposedException)
                     {
@@ -395,11 +426,37 @@ namespace HometownStoreAccess.Installer
                         p.Dispose();
                     }
                 };
+                // (Last: a copy that is done already raises it at once.)
+                p.EnableRaisingEvents = true;
             }
             catch (System.ComponentModel.Win32Exception)
             {
                 // The Windows permission prompt was cancelled.
+                if (_copyAtWork)
+                {
+                    _copyAtWork = false;
+                    SetBusy(false);
+                }
             }
+        }
+
+        /// <summary>-1 when Windows does not tell.</summary>
+        private static int ExitCodeOf(Process p)
+        {
+            try
+            {
+                return p.ExitCode;
+            }
+            catch (Exception e) when (e is InvalidOperationException || e is System.ComponentModel.Win32Exception)
+            {
+                return -1;
+            }
+        }
+
+        /// <summary>The answer about updates waits while an install or uninstall runs, or its message is open.</summary>
+        private async Task NotBusy()
+        {
+            while (_busy && !IsDisposed) await Task.Delay(200);
         }
 
         /// <summary>Makes the game and the mod start in the installer's language.</summary>
@@ -412,8 +469,8 @@ namespace HometownStoreAccess.Installer
         }
 
         /// <summary>
-        /// Starts the game through Steam when the folder is in a Steam library. Otherwise the exe is started
-        /// through Explorer, so the game does not inherit the installer's administrator rights.
+        /// Starts the game through Steam when the folder is in a Steam library, otherwise the exe itself. Either goes
+        /// through Explorer when needed, so the game does not inherit the installer's administrator rights.
         /// </summary>
         public static void LaunchGame(string gameDir)
         {
@@ -422,7 +479,11 @@ namespace HometownStoreAccess.Installer
             {
                 if (appId != null)
                 {
-                    Process.Start(new ProcessStartInfo("steam://rungameid/" + appId) { UseShellExecute = true });
+                    string address = "steam://rungameid/" + appId;
+                    // With administrator rights, Steam (when it is not running yet) and the game would get them too, and a
+                    // screen reader without them could not read either: Explorer starts it without.
+                    if (IsElevated()) Process.Start(new ProcessStartInfo("explorer.exe", "\"" + address + "\"") { UseShellExecute = true });
+                    else Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
                     return;
                 }
             }
@@ -470,9 +531,9 @@ namespace HometownStoreAccess.Installer
             }
             finally
             {
-                _busy = false;
+                _busy = _copyAtWork;
             }
-            _install.Focus();
+            if (!_busy) _install.Focus();
         }
 
         private void OpenGameFolder()
@@ -510,10 +571,12 @@ namespace HometownStoreAccess.Installer
                 }
                 catch (Exception e)
                 {
+                    await NotBusy();
                     if ((manual || _updateResultWanted) && !IsDisposed && IsHandleCreated) MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                if (IsDisposed || !IsHandleCreated || _busy) return;
+                await NotBusy();
+                if (IsDisposed || !IsHandleCreated) return;
                 string current = HaveVersion();
                 if (latest == null || !UpdateInfo.ShouldOffer(latest.Version, _installedVersion, _payloadVersion))
                 {
@@ -587,7 +650,7 @@ namespace HometownStoreAccess.Installer
                 SetBusy(false);
                 if (!IsDisposed && IsHandleCreated)
                 {
-                    MessageBox.Show(this, Loc.Get("inst_update_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(this, Loc.Get("inst_download_failed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -623,7 +686,6 @@ namespace HometownStoreAccess.Installer
             ClientSize = new Size(600, 420);
 
             string questionText = Loc.Get("inst_update_question", latest.Version, current ?? "?");
-            AccessibleDescription = questionText;
             var question = new Label { Text = questionText, Location = new Point(16, 12), Size = new Size(568, 48), TabIndex = 0 };
             var notesLabel = new Label { Text = Loc.Get("inst_whats_new"), Location = new Point(16, 64), Size = new Size(568, 22), TabIndex = 1 };
             var notes = new TextBox
@@ -635,6 +697,9 @@ namespace HometownStoreAccess.Installer
                 ScrollBars = ScrollBars.Vertical,
                 TabIndex = 2,
                 AccessibleName = Loc.Get("inst_whats_new"),
+                // (It gets the focus: some screen readers read only that, not the question above it. Not on the
+                // window as well: others would read it twice.)
+                AccessibleDescription = questionText,
                 Text = string.Join(Environment.NewLine, UpdateInfo.NoteLines(latest.Notes).DefaultIfEmpty(Loc.Get("inst_no_notes"))),
             };
             var yes = new Button

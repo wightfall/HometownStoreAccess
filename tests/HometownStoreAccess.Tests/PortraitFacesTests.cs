@@ -184,7 +184,7 @@ namespace HometownStoreAccess.Tests
                 Loc.SetLanguage(lang);
                 try
                 {
-                    foreach (string k in keys) Assert.NotEqual(k, Loc.Get(k, "A", "B"));
+                    foreach (string k in keys) Assert.True(Loc.Has(lang, k), lang + " " + k);
                 }
                 finally
                 {

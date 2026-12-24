@@ -36,9 +36,15 @@ namespace HometownStoreAccess.UI
 
         /// <summary>
         /// Screens dismissed by pressing Enter repeatedly (dialog, rewards, popups) set this so that an
-        /// extra Enter right after they close does not also activate something on the screen below.
+        /// extra Enter (or Space) right after they close does not also activate something on the screen below.
         /// </summary>
         public virtual bool GuardsEnterOnExit => false;
+
+        /// <summary>
+        /// Time goes on while this screen is open, and entries can go away by themselves (goods customers buy):
+        /// the entry the focus lands on is then read, so that the next key is not for one never heard.
+        /// </summary>
+        public virtual bool SaysLostFocus => false;
 
         /// <summary>History category of the title and intro spoken on entry.</summary>
         public virtual HometownStoreAccess.Core.MsgCategory IntroCategory => HometownStoreAccess.Core.MsgCategory.All;

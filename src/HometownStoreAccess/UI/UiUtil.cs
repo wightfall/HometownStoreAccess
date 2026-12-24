@@ -131,8 +131,10 @@ namespace HometownStoreAccess.UI
         /// Clicks like <see cref="Click"/>, then runs <paramref name="after"/>: at once, or, when the click has
         /// to wait for its popup to finish opening, once it is made (so what the click changed is read then,
         /// not before). <paramref name="after"/> does not run when the waiting click is dropped.
+        /// <paramref name="again"/> finds the element once more when the game made it anew meanwhile (the
+        /// Customers page makes its cards again when it has finished opening).
         /// </summary>
-        public static bool ClickThen(GameObject go, System.Action after)
+        public static bool ClickThen(GameObject go, System.Action after, System.Func<GameObject> again = null)
         {
             if (go == null || !go.activeInHierarchy) return false;
             // A popup that is still opening (game 0.7.12) switches its buttons off for up to half a second,
@@ -142,6 +144,7 @@ namespace HometownStoreAccess.UI
                 Log.Debug("Click on " + go.name + " waits for its popup to finish opening");
                 _pendingClick = go;
                 _pendingAfter = after;
+                _pendingAgain = again;
                 _pendingUntil = Time.unscaledTime + PendingClickTimeout;
                 return true;
             }
@@ -204,6 +207,7 @@ namespace HometownStoreAccess.UI
         /// <summary>True while a click waits for its popup to finish opening.</summary>
         public static bool ClickPending => _pendingClick != null;
         private static System.Action _pendingAfter;
+        private static System.Func<GameObject> _pendingAgain;
         private static float _pendingUntil;
 
         /// <summary>True when the button is one a popup switched off while its opening animation runs.</summary>
@@ -228,10 +232,16 @@ namespace HometownStoreAccess.UI
         {
             if (ReferenceEquals(_pendingClick, null)) return;
             GameObject go = _pendingClick;
+            System.Func<GameObject> again = _pendingAgain;
+            if (go == null && again != null)
+            {
+                try { go = again(); } catch (System.Exception e) { Log.Debug("Waiting click: " + e.Message); }
+            }
             if (go == null || !go.activeInHierarchy || Time.unscaledTime > _pendingUntil)
             {
                 _pendingClick = null;
                 _pendingAfter = null;
+                _pendingAgain = null;
                 return;
             }
             var b = go.GetComponent<Button>();
@@ -239,7 +249,8 @@ namespace HometownStoreAccess.UI
             System.Action after = _pendingAfter;
             _pendingClick = null;
             _pendingAfter = null;
-            ClickThen(go, after);
+            _pendingAgain = null;
+            ClickThen(go, after, again);
         }
 
         public static Vector2 ScreenPositionOf(GameObject go)

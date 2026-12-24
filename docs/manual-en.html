@@ -179,7 +179,7 @@
       <a class="lang-pill" href="manual-th.html" hreflang="th"><span lang="th">ภาษาไทย</span> (Thai Manual)</a>
     </div>
     <h1>Hometown Store Access — Complete Player Manual</h1>
-    <p class="subtitle">Version 1.5.9 &middot; For Hometown Store Demo 0.8.2 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
+    <p class="subtitle">Version 1.5.10 &middot; For Hometown Store Demo 0.8.2 (Steam App 4643920) &middot; Full screen-reader, keyboard, and controller guide</p>
   </header>
 
   <nav class="toc" aria-label="Table of contents">
@@ -245,7 +245,7 @@
 
       <h3>Manual Installation (ZIP)</h3>
       <ol>
-        <li>Download <code>HometownStoreAccess-1.5.9.zip</code> from Releases.</li>
+        <li>Download <code>HometownStoreAccess-1.5.10.zip</code> from Releases.</li>
         <li>Extract everything directly into the game folder so that <code>winhttp.dll</code> sits next to <code>HometownStore.exe</code>.</li>
         <li>Launch the game from Steam. The first startup takes a few extra seconds while BepInEx initializes.</li>
       </ol>
@@ -333,7 +333,7 @@
           <tr><th scope="row"><kbd>T</kbd></th><td>Speak full status: day, phase, time of day (or travel points in evening), money, shop level, and weather</td></tr>
           <tr><th scope="row"><kbd>P</kbd></th><td>Pause or resume time while the shop is open</td></tr>
           <tr><th scope="row"><kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd></th><td>Set game speed: Normal (1x), Double (2x), Fast (3x)</td></tr>
-          <tr><th scope="row"><kbd>N</kbd></th><td>Next phase: open shop, go to town map, or end day</td></tr>
+          <tr><th scope="row"><kbd>N</kbd></th><td>Next phase: open the shop or go to the town map; on the map, back to the shop</td></tr>
           <tr><th scope="row"><kbd>B</kbd></th><td>Toggle Build mode open or closed</td></tr>
           <tr><th scope="row"><kbd>K</kbd></th><td>Summarize customers currently in the shop and what they are doing</td></tr>
           <tr><th scope="row"><kbd>J</kbd></th><td>Speak current tutorial goal or active event journal tasks</td></tr>
@@ -376,7 +376,7 @@
           <tr><th scope="row"><kbd>X</kbd></th><td>Alternative action (<kbd>Shift</kbd>+<kbd>Enter</kbd>)</td><td>Third action (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>: move 1 item, delete save)</td></tr>
           <tr><th scope="row"><kbd>Y</kbd></th><td>Details (<kbd>Ctrl</kbd>+<kbd>I</kbd> / <kbd>I</kbd>)</td><td>Read whole screen (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>)</td></tr>
           <tr><th scope="row"><kbd>LB</kbd> / <kbd>RB</kbd></th><td>Previous / next section heading (on floor, <kbd>RB</kbd> opens Toolbar)</td><td>First / last item (<kbd>Home</kbd> / <kbd>End</kbd>)</td></tr>
-          <tr><th scope="row"><kbd>Start</kbd></th><td>Pause menu</td><td>Mod settings (<kbd>F5</kbd>)</td></tr>
+          <tr><th scope="row"><kbd>Start</kbd></th><td>Pause menu (cancels while placing a building)</td><td>Mod settings (<kbd>F5</kbd>)</td></tr>
           <tr><th scope="row"><kbd>Back</kbd></th><td>Help for this screen (<kbd>F1</kbd>)</td><td>Key list &amp; sound cue preview (<kbd>Shift</kbd>+<kbd>F1</kbd>)</td></tr>
           <tr><th scope="row"><kbd>LT</kbd></th><td>Repeat last message</td><td>In dialog: repeat current line (<kbd>\</kbd>)</td></tr>
           <tr><th scope="row"><kbd>RT</kbd></th><td>Status: day, phase, time, money, weather (<kbd>T</kbd>)</td><td>Current goal / tutorial step (<kbd>J</kbd>)</td></tr>
@@ -604,7 +604,7 @@
       <ul>
         <li><strong>All Stock (Storage Summary):</strong> Starts with total item count, storage slots used, and items waiting on the delivery truck, followed by every product broken down into storage, shelves, and delivery quantities. Use <kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to filter by goods category and <kbd>Ctrl</kbd>+<kbd>I</kbd> to hear exactly which shelves hold that item and where they stand.</li>
         <li><strong>Customers &amp; Employees:</strong> Lists every regular customer with their reputation tier, budget range, trust level and progress points, and desired items. Press <kbd>Enter</kbd> on a customer to mark or unmark them as a favourite, <kbd>Ctrl</kbd>+<kbd>I</kbd> for full details including number of looks, or <kbd>Page Down</kbd> to switch between <strong>Customer groups</strong> and <strong>Employees</strong>. Customer trust level-ups are always announced live in-game even if chatter bubbles are muted.</li>
-        <li><strong>Event Journal:</strong> Use <kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to switch between <strong>In progress</strong> and <strong>Finished</strong> events. Unnamed demo events are automatically given descriptive names based on their destination, items, or shop level. Completed sub-tasks say <em>done</em>, and the mod announces both when a new event is added and when an event completes.</li>
+        <li><strong>Event Journal:</strong> Use <kbd>Ctrl</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to switch between <strong>In progress</strong> and <strong>Finished</strong> events. Unnamed demo events are automatically given descriptive names based on their destination, items, or shop level. Completed sub-tasks say <em>done</em>, and the mod announces when a new event is added. When every task is done the event ends quietly, as in the game.</li>
         <li><strong>Character Collection:</strong> Lists every character slot by number (distinguishing unmet slots like <em>"Character 3: not met yet"</em>) and automatically fixes a base-game bug where met characters were never recorded in the collection book.</li>
       </ul>
       <p class="back-top"><a href="#top">Back to contents</a></p>
@@ -764,7 +764,7 @@
   </main>
 
   <footer>
-    <p>Hometown Store Access v1.5.9 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
+    <p>Hometown Store Access v1.5.10 Manual (English) &middot; <a href="manual-th.html" hreflang="th"><span lang="th">อ่านคู่มือภาษาไทย</span> (Thai Manual)</a> &middot; <a href="#top">Back to top</a></p>
   </footer>
 </body>
 </html>

@@ -697,6 +697,8 @@ namespace HometownStoreAccess.Game
             // The day's summary opens right after: it is read after this message instead of cutting it off.
             UI.ContextManager cm = AccessibilityRoot.Instance != null ? AccessibilityRoot.Instance.Contexts : null;
             if (cm != null && (cm.Current == null || cm.Current.Id != "summary")) cm.GentleNextEntry = true;
+            // (At the last level the game only counts on: nothing grows.)
+            if (__instance.StoreLevel >= __instance.storeLevelData.Length) return;
             SpeechService.Say(Loc.Get("store_level_up", __instance.StoreLevel + 1), false, MsgCategory.Events);
         }
     }

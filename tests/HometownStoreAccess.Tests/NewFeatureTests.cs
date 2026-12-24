@@ -64,6 +64,67 @@ namespace HometownStoreAccess.Tests
         }
 
         [Fact]
+        public void ALanguageCodeWithAnUnderscoreIsTheSameLanguage()
+        {
+            try
+            {
+                Loc.SetExternal("pt_BR", new Dictionary<string, string> { ["mod_ready"] = "Carregado" });
+                Assert.Equal("pt-br", Loc.NormalizeLanguage("pt_BR"));
+                Assert.Equal("pt-br", Loc.NormalizeLanguage("pt-BR"));
+                Assert.Contains(LangFile.GameTextLanguage("pt_BR"), Loc.AvailableLanguages);
+                Loc.SetLanguage("pt-BR");
+                Assert.Equal("Carregado", Loc.Get("mod_ready"));
+            }
+            finally
+            {
+                Loc.ClearExternal();
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
+        public void APastedNameIsReadAsItIs()
+        {
+            try
+            {
+                Loc.SetLanguage("th");
+                Assert.Equal("Max", EditEcho.DescribeChange("", "Max"));
+                // The speech must not translate it again.
+                Assert.NotEqual("Max", TextCleaner.Clean("Max"));
+                string box = File.ReadAllText(Path.Combine(SourceKeyCoverageTests.RepoRoot(), "src", "HometownStoreAccess", "UI", "TextEntry.cs"));
+                Assert.Contains("SpeechService.SayOwn(EditEcho", box);
+                Assert.DoesNotContain("SpeechService.Say(", box);
+            }
+            finally
+            {
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
+        public void ARegionalFileCorrectsTheBuiltInLanguage()
+        {
+            try
+            {
+                Loc.SetLanguage("zh");
+                string other = Loc.Get("state_off");
+                Loc.SetExternal("zh", new Dictionary<string, string> { ["state_on"] = "A", ["mod_ready"] = "B" });
+                Loc.SetExternal("zh-HK", new Dictionary<string, string> { ["state_on"] = "C" });
+                Assert.Equal("zh", Loc.NormalizeLanguage("zh-HK"));
+                Loc.SetLanguage("zh-HK");
+                Assert.Equal("C", Loc.Get("state_on"));
+                Assert.Equal("B", Loc.Get("mod_ready"));
+                Assert.Equal(other, Loc.Get("state_off"));
+                Assert.False(Loc.IsExternalOnly("zh-hk"));
+            }
+            finally
+            {
+                Loc.ClearExternal();
+                Loc.SetLanguage("en");
+            }
+        }
+
+        [Fact]
         public void AnEntryWrittenForAnOlderTextIsLeftOut()
         {
             try
@@ -266,6 +327,19 @@ namespace HometownStoreAccess.Tests
     public class ConfigEditorTests
     {
         [Fact]
+        public void AReadOnlySettingsFileIsWrittenAllTheSame()
+        {
+            using (var temp = new TempDir())
+            {
+                string p = System.IO.Path.Combine(temp.Path, "mod.cfg");
+                System.IO.File.WriteAllText(p, "[Speech]");
+                System.IO.File.SetAttributes(p, System.IO.FileAttributes.ReadOnly);
+                ConfigEditor.SetValue(p, "Speech", "GameLocale", "ja");
+                Assert.Contains("GameLocale = ja", System.IO.File.ReadAllText(p));
+            }
+        }
+
+        [Fact]
         public void CreatesFileAndSection()
         {
             using (var temp = new TempDir())
@@ -386,7 +460,7 @@ namespace HometownStoreAccess.Tests
 
     public class SourceKeyCoverageTests
     {
-        private static string RepoRoot()
+        internal static string RepoRoot()
         {
             string dir = System.AppDomain.CurrentDomain.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "HometownStoreAccess.sln"))) dir = Path.GetDirectoryName(dir);
@@ -405,7 +479,7 @@ namespace HometownStoreAccess.Tests
                 if (f.Contains(s + "obj" + s) || f.Contains(s + "bin" + s)) continue;
                 string src = File.ReadAllText(f);
                 foreach (Match m in Regex.Matches(src, @"(?:Loc\.Get|Hints\.Get)\(\s*""([a-z0-9_]+)""")) keys.Add(m.Groups[1].Value);
-                foreach (Match m in Regex.Matches(src, @"Hints\.Add\([^,]+,\s*""([a-z0-9_]+)""")) keys.Add(m.Groups[1].Value);
+                foreach (Match m in Regex.Matches(src, @"Hints\.Add\([^;\r\n]*?,\s*""((?:hint|tg)_[a-z0-9_]+)""")) keys.Add(m.Groups[1].Value);
                 foreach (Match m in Regex.Matches(src, @"Loc\.Get\([^?\r\n]+\?\s*""([a-z0-9_]+)""\s*:\s*""([a-z0-9_]+)"""))
                 {
                     keys.Add(m.Groups[1].Value);

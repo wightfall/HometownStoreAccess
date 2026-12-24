@@ -61,7 +61,7 @@ namespace HometownStoreAccess.Core
         }
 
         /// <summary>
-        /// Adds or replaces the entries of a language loaded from a translation file. An entry whose
+        /// Adds the entries of a translation file to its language, over those of an earlier file. An entry whose
         /// {0}, {1}... differ from the English text's was written for an older text and is left out
         /// (the built-in or English text is used instead): returns the keys left out.
         /// </summary>
@@ -69,8 +69,10 @@ namespace HometownStoreAccess.Core
         {
             var left = new List<string>();
             if (string.IsNullOrWhiteSpace(language)) return left;
-            string code = language.Trim().ToLowerInvariant();
-            var kept = new Dictionary<string, string>();
+            // ("pt_BR" and "pt-BR" are one language, and "zh-HK" is the built-in "zh", as for the game's text.)
+            string code = LangFile.GameTextLanguage(language);
+            // (Files for "zh" and "zh-HK" go on top of each other.)
+            var kept = External.TryGetValue(code, out var earlier) ? new Dictionary<string, string>(earlier) : new Dictionary<string, string>();
             if (entries != null)
             {
                 Strings.Tables.TryGetValue(English, out var en);

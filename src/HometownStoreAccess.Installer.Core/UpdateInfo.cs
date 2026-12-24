@@ -263,6 +263,7 @@ namespace HometownStoreAccess.Installer
             }
             string dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            ModInstaller.ClearReadOnly(path);
             File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
         }
 

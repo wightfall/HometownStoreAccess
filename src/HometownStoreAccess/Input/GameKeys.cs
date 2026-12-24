@@ -43,12 +43,33 @@ namespace HometownStoreAccess.Input
                     Audio.AudioCues.Play(Audio.Cue.Error);
                     return true;
                 }
+                if (MapUp(ui))
+                {
+                    SelectLocationPanel map = ui.GetSelectLocationPanel();
+                    // In a shop opened from the map, or while the map comes or goes, there is no such button.
+                    if (map.IsTransitionPlaying || Patches.AreaChange.Running(map) || !(root?.Contexts?.Current is Contexts.MapContext))
+                    {
+                        SpeechService.Say(Loc.Get("not_available_now"), true);
+                        Audio.AudioCues.Play(Audio.Cue.Error);
+                        return true;
+                    }
+                    // On a trip the map must stay: the trip would never end, and the map would never be free again.
+                    // As its own Close button then: straight to the end of the trip.
+                    if (MapMoving(map))
+                    {
+                        map.TryToClosePanel();
+                        // (In walk mode it is one step, and the map closes right after it.)
+                        (root.Contexts.Current as Contexts.MapContext)?.CloseAfterStep();
+                        return true;
+                    }
+                }
                 GameActions.ClickIfAvailable(ui.nextPhase, Loc.Get("next_phase_unavailable"));
                 return true;
             }
             if (ModInput.Down(KeyCode.B))
             {
-                if (IsModalScreen(root))
+                // (Build mode would open unseen under the map.)
+                if (IsModalScreen(root) || MapUp(ui))
                 {
                     SpeechService.Say(Loc.Get("not_available_now"), true);
                     Audio.AudioCues.Play(Audio.Cue.Error);
@@ -112,6 +133,33 @@ namespace HometownStoreAccess.Input
             GameObject any = SceneCache.Find(name);
             return any != null ? any.transform : null;
         }
+
+        /// <summary>The map is open, or on its way: the game has slid its main buttons off the screen, but they still work.</summary>
+        private static bool MapUp(UIPanelManager ui)
+        {
+            SelectLocationPanel map = ui.GetSelectLocationPanel();
+            return map != null && (map.gameObject.activeInHierarchy || map.IsTransitionPlaying || ShutterClosing(ui));
+        }
+
+        /// <summary>The shop's shutter comes down as the evening begins; the map opens by itself once it is down.</summary>
+        private static bool ShutterClosing(UIPanelManager ui)
+        {
+            GameControl gc = GameControl.Instance;
+            NextPhaseTransition shutter = ui.nextPhaseTransition;
+            return gc != null && gc.CurrentGamePhase == GamePhase.Evening && shutter != null && shutter.storefront != null && shutter.storefront.gameObject.activeSelf;
+        }
+
+        /// <summary>For the toolbar's own entries: true (and said) while the map is coming, open or going.</summary>
+        internal static bool MapInTheWay()
+        {
+            UIPanelManager ui = UIPanelManager.Instance;
+            if (ui == null || !MapUp(ui)) return false;
+            SpeechService.Say(Loc.Get("not_available_now"), true);
+            return true;
+        }
+
+        internal static bool MapMoving(SelectLocationPanel map) =>
+            map != null && map.currentMap != null && map.currentMap.mapBoardNavigation != null && map.currentMap.mapBoardNavigation._isMoving;
 
         private static bool IsModalScreen(AccessibilityRoot root)
         {

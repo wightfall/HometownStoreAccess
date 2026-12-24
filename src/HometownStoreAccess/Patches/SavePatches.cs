@@ -365,6 +365,7 @@ namespace HometownStoreAccess.Patches
                         _rejected = true;
                         AudioCues.Play(Cue.Error);
                         SpeechService.Say(Loc.Get("save_rename_failed", _oldName ?? string.Empty), true, MsgCategory.Notices);
+                        RestoreText(__instance);
                         return false;
                     }
                 }

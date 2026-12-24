@@ -58,6 +58,9 @@ namespace HometownStoreAccess
         public ModSettings(ConfigFile config)
         {
             _config = config;
+            // BepInEx writes the file at every Bind and every change, and fails there when it cannot (read-only, or
+            // open in another program): at the start that would stop the mod before it can speak. Written here instead.
+            config.SaveOnConfigSet = false;
             // Read before any Bind writes the file: was the 1.4.3 setting "CustomersLeaving" there already?
             bool hadCustomersLeaving = true;
             try
@@ -128,6 +131,11 @@ namespace HometownStoreAccess
             DebugLogging = config.Bind("Debug", "Verbose", false, "Write detailed diagnostic messages to the log.");
             TestHooks = config.Bind("Debug", "TestHooks", false, "Developer only: read commands from BepInEx/hsa_cmd.txt (UI dumps, simulated keys).");
             AllowDevCheats = config.Bind("Debug", "AllowDevCheats", false, "Keep the game's hidden developer cheats when they were switched on (pressing F1 three times quickly). Off: the mod switches them off at start, since F1 is its help key.");
+
+            Save();
+            // (Said only after a change of the player's.)
+            _saveFailed = false;
+            config.SettingChanged += (sender, e) => Save();
         }
 
         public ConfigEntry<float> CueVolume(Audio.Cue cue) => _cueVolumes[cue];
@@ -172,9 +180,36 @@ namespace HometownStoreAccess
             else if (string.Equals(key, "ModLanguage", System.StringComparison.OrdinalIgnoreCase)) GameLanguage.SyncModLanguage();
         }
 
+        /// <summary>True, once, after a change that could not be written to the settings file.</summary>
+        public bool TakeSaveFailed()
+        {
+            bool failed = _saveFailed;
+            _saveFailed = false;
+            return failed;
+        }
+
+        private bool _saveFailed;
+        private bool _holdSave;
+
+        private void Save()
+        {
+            if (_holdSave) return;
+            try
+            {
+                _config.Save();
+            }
+            catch (System.Exception e)
+            {
+                _saveFailed = true;
+                Log.Warn("The settings could not be saved: " + e.Message);
+            }
+        }
+
         /// <summary>Puts every option (except the developer ones) back to its default value.</summary>
         public void ResetToDefaults()
         {
+            // (Written once, at the end.)
+            _holdSave = true;
             foreach (ConfigDefinition def in _config.Keys)
             {
                 // The developer settings stay; the detailed log is on the settings screen, so it resets too.
@@ -182,7 +217,8 @@ namespace HometownStoreAccess
                 ConfigEntryBase entry = _config[def];
                 entry.BoxedValue = entry.DefaultValue;
             }
-            _config.Save();
+            _holdSave = false;
+            Save();
         }
     }
 }

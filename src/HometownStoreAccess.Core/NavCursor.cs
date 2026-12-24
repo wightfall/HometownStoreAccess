@@ -247,7 +247,8 @@ namespace HometownStoreAccess.Core
             {
                 int j = (Index + step) % Count;
                 string label = labels[j] ?? string.Empty;
-                if (label.StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase))
+                // (Not by the rules of a language: those take a Thai consonant and the tone mark after it for one letter.)
+                if (label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
                     Index = j;
                     FocusedKey = keys[Index];

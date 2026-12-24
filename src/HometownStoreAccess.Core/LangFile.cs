@@ -17,6 +17,9 @@ namespace HometownStoreAccess.Core
         public readonly Dictionary<string, string> Settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<string> Errors = new List<string>();
 
+        /// <summary>The file could not be read (to its end): another program has it open, say.</summary>
+        public bool ReadFailed { get; private set; }
+
         public string Name => Settings.TryGetValue("name", out string n) ? n : null;
 
         /// <summary>The game language whose text is shown underneath a game text translation (default English).</summary>
@@ -119,12 +122,27 @@ namespace HometownStoreAccess.Core
             return c;
         }
 
+        // (Also while an editor has it open, when that lets others read.)
+        private static FileStream Open(string path) => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+        public static bool CanRead(string path)
+        {
+            try
+            {
+                using (Open(path)) return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
         public static LangFile Load(string path)
         {
             var f = new LangFile();
             try
             {
-                using (var reader = new StreamReader(path, Encoding.UTF8))
+                using (var reader = new StreamReader(Open(path), Encoding.UTF8))
                 {
                     int lineNum = 0;
                     string line;
@@ -137,6 +155,7 @@ namespace HometownStoreAccess.Core
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 f.Errors.Add(e.Message);
+                f.ReadFailed = true;
             }
             return f;
         }

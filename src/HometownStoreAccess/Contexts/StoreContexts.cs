@@ -173,7 +173,7 @@ namespace HometownStoreAccess.Contexts
             {
                 if (s == null || added.Contains(s) || !UiUtil.IsShown(s.gameObject)) return;
                 added.Add(s);
-                items.Add(new ButtonItem(s, label));
+                items.Add(new ButtonItem(s, label) { Refuses = Input.GameKeys.MapInTheWay });
             }
             Add(ui.nextPhase, NextPhaseLabel);
             Add(ui.skipDayButton);
@@ -225,6 +225,8 @@ namespace HometownStoreAccess.Contexts
                             continue;
                         }
                         added.Add(sel);
+                        // (Build mode would open unseen under a map that is on its way.)
+                        if (i is ButtonItem button && sel.name == "BuildButton") button.Refuses = Input.GameKeys.MapInTheWay;
                         items.Add(i);
                     }
                 }
@@ -342,7 +344,21 @@ namespace HometownStoreAccess.Contexts
             // Placing ended while another screen was on top: back in the list, as when it ends here.
             if (_hadTemp && !Placement.Active && _lastMode == GameplayMode.BuildMode) _floorMode = false;
             _hadTemp = Placement.Active;
+            if (_hadTemp) _held = Placement.Temp;
             FloorCursor.Refresh();
+        }
+
+        // The building in hand, and whether it is a new one: what became of it is read from it afterwards.
+        private BuildingObject _held;
+        private bool _heldIsNew;
+
+        /// <summary>The building that was in hand stands somewhere new (the mouse placed it).</summary>
+        private bool PlacedByMouse()
+        {
+            if (_held == null || !_held.IsBuild || !BuildingSystem.Instance.allBuildings.Contains(_held)) return false;
+            if (_heldIsNew) return true;
+            Vector3 before = (Vector3)GameControl.Instance.beforeMovePosition + new Vector3(_held.ID.sizeX - 1, 0f, 0f);
+            return ((Vector2)(_held.transform.position - before)).sqrMagnitude > 0.01f;
         }
 
         public override string Title() => TextCleaner.Join(". ", Loc.Get("ctx_build"), ModeName());
@@ -382,11 +398,27 @@ namespace HometownStoreAccess.Contexts
                 }
             }
             bool temp = Placement.Active;
+            if (temp)
+            {
+                _held = Placement.Temp;
+                _heldIsNew = mode == GameplayMode.BuildMode;
+            }
             if (_hadTemp && !temp)
             {
-                // Escape (the game's own key) cancelled placing or moving: nothing changed.
-                if (Time.unscaledTime - Placement.PlacedAt > 0.5f)
+                if (Time.unscaledTime - Placement.PlacedAt <= 0.5f)
                 {
+                    // The mod placed it, and has said so.
+                }
+                else if (PlacedByMouse())
+                {
+                    SpeechService.Say(Loc.Get("placed", GameText.Name(_held.ID)), true);
+                    Vector3Int cell = BuildingSystem.Instance.GetCellPositionOnGrid(_held.transform.position - new Vector3(_held.ID.sizeX - 1, 0f, 0f));
+                    FloorCursor.Refresh();
+                    FloorCursor.SetPosition(cell.x, cell.y);
+                }
+                else
+                {
+                    // Escape (the game's own key) cancelled placing or moving: nothing changed.
                     SpeechService.Say(Loc.Get("place_cancelled"), true);
                     if (Placement.LiftedFrom.HasValue)
                     {
@@ -398,6 +430,7 @@ namespace HometownStoreAccess.Contexts
                     }
                 }
                 Placement.LiftedFrom = null;
+                _held = null;
             }
             if (_hadTemp && !temp && mode == GameplayMode.BuildMode)
             {
@@ -567,7 +600,12 @@ namespace HometownStoreAccess.Contexts
             }
             if (ModInput.Down(KeyCode.Delete) || ModInput.Down(KeyCode.Backspace))
             {
-                if (placing) return true;
+                if (placing)
+                {
+                    AudioCues.Play(Cue.Error);
+                    SpeechService.Say(Loc.Get("not_available_now"), true);
+                    return true;
+                }
                 FloorCursor.Refresh();
                 BuildingObject b = FloorCursor.Building;
                 if (b == null) SpeechService.Say(Loc.Get("build_nothing_here"), true);

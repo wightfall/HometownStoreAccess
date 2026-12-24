@@ -363,7 +363,10 @@ namespace HometownStoreAccess.Contexts
                 if (p == null) return false;
                 // Delete the focused slot (same as Ctrl+Enter).
                 var focused = AccessibilityRoot.Instance.Contexts.Focused;
-                return focused != null && focused.ActivateThird();
+                if (focused != null && focused.ActivateThird()) return true;
+                Audio.AudioCues.Play(Audio.Cue.Error);
+                SpeechService.Say(Loc.Get("not_available_now"), true);
+                return true;
             }
             return false;
         }
@@ -371,7 +374,9 @@ namespace HometownStoreAccess.Contexts
         private static string SlotLabel(ContentSaveSlot s)
         {
             string name = s.titleSaveNameText != null ? TextCleaner.CleanOwn(s.titleSaveNameText.text) : "?";
-            return TextCleaner.JoinCleaned(", ", name, UiUtil.Text(s.dateSaveText), Loc.Get("save_money", UiUtil.Text(s.moneyText)), Loc.Get("save_days", UiUtil.Text(s.dayPlayedText)), UiUtil.Text(s.versionText));
+            string about = TextCleaner.JoinCleaned(", ", UiUtil.Text(s.dateSaveText), Loc.Get("save_money", UiUtil.Text(s.moneyText)), Loc.Get("save_days", UiUtil.Text(s.dayPlayedText)), UiUtil.Text(s.versionText));
+            // (Joined by hand: a name without a letter or digit, like "!!!", is a name too.)
+            return name.Length > 0 ? name + ", " + about : about;
         }
 
         public override IEnumerable<string> HelpLines()

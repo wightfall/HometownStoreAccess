@@ -107,12 +107,25 @@ namespace HometownStoreAccess.Game
 
         public static string Stack(ItemSlotData s) => s == null || s.ID == null ? "?" : Loc.Get("item_stack", Name(s.ID), s.currentAmount);
 
+        /// <summary>As the game's SummaryItemDictionary, which fails on goods a later game version no longer has (loaded as nothing).</summary>
+        public static Dictionary<Item, int> Summary(Inventory inv)
+        {
+            var sum = new Dictionary<Item, int>();
+            foreach (ItemSlotData s in inv.ItemList)
+            {
+                if (s == null || s.ID == null) continue;
+                sum.TryGetValue(s.ID, out int n);
+                sum[s.ID] = n + s.currentAmount;
+            }
+            return sum;
+        }
+
         /// <summary>"Candy 12, Gum 5" — combines stacks of the same item.</summary>
         public static string Contents(Inventory inv, int maxEntries = int.MaxValue)
         {
             if (inv == null || inv.ItemList.Count == 0) return Loc.Get("state_empty");
             var parts = new List<string>();
-            foreach (KeyValuePair<Item, int> kv in inv.SummaryItemDictionary())
+            foreach (KeyValuePair<Item, int> kv in Summary(inv))
             {
                 // (Only a slot locked to its goods stays with none in it.)
                 if (kv.Value <= 0) parts.Add(Loc.Get("slot_locked_empty", Name(kv.Key)));

@@ -34,6 +34,15 @@ namespace HometownStoreAccess.Input
             _pending.Add(new PendingKey { Key = key, Shift = shift, Ctrl = ctrl, Alt = alt, NoFallback = noFallback });
         }
 
+        /// <summary>Takes back the controller's steps that no screen has seen yet.</summary>
+        public static void DropDirections()
+        {
+            _pending.RemoveAll(p => !p.Ctrl && !p.Shift && !p.Alt && IsArrow(p.Key));
+            if (!_injCtrl && !_injShift && !_injAlt) _injectedDown.RemoveWhere(IsArrow);
+        }
+
+        private static bool IsArrow(KeyCode k) => k == KeyCode.UpArrow || k == KeyCode.DownArrow || k == KeyCode.LeftArrow || k == KeyCode.RightArrow;
+
         // Keyboard key codes (below the mouse and joystick codes), for telling keyboard use from controller use.
         private static KeyCode[] _keyboardKeys;
 

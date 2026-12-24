@@ -50,6 +50,32 @@ namespace HometownStoreAccess.Patches
     }
 
     /// <summary>
+    /// While a road sign takes the player to another part of the map, closing the map is refused: the new part's
+    /// opening animation stops the closing one, so the map stayed open and counted as busy.
+    /// </summary>
+    [HarmonyPatch(typeof(SelectLocationPanel), "SelectMap")]
+    internal static class AreaChange
+    {
+        private static float _since = -100f;
+
+        private static void Prefix() => _since = UnityEngine.Time.unscaledTime;
+
+        // (The time only in case the game never says the change is over: the map must not stay shut in.)
+        public static bool Running(SelectLocationPanel map) => map != null && map._isSwitchingMap && UnityEngine.Time.unscaledTime - _since < 6f;
+    }
+
+    [HarmonyPatch(typeof(SelectLocationPanel), nameof(SelectLocationPanel.TryToClosePanel))]
+    internal static class AreaChangeCloseGuard
+    {
+        private static bool Prefix(SelectLocationPanel __instance)
+        {
+            if (!AreaChange.Running(__instance)) return true;
+            Speech.SpeechService.Say(Core.Loc.Get("not_available_now"), true);
+            return false;
+        }
+    }
+
+    /// <summary>
     /// The player picked a language with the game's own dropdown: drop the mod's language override.
     /// The game's LanguageDropdown.Update also sets the dropdown to LanguageControl.CurrentLanguage every
     /// frame they differ, which raises the same event; that sync carries the current language. While a

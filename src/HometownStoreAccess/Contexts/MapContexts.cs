@@ -55,13 +55,14 @@ namespace HometownStoreAccess.Contexts
 
         public override void OnEnter()
         {
-            _visit = false;
+            _visit = _closeAfterStep = false;
             _lastIndex = Board != null ? Board._currentIndex : -1;
             _wasMoving = false;
             _lastInfoKey = Panel?.previousShowTarget;
             _lastMap = CurrentMap;
             _sayHere = false;
-            _detailsNode = null;
+            // (A popup was on top of a place's details: closing those still goes back to that place.)
+            if (!DetailsOpen(Panel)) _detailsNode = null;
         }
 
         public override string Title()
@@ -305,7 +306,18 @@ namespace HometownStoreAccess.Contexts
             items.Add(new TextItem(PurchasedToday, "basket") { Group = map });
             // What customers asked for and did not find today, for the shopping (setting UnmetWishes).
             if (UnmetWishes.Any) items.Add(new TextItem(() => UnmetWishes.Line() ?? Loc.Get("state_empty"), "wishes") { Group = map });
-            UiScan.AddControl(items, p.endOfTheDayButton, map);
+            if (UiUtil.IsShown(p.endOfTheDayButton.gameObject))
+            {
+                // Not on a trip: the game slides the button away then, as closing the map would leave the trip unfinished
+                // and the map busy for good.
+                Button end = p.endOfTheDayButton;
+                items.Add(new ActionItem(() => UiUtil.LabelFor(end.gameObject), () => UiUtil.Click(end.gameObject), "end_day")
+                {
+                    Group = map,
+                    EnabledFunc = () => (Board == null || !Board._isMoving) && !Patches.AreaChange.Running(p) && end.IsInteractable(),
+                    TargetObject = end.gameObject,
+                });
+            }
             Transform close = p.transform.Find("CloseMap");
             Button closeButton = close != null ? close.GetComponent<Button>() : null;
             if (closeButton != null && UiUtil.IsShown(closeButton.gameObject) && closeButton.IsInteractable())
@@ -322,7 +334,7 @@ namespace HometownStoreAccess.Contexts
                     bool moving = Board != null && Board._isMoving;
                     UiUtil.ClickThen(closeButton.gameObject, () =>
                     {
-                        if (!moving && details) SpeechService.Say(Loc.Get("map_details_closed"), true);
+                        if (!moving && details && !DetailsOpen(p)) SpeechService.Say(Loc.Get("map_details_closed"), true);
                     });
                 }, "close_map")
                 {
@@ -425,6 +437,11 @@ namespace HometownStoreAccess.Contexts
             UiUtil.Click(node.gameObject);
         }
 
+        // N in walk mode, pressed during a step.
+        private bool _closeAfterStep;
+
+        internal void CloseAfterStep() => _closeAfterStep = _walkMode;
+
         public override void Tick()
         {
             SelectLocationPanel p = Panel;
@@ -479,6 +496,12 @@ namespace HometownStoreAccess.Contexts
                 _visit = false;
                 if (_walkMode) VisitHere(b);
             }
+            if (_closeAfterStep && !b._isMoving)
+            {
+                _closeAfterStep = false;
+                GameActions.ClickIfAvailable(UIPanelManager.Instance.nextPhase, Loc.Get("next_phase_unavailable"));
+                return;
+            }
 
             // Info panel for a newly selected place: read it and focus Travel.
             string key = p.infoPanel != null && p.infoPanel.activeInHierarchy ? p.previousShowTarget : null;
@@ -521,7 +544,7 @@ namespace HometownStoreAccess.Contexts
         public override bool HandleInput()
         {
             // The area is still changing: the Travel button of the road sign you came by is not for the new one.
-            if (_sayHere && Time.unscaledTime - _areaChangedAt < 3f && (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter)))
+            if (_sayHere && Time.unscaledTime - _areaChangedAt < 3f && (ModInput.Down(KeyCode.Return) || ModInput.Down(KeyCode.KeypadEnter) || ModInput.Down(KeyCode.Space)))
             {
                 SpeechService.Say(Loc.Get("map_traveling"), false);
                 return true;
