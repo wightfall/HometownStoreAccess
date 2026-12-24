@@ -14,7 +14,7 @@ namespace HometownStoreAccess
     {
         public const string Guid = "com.wightfall.hometownstoreaccess";
         public const string Name = "Hometown Store Access";
-        public const string Version = "1.5.8";
+        public const string Version = "1.5.9";
 
         /// <summary>The game version this release was made for and tested with.</summary>
         public const string MadeForGame = "0.8.2";

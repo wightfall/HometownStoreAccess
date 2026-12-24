@@ -8,8 +8,8 @@ between are spoken. Sound cues help you find your way on the shop floor and the 
 Speech goes through [Prism](https://github.com/ethindp/prism), so it works with NVDA, JAWS, ZDSR and
 other screen readers, and falls back to Windows speech (OneCore or SAPI) when no screen reader runs.
 
-- Game version tested: Hometown Store Demo 0.8.2 (Steam app 4643920). For game version 0.7.12, use
-  version 1.5.4 of the mod.
+- Game version tested: Hometown Store Demo 0.8.2 (Steam app 4643920). For game version 0.8.1, use
+  version 1.5.8 of the mod; for 0.7.12, use version 1.5.4.
 - Mod loader: [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6 (installed for you)
 - Languages: English, Thai, Japanese, Indonesian and Traditional Chinese for both the mod and the
   game, and any other language through translation files ([how to translate](docs/TRANSLATING.md))
@@ -49,8 +49,8 @@ other screen readers, and falls back to Windows speech (OneCore or SAPI) when no
    newer than this installer; it asks first).
 
 The installer opens on its read-only status box: the game folder, the installed version (read from
-the mod's DLL) and what the main button does ("This installer updates it to version 1.5.8."). Beside
-it, the read-only **What's new in version 1.5.8** box lists this version's release notes; when the
+the mod's DLL) and what the main button does ("This installer updates it to version 1.5.9."). Beside
+it, the read-only **What's new in version 1.5.9** box lists this version's release notes; when the
 installer updates an older version, it opens on that box instead. You can also press **Open game
 folder**, and every control has an Alt+letter shortcut (Alt+I Install/Update, Alt+B Browse, Alt+U
 Uninstall, Alt+C Check for updates, Alt+O Open game folder, Alt+X Close, Alt+L Language, Alt+F Game
